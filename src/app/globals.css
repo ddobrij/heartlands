@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Trainer portraits: gentle motion, off for people who prefer less. */
+@keyframes tp-twinkle { 0%, 100% { opacity: 0.2 } 50% { opacity: 1 } }
+@keyframes tp-rise { 0% { transform: translateY(0); opacity: 0 } 20% { opacity: 0.9 } 100% { transform: translateY(-30px); opacity: 0 } }
+@keyframes tp-drift { 0% { transform: translate(0, 0) } 50% { transform: translate(4px, 6px) } 100% { transform: translate(0, 0) } }
+@keyframes tp-pulse { 0%, 100% { opacity: 0.75 } 50% { opacity: 1 } }
+@keyframes tp-flash { 0%, 92%, 100% { opacity: 0 } 94%, 97% { opacity: 1 } }
+@keyframes tp-rite { 0% { box-shadow: 0 0 0 0 var(--tp-glow) } 50% { box-shadow: 0 0 28px 4px var(--tp-glow) } 100% { box-shadow: 0 0 10px 0 var(--tp-glow) } }
+.tp-twinkle { animation: tp-twinkle 3s ease-in-out infinite; }
+.tp-rise { animation: tp-rise 4s linear infinite; }
+.tp-drift { animation: tp-drift 5s ease-in-out infinite; }
+.tp-pulse { animation: tp-pulse 3s ease-in-out infinite; }
+.tp-flash { animation: tp-flash 4s linear infinite; }
+.tp-rite { animation: tp-rite 3s ease-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-twinkle, .tp-rise, .tp-drift, .tp-pulse, .tp-flash, .tp-rite { animation: none; }
+}
+
+/* Living portraits: a painted trainer comes alive after the rite. */
+@keyframes lp-drift { 0% { transform: scale(1.04) translate(0, 0) } 50% { transform: scale(1.1) translate(-1.5%, -1%) } 100% { transform: scale(1.04) translate(0, 0) } }
+@keyframes lp-awaken { 0% { filter: brightness(3) saturate(0) blur(2px); transform: scale(1.18) } 35% { filter: brightness(1.6) saturate(1.4) } 100% { filter: none; transform: scale(1.04) } }
+@keyframes lp-flash { 0% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes lp-glow { 0%, 100% { opacity: 0.45; transform: translate(-50%, -50%) scale(0.85) } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) } }
+@keyframes lp-fog { 0% { transform: translateX(-30%) } 100% { transform: translateX(30%) } }
+@keyframes lp-rain { 0% { background-position: 0 0 } 100% { background-position: -40px 400px } }
+@keyframes lp-lightning { 0%, 88%, 92%, 100% { opacity: 0 } 89%, 91% { opacity: 0.55 } 90% { opacity: 0.15 } }
+@keyframes lp-rise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-120px); opacity: 0 } }
+@keyframes lp-fall { 0% { transform: translateY(-60px); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(120px); opacity: 0 } }
+@keyframes lp-wander { 0%, 100% { transform: translate(0, 0); opacity: 0.2 } 25% { transform: translate(12px, -18px); opacity: 1 } 50% { transform: translate(-8px, -30px); opacity: 0.4 } 75% { transform: translate(-16px, -8px); opacity: 1 } }
+.lp-drift { animation: lp-drift 24s ease-in-out infinite; }
+.lp-awaken { animation: lp-awaken 2.6s ease-out; }
+.lp-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff, var(--lp-glow) 40%, transparent 75%); animation: lp-flash 2.6s ease-out forwards; pointer-events: none; }
+.lp-glow { position: absolute; border-radius: 9999px; background: radial-gradient(circle, #fff 0%, var(--lp-glow) 25%, transparent 70%); mix-blend-mode: screen; animation: lp-glow 3s ease-in-out infinite; pointer-events: none; }
+.lp-fog { position: absolute; left: -40%; right: -40%; bottom: -5%; height: 45%; background: radial-gradient(ellipse at 30% 60%, rgba(220, 225, 230, 0.22), transparent 60%), radial-gradient(ellipse at 75% 70%, rgba(220, 225, 230, 0.16), transparent 55%); filter: blur(6px); animation: lp-fog 18s ease-in-out infinite alternate; pointer-events: none; }
+.lp-fog-2 { bottom: 25%; height: 35%; opacity: 0.6; animation-duration: 26s; animation-direction: alternate-reverse; }
+.lp-rain { position: absolute; inset: 0; background-image: repeating-linear-gradient(100deg, transparent 0 9px, rgba(210, 220, 235, 0.22) 9px 10px, transparent 10px 23px); background-size: 120px 200px; animation: lp-rain 0.5s linear infinite; pointer-events: none; }
+.lp-lightning { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(220, 230, 255, 0.9), rgba(200, 210, 255, 0.2) 60%, transparent); mix-blend-mode: screen; animation: lp-lightning 7s linear infinite; pointer-events: none; }
+.lp-mote { position: absolute; border-radius: 9999px; pointer-events: none; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.lp-rise { animation-name: lp-rise; }
+.lp-fall { animation-name: lp-fall; }
+.lp-wander { animation-name: lp-wander; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-drift, .lp-awaken, .lp-flash, .lp-glow, .lp-fog, .lp-rain, .lp-lightning, .lp-mote { animation: none; }
+}

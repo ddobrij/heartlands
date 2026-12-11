@@ -1,0 +1,13 @@
+-- AlterTable
+ALTER TABLE "Character" ADD COLUMN     "gatherReadyAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "mining" INTEGER NOT NULL DEFAULT 10,
+ADD COLUMN     "prospecting" INTEGER NOT NULL DEFAULT 10;
+
+-- CreateTable
+CREATE TABLE "Mine" (
+    "key" TEXT NOT NULL,
+    "stock" INTEGER NOT NULL,
+    "refilledAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Mine_pkey" PRIMARY KEY ("key")
+);

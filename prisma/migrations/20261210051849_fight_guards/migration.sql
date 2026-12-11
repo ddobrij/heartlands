@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Fight" ADD COLUMN     "lastStand" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "mirror" INTEGER NOT NULL DEFAULT 0;

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Character" ADD COLUMN     "carpentry" INTEGER NOT NULL DEFAULT 10,
+ADD COLUMN     "tailoring" INTEGER NOT NULL DEFAULT 10;

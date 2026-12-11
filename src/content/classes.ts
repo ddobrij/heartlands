@@ -1,0 +1,126 @@
+// Six classes and twelve masteries (two per class). Our own names; the
+// bonuses follow GAME_DESIGN.md. Trainers stand in the wild.
+
+export type ClassKey = "spellweaver" | "sworn_blade" | "lightwarden" | "gravecaller" | "wildborn" | "grovekeeper";
+export type MasteryKey =
+  | "hexlord" | "starseer" | "nightblade" | "ironknight" | "duskwarden" | "truthseeker"
+  | "bonelord" | "soulbinder" | "pitfighter" | "spiritcaller" | "pathfinder" | "stormcaller";
+
+/** Percent changes. attack: strength and attack; defense: agility and defense; magic: spell power (spells come next). */
+export type ClassBonus = { attack: number; defense: number; magic: number };
+
+export type Trainer = { name: string; x: number; y: number };
+
+/** Rare bonuses a mastery gives for good, as if worn (see SPECIAL in jewels). */
+type Gift = Partial<Record<"accuracy" | "ripper" | "knowledge" | "block" | "reflect" | "poison", number>>;
+
+export const CLASS_RULES = {
+  /** Experience to choose a class, and gold per level. */
+  classXp: 55_555,
+  classGoldPerLevel: 100,
+  /** Experience to take a mastery, and gold per level. Before it, win the trial: a boss fight without any gear. */
+  masteryXp: 1_000_000,
+  masteryGoldPerLevel: 1000,
+  /** Resetting your stats (and class) at the Unbinder: gold per level. */
+  resetGoldPerLevel: 1000,
+  /** Wildborn line: health comes back this many times faster. */
+  fastHealing: 2,
+};
+
+/** The mastery trial: a boss fought without any gear at the mastery trainer. */
+export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300 };
+
+/** The Unbinder: resets stats and class. */
+export const UNBINDER: Trainer = { name: "Maelis the Unbinder", x: 20, y: 10 };
+
+export const CLASSES: Record<ClassKey, { name: string; bonus: ClassBonus; perk?: string; trainer: Trainer; description: string; masteries: [MasteryKey, MasteryKey] }> = {
+  spellweaver: {
+    name: "Spellweaver", bonus: { attack: -20, defense: 0, magic: 20 }, description: "Bends the world with words of power.",
+    trainer: { name: "Orsen the Spellweaver", x: 25, y: 44 }, masteries: ["hexlord", "starseer"],
+  },
+  sworn_blade: {
+    name: "Sworn Blade", bonus: { attack: 20, defense: 0, magic: -20 }, description: "Lives and dies by the sword.",
+    trainer: { name: "Captain Varek", x: 39, y: -53 }, masteries: ["nightblade", "ironknight"],
+  },
+  lightwarden: {
+    name: "Lightwarden", bonus: { attack: 0, defense: 20, magic: -20 }, description: "A shield for the weak, a light in the dark.",
+    trainer: { name: "Brother Aldric", x: 66, y: 6 }, masteries: ["duskwarden", "truthseeker"],
+  },
+  gravecaller: {
+    name: "Gravecaller", bonus: { attack: 0, defense: -20, magic: 20 }, perk: "mana comes back faster (with spells)", description: "Speaks with the dead, and they answer.",
+    trainer: { name: "Malgrim of the Barrows", x: 60, y: -44 }, masteries: ["bonelord", "soulbinder"],
+  },
+  wildborn: {
+    name: "Wildborn", bonus: { attack: 20, defense: -20, magic: 0 }, perk: "health comes back twice as fast", description: "Raised by storms and wolves.",
+    trainer: { name: "Hrolf Ironhide", x: -56, y: 50 }, masteries: ["pitfighter", "spiritcaller"],
+  },
+  grovekeeper: {
+    name: "Grovekeeper", bonus: { attack: -20, defense: 20, magic: 0 }, description: "Keeper of the old woods and its beasts.",
+    trainer: { name: "Elowen Greenbough", x: -46, y: 4 }, masteries: ["pathfinder", "stormcaller"],
+  },
+};
+
+export const MASTERIES: Record<MasteryKey, { name: string; from: ClassKey; bonus: ClassBonus; tame?: number; perk?: string; gift?: Gift; trainer: Trainer; description: string }> = {
+  hexlord: { name: "Hexlord", from: "spellweaver", bonus: { attack: 0, defense: -20, magic: 40 }, trainer: { name: "The Hex Queen", x: -188, y: 161 }, description: "Curses that eat through any armour." },
+  starseer: { name: "Starseer", from: "spellweaver", bonus: { attack: -20, defense: 0, magic: 40 }, trainer: { name: "Old Sabeth the Stargazer", x: 153, y: 147 }, description: "Reads fate in the sky and rewrites it." },
+  nightblade: { name: "Nightblade", from: "sworn_blade", bonus: { attack: 50, defense: 0, magic: -20 }, perk: "a blade in each hand (soon)", trainer: { name: "The Masked One", x: -214, y: 14 }, description: "Strikes from the shadows, twice." },
+  ironknight: { name: "Ironknight", from: "sworn_blade", bonus: { attack: 20, defense: 20, magic: -40 }, trainer: { name: "Sir Gareth Steelhand", x: -221, y: -69 }, description: "A wall of steel that hits back." },
+  duskwarden: { name: "Duskwarden", from: "lightwarden", bonus: { attack: -20, defense: 0, magic: -30 }, trainer: { name: "Dame Ysolde", x: 198, y: -15 }, description: "Guards the border between light and night." },
+  truthseeker: { name: "Truthseeker", from: "lightwarden", bonus: { attack: -20, defense: -20, magic: 60 }, trainer: { name: "High Judge Corvane", x: 204, y: -203 }, description: "Burns lies away with holy fire." },
+  bonelord: { name: "Bonelord", from: "gravecaller", bonus: { attack: 10, defense: -25, magic: -10 }, trainer: { name: "The Pale Rider", x: -179, y: 123 }, description: "A dead knight's strength in living arms." },
+  soulbinder: { name: "Soulbinder", from: "gravecaller", bonus: { attack: -30, defense: -10, magic: 40 }, trainer: { name: "Vesh the Soulbinder", x: -189, y: 216 }, description: "Chains souls and spends them like coins." },
+  pitfighter: { name: "Pitfighter", from: "wildborn", bonus: { attack: 20, defense: -10, magic: -30 }, perk: "a blade in each hand (soon)", trainer: { name: "Brakka the Unbeaten", x: 168, y: 188 }, description: "The crowd's favourite. Never stays down." },
+  spiritcaller: { name: "Spiritcaller", from: "wildborn", bonus: { attack: -10, defense: -30, magic: 40 }, tame: 2, perk: "tames beasts twice as well", trainer: { name: "Grandmother Ulla", x: 235, y: -126 }, description: "Drums, smoke and the voices of beasts." },
+  pathfinder: { name: "Pathfinder", from: "grovekeeper", bonus: { attack: 0, defense: 0, magic: -20 }, tame: 3, gift: { accuracy: 25, ripper: 100 }, perk: "tames beasts three times as well, Accuracy +25 and Ripper +100 for good", trainer: { name: "Rhun the Tracker", x: -160, y: -150 }, description: "No trail is too cold, no beast too wild." },
+  stormcaller: { name: "Stormcaller", from: "grovekeeper", bonus: { attack: -20, defense: -20, magic: 40 }, trainer: { name: "Thessaly Stormborn", x: 5, y: -210 }, description: "Calls lightning down on those who wrong the woods." },
+};
+
+export const isClassKey = (v: unknown): v is ClassKey => typeof v === "string" && Object.hasOwn(CLASSES, v);
+export const isMasteryKey = (v: unknown): v is MasteryKey => typeof v === "string" && Object.hasOwn(MASTERIES, v);
+
+/** Who stands on this tile: a class trainer, a mastery trainer or the Unbinder. */
+export function classTrainerAt(x: number, y: number): { kind: "class"; key: ClassKey } | { kind: "mastery"; key: MasteryKey } | { kind: "unbinder" } | null {
+  if (UNBINDER.x === x && UNBINDER.y === y) return { kind: "unbinder" };
+  for (const k of Object.keys(CLASSES) as ClassKey[]) if (CLASSES[k].trainer.x === x && CLASSES[k].trainer.y === y) return { kind: "class", key: k };
+  for (const k of Object.keys(MASTERIES) as MasteryKey[]) if (MASTERIES[k].trainer.x === x && MASTERIES[k].trainer.y === y) return { kind: "mastery", key: k };
+  return null;
+}
+
+/** The bonus a hero has: the mastery's if any, else the class's, else none. */
+export function classBonus(heroClass: string | null, mastery: string | null): ClassBonus {
+  if (isMasteryKey(mastery)) return MASTERIES[mastery].bonus;
+  if (isClassKey(heroClass)) return CLASSES[heroClass].bonus;
+  return { attack: 0, defense: 0, magic: 0 };
+}
+
+/** Title shown next to the name. */
+export function classTitle(heroClass: string | null, mastery: string | null) {
+  if (isMasteryKey(mastery)) return MASTERIES[mastery].name;
+  if (isClassKey(heroClass)) return CLASSES[heroClass].name;
+  return "Commoner";
+}
+
+/** Rare bonuses the mastery gives for good. */
+export function masteryGift(mastery: string | null | undefined): Gift {
+  return isMasteryKey(mastery) ? (MASTERIES[mastery].gift ?? {}) : {};
+}
+
+export function tameFactor(mastery: string | null) {
+  return isMasteryKey(mastery) ? (MASTERIES[mastery].tame ?? 1) : 1;
+}
+
+export function healFactor(heroClass: string | null) {
+  return heroClass === "wildborn" ? CLASS_RULES.fastHealing : 1;
+}
+
+export function bonusLine(b: ClassBonus) {
+  const part = (n: number, label: string) => (n ? `${n > 0 ? "+" : "−"}${Math.abs(n)}% ${label}` : null);
+  return [part(b.attack, "attack"), part(b.defense, "defense"), part(b.magic, "magic power")].filter(Boolean).join(", ");
+}
+
+/** Fighting stats after the class bonus: attack% on strength and attack, defense% on agility and defense. */
+export function withClass<T extends { strength: number; attack: number; agility: number; defense: number }>(f: T, b: ClassBonus): T {
+  const a = 1 + b.attack / 100;
+  const d = 1 + b.defense / 100;
+  return { ...f, strength: Math.round(f.strength * a), attack: Math.round(f.attack * a), agility: Math.round(f.agility * d), defense: Math.round(f.defense * d) };
+}

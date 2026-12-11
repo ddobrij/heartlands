@@ -1,0 +1,114 @@
+// Gems and worn artifacts (rings, bracelets, amulets). Our own names and numbers.
+
+export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | SpecialStat;
+/** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
+export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect";
+export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect"];
+export type Bonus = Partial<Record<BonusStat, number>>;
+
+export const STAT_LABEL: Record<BonusStat, string> = {
+  attack: "Attack",
+  defense: "Defense",
+  agility: "Agility",
+  strength: "Strength",
+  life: "Life",
+  mana: "Mana",
+  knowledge: "Knowledge",
+  accuracy: "Accuracy",
+  ripper: "Ripper",
+  poison: "Poison",
+  block: "Block",
+  reflect: "Reflect",
+};
+
+/** What the rare bonuses do (our own numbers). */
+export const SPECIAL = {
+  /** Each Knowledge point adds this many % to magic, so spells hit and heal harder. */
+  knowledgeMagic: 0.5,
+  /** Each Accuracy point: your foe's dodge (miss) chance −accuracyMiss %, your critical chance +accuracyCrit %. */
+  accuracyMiss: 0.5,
+  accuracyCrit: 0.25,
+  /** Ripper: each point makes every monster drop this many % more likely. */
+  ripperPercent: 1,
+  /** Poison works like alchemy poison: each landed blow burns for poison / 5. */
+  /** Block: chance (%) to stop an enemy blow completely; never above blockMax. */
+  blockMax: 40,
+  /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. */
+  reflectMax: 40,
+} as const;
+
+export const SPECIAL_HELP: Record<SpecialStat, string> = {
+  knowledge: `+${SPECIAL.knowledgeMagic}% spell strength per point`,
+  accuracy: `foes dodge ${SPECIAL.accuracyMiss}% less and you crit ${SPECIAL.accuracyCrit}% more per point`,
+  ripper: `monsters drop loot ${SPECIAL.ripperPercent}% more often per point`,
+  poison: "each landed blow burns the foe, like poisoned weapons",
+  block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
+  reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
+};
+
+export type Stone = "ruby" | "pearl" | "emerald" | "topaz" | "obsidian" | "diamond";
+
+/** What each stone adds when set into gear. */
+export const STONES: Record<Stone, { name: string; stat: BonusStat }> = {
+  ruby: { name: "Ruby", stat: "life" },
+  pearl: { name: "Pearl", stat: "mana" },
+  emerald: { name: "Emerald", stat: "strength" },
+  topaz: { name: "Topaz", stat: "agility" },
+  obsidian: { name: "Obsidian", stat: "attack" },
+  diamond: { name: "Diamond", stat: "defense" },
+};
+
+/** Sizes: 5 stones of one size make 1 of the next. Level is added to the gear's level. */
+export const SIZES = [
+  { label: "tiny", level: 8, bonus: 15 },
+  { label: "small", level: 18, bonus: 35 },
+  { label: "medium", level: 35, bonus: 75 },
+  { label: "great", level: 50, bonus: 150 },
+] as const;
+
+/** What a worn thing looks like (its picture); it does not limit where it goes. */
+export type ArtifactKind = "ring" | "bracelet" | "amulet";
+/** Three artifact slots: any ring, bracelet, amulet or gem fits into any of them. */
+export type ArtifactSlot = "art1" | "art2" | "art3";
+export const ARTIFACT_SLOTS: ArtifactSlot[] = ["art1", "art2", "art3"];
+
+/** Rare recipes at the Jeweller: exact ingredients, a Jewelcraft minimum; they always work. */
+export const RECIPES: { make: string; skill: number; parts: Record<string, number> }[] = [
+  { make: "crystal_of_creation", skill: 40, parts: { tiny_ruby: 1, tiny_pearl: 1, tiny_emerald: 1, tiny_topaz: 1, tiny_obsidian: 1, tiny_diamond: 1 } },
+  { make: "hunters_trophy", skill: 40, parts: { wolf_pelt: 2, bear_pelt: 2, troll_hide: 2, lynx_pelt: 1 } },
+  { make: "seaglass_circlet", skill: 60, parts: { tiny_aquamarine: 3, river_pearl: 2 } },
+  { make: "lotus_charm", skill: 80, parts: { black_lotus: 3, shard_of_magic: 2, shard_of_life: 1 } },
+  { make: "wyrmheart_bracelet", skill: 100, parts: { drake_scale: 3, chimera_hide: 2, medium_ruby: 1 } },
+  { make: "starsteel_band", skill: 120, parts: { starsteel_ore: 3, moonsilver_ore: 3, small_diamond: 1 } },
+  { make: "crystal_of_storms", skill: 130, parts: { medium_topaz: 2, medium_pearl: 2, shard_of_magic: 2 } },
+  { make: "crystal_of_the_deep", skill: 140, parts: { medium_diamond: 2, medium_pearl: 2, sturgeon: 1 } },
+  { make: "crystal_of_fury", skill: 150, parts: { great_obsidian: 1, medium_emerald: 2, shard_of_life: 2 } },
+  { make: "crystal_of_eternity", skill: 170, parts: { great_ruby: 1, great_diamond: 1, river_pearl: 1, shard_of_knowledge: 2 } },
+];
+
+/** Breaking a worn artifact at the Jeweller: gems of its main stone and shards, by its level. */
+export const BREAKDOWN: { fromLevel: number; size: "tiny" | "small"; gems: number; shards: number }[] = [
+  { fromLevel: 45, size: "small", gems: 2, shards: 2 },
+  { fromLevel: 30, size: "small", gems: 1, shards: 1 },
+  { fromLevel: 15, size: "tiny", gems: 2, shards: 1 },
+  { fromLevel: 0, size: "tiny", gems: 1, shards: 0 },
+];
+
+export const JEWELS = {
+  /** Gems to make one of the next size. */
+  gemsToCombine: 5,
+  /** Combining gems: chance = base + skill × perSkill, at most max. A failure cracks one stone. */
+  combineBase: 30,
+  combinePerSkill: 2,
+  combineMax: 90,
+  /** Identical worn artifacts to melt into a new one. */
+  artifactsToCombine: 3,
+  /** The new artifact's level is at most Jewelcraft / this (and at least artifactMinLevel). */
+  artifactLevelShare: 2,
+  artifactMinLevel: 5,
+  /** Setting a gem: chance = Enchanting × setFactor / √(gem level), at most setMax. A failure loses the gem. */
+  setFactor: 10,
+  setMax: 90,
+  /** Different stones in one piece of gear. */
+  gemsPerGear: 2,
+};

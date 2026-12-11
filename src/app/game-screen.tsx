@@ -1,0 +1,1468 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  BUILDINGS,
+  CAPITAL_NAME,
+  CITIES,
+  CITY_DEFS,
+  INN_PRICE,
+  OPEN_RADIUS,
+  PLACES,
+  STAMINA_REGEN_SECONDS,
+  isCityKey,
+} from "@/content/world";
+import type { CharacterView } from "@/server/game/character-view";
+import {
+  DIRECTIONS,
+  buildingName,
+  cityHas,
+  cityOf,
+  cityTile,
+  isCityTile,
+  worldTile,
+  type Pos,
+  describeTile,
+  exits,
+  formatCoords,
+  type Direction,
+} from "@/server/game/world";
+import { postJson } from "./lib/api";
+import { Building, Teleport } from "./city";
+import { Kit } from "./alchemy";
+import { Forge } from "./forge";
+import { Ahead } from "./ahead";
+import { HeroMenu } from "./hero";
+import { TREASURE } from "@/content/treasure";
+import { NATURE } from "@/content/nature";
+import type { Craft } from "@/content/smithing";
+import type { DisplayKey } from "@/content/display";
+import { MINES, SKILLS, type MineKey } from "@/content/gathering";
+import { TraderStall } from "./quests";
+import { ClassTrainer } from "./classes";
+import { ArenaPanel } from "./arena";
+import { SpellBar, SpellPicker } from "./spells";
+import { CLASSES, MASTERIES, UNBINDER } from "@/content/classes";
+import { ARENA } from "@/content/arena";
+import { CASTLES, SIEGE } from "@/content/castles";
+import { CastlePanel } from "./castle";
+import { HousePanel, useHouses } from "./house";
+import { GuildLine } from "./guild";
+import { TRADER_GROUPS } from "@/content/quests";
+import { Inventory } from "./inventory";
+import { PlacePanel, PvpScreen, type Foe } from "./place";
+import { Equipment } from "./equipment";
+import { Talk } from "./talk";
+import { WorldMap } from "./world-map";
+import { Act, Btn, Divider, Icon, Menu } from "./ui";
+import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
+
+type CharacterResponse = { character: CharacterView; log?: string[] };
+type View =
+  | "here"
+  | "hero"
+  | "bag"
+  | "world"
+  | "map"
+  | "talk"
+  | "forge"
+  | "building"
+  | "ahead"
+  | "teleport";
+
+/** Buildings with their own screen (see city.tsx). */
+/** Which craft the workshop you stand in does. */
+function workshopCraft(c: CharacterView): Craft {
+  const b = c.inCity ? cityTile(c.x, c.y, c.city).building : undefined;
+  return b === "tailor"
+    ? "tailoring"
+    : b === "carpenter"
+      ? "carpentry"
+      : "smithing";
+}
+
+const BUILDING_SCREENS = [
+  "tavern",
+  "bank",
+  "pawnshop",
+  "market",
+  "post",
+  "shelter",
+  "cartographer",
+  "alchemist",
+  "jeweller",
+  "guild",
+  "herbshop",
+] as const;
+
+/** Main game view: classic text-game layout, one screen at a time. */
+export function GameScreen({
+  c,
+  sheet,
+}: {
+  c: CharacterView;
+  sheet: ReactNode;
+}) {
+  const queryClient = useQueryClient();
+  const [view, setView] = useState<View>("here");
+  // Inside a house: only the house is shown; stepping anywhere leaves it.
+  const [houseAt, setHouseAt] = useState<string | null>(null);
+  // The hero you tapped: their screen replaces the place until you act or go back.
+  const [foe, setFoe] = useState<Foe | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [log, setLog] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(
+    url: string,
+    body?: unknown,
+    done?: string,
+  ): Promise<boolean> {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await postJson<CharacterResponse>(url, body);
+      queryClient.setQueryData(["character"], { character: data.character });
+      setLog(data.log?.length ? data.log : done ? [done] : []);
+      return true;
+    } catch (err) {
+      setLog([]);
+      setError(err instanceof Error ? err.message : String(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const messages = (
+    <>
+      {log.length > 0 && (
+        <div className="flex flex-col gap-1 text-amber-300">
+          {log.map((line, i) => (
+            <LogLine key={i} line={line} />
+          ))}
+        </div>
+      )}
+      {error && <p className="text-red-400">{error}</p>}
+    </>
+  );
+
+  const back = (
+    <Menu>
+      <Act onClick={() => setView("here")}>« Back</Act>
+    </Menu>
+  );
+
+  return (
+    <section className="flex flex-col gap-3">
+      <StatusLine c={c} />
+      <Divider />
+
+      {!c.fight && view === "hero" && (
+        <HeroMenu
+          c={c}
+          sheet={sheet}
+          back={back}
+          gearAndBag={
+            <Inventory c={c} busy={busy} messages={messages} act={act} />
+          }
+          equipment={
+            <>
+              {messages}
+              <Equipment
+                c={c}
+                busy={busy}
+                act={act}
+                onBag={() => setView("bag")}
+              />
+            </>
+          }
+        />
+      )}
+
+      {!c.fight && view === "bag" && (
+        <>
+          <Inventory c={c} busy={busy} messages={messages} act={act} />
+          <Divider />
+          {back}
+        </>
+      )}
+
+      {!c.fight && view === "forge" && (
+        <>
+          <Forge
+            c={c}
+            busy={busy}
+            onForge={(kind, metals) => act("/api/forge", { kind, metals })}
+            onRepair={(id, metals) =>
+              act("/api/gear", { action: "repair", id, metals })
+            }
+            onUpgrade={(id, metals) =>
+              act("/api/gear", { action: "upgrade", id, metals })
+            }
+            onSmelt={() => act("/api/forge", { action: "smelt" })}
+            craft={workshopCraft(c)}
+          />
+          {messages}
+          <Divider />
+          {back}
+        </>
+      )}
+
+      {!c.fight &&
+        view === "building" &&
+        c.inCity &&
+        cityTile(c.x, c.y, c.city).building && (
+          <>
+            <Building
+              kind={cityTile(c.x, c.y, c.city).building!}
+              c={c}
+              busy={busy}
+              act={act}
+              messages={messages}
+            />
+            <Divider />
+            {back}
+          </>
+        )}
+
+      {!c.fight && view === "talk" && (
+        <Talk
+          c={c}
+          busy={busy}
+          act={act}
+          messages={messages}
+          back={<Act onClick={() => setView("here")}>« Back</Act>}
+        />
+      )}
+
+      {!c.fight && view === "ahead" && <Ahead back={back} />}
+
+      {!c.fight && view === "teleport" && (
+        <>
+          <Teleport
+            c={c}
+            busy={busy}
+            act={async (url, body) => {
+              const ok = await act(url, body);
+              if (ok) setView("here");
+              return ok;
+            }}
+            messages={messages}
+          />
+          <Divider />
+          {back}
+        </>
+      )}
+
+      {!c.fight && view === "map" && (
+        <>
+          <h2 className="font-bold">Map of the Heartlands</h2>
+          <WorldMap
+            you={
+              c.inCity
+                ? CITY_DEFS[isCityKey(c.city) ? c.city : "hearthmere"]
+                : c
+            }
+          />
+          <Divider />
+          {back}
+        </>
+      )}
+
+      {!c.fight && view === "world" && (
+        <>
+          <WorldList pos={c} />
+          <Divider />
+          {back}
+        </>
+      )}
+
+      {c.fight && (
+        <FightView
+          fight={c.fight}
+          busy={busy}
+          messages={messages}
+          onAttack={() => act("/api/fight/attack")}
+          onFlee={() => act("/api/fight/flee")}
+          onTame={() => act("/api/fight/tame")}
+          pet={c.pet?.name ?? null}
+          spells={<SpellPicker c={c} busy={busy} act={act} />}
+          kit={
+            !c.hiddenUi.includes(
+              c.fight.street ? "kit_beasts" : "kit_wild",
+            ) && <Kit c={c} busy={busy} act={act} inFight />
+          }
+        />
+      )}
+
+      {!c.fight && view === "here" && foe && (
+        <>
+          {messages}
+          <PvpScreen c={c} foe={foe} busy={busy} act={act} onDone={() => setFoe(null)} />
+        </>
+      )}
+
+      {!c.fight && view === "here" && !foe && (
+        <Here
+          kit={
+            <>
+              {c.hp < c.maxHp && <SpellBar c={c} busy={busy} act={act} />}
+              {!c.hiddenUi.includes("kit_here") && (
+                <Kit c={c} busy={busy} act={act} />
+              )}
+            </>
+          }
+          stall={
+            <>
+              <TraderStall c={c} busy={busy} act={act} />
+              <ClassTrainer c={c} busy={busy} act={act} />
+              <ArenaPanel c={c} busy={busy} act={act} />
+              <CastlePanel c={c} busy={busy} act={act} />
+            </>
+          }
+          place={<PlacePanel c={c} onPick={setFoe} />}
+          house={(inside) => (
+            <HousePanel
+              c={c}
+              busy={busy}
+              act={act}
+              inside={inside}
+              onEnter={() => setHouseAt(`${c.city}:${c.x}:${c.y}`)}
+            />
+          )}
+          inHouse={
+            houseAt === `${c.city}:${c.x}:${c.y}` && c.inCity && !c.insideMine
+          }
+          onLeaveHouse={() => setHouseAt(null)}
+          c={c}
+          busy={busy}
+          messages={messages}
+          onMove={(d) => act("/api/world/move", { direction: d })}
+          onInn={() =>
+            act("/api/world/inn", undefined, "You sleep well. Fully rested.")
+          }
+          onHunt={(slot) => act("/api/fight/start", { slot })}
+          onDig={() => act("/api/gather")}
+          onPlace={(action) => act("/api/world/place", { action })}
+          onSkipGuide={() => act("/api/tutorial", { action: "skip" })}
+          onReleasePet={() => act("/api/pet", { action: "release" })}
+          onTreasure={() => act("/api/treasure")}
+          onWild={(action) => act("/api/wild", { action })}
+          onView={setView}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Your pet walks with you and fights beside you until its time is up. */
+function PetLine({
+  pet,
+  busy,
+  onRelease,
+}: {
+  pet: NonNullable<CharacterView["pet"]>;
+  busy: boolean;
+  onRelease: () => void;
+}) {
+  const [sure, setSure] = useState(false);
+  const left =
+    pet.minutesLeft >= 60
+      ? `${Math.floor(pet.minutesLeft / 60)} h ${pet.minutesLeft % 60} min`
+      : `${pet.minutesLeft} min`;
+  return (
+    <p className="text-sm">
+      <span className="text-emerald-300">🐾 Your pet: {pet.name}</span>{" "}
+      <span className="text-zinc-500">
+        [level {pet.level}] · stays {left} ·{" "}
+      </span>
+      {sure ? (
+        <>
+          <button
+            type="button"
+            className="text-red-400 underline"
+            onClick={onRelease}
+            disabled={busy}
+          >
+            yes, let it go
+          </button>{" "}
+          <button
+            type="button"
+            className="text-zinc-400 underline"
+            onClick={() => setSure(false)}
+          >
+            no
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="text-zinc-400 underline"
+          onClick={() => setSure(true)}
+        >
+          let go
+        </button>
+      )}
+    </p>
+  );
+}
+
+/** The newcomer's guide: the current task with a hint. */
+function Guide({
+  task,
+  busy,
+  onSkip,
+}: {
+  task: NonNullable<CharacterView["tutorial"]>;
+  busy: boolean;
+  onSkip: () => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="rounded border border-amber-600 bg-amber-950/40 px-3 py-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full text-left"
+      >
+        <span className="text-amber-400">
+          📜 Task {task.number} of {task.total}:{" "}
+        </span>
+        <span className="font-bold text-amber-100">{task.title}</span>
+        <span className="text-amber-600"> {open ? "▾" : "▸"}</span>
+      </button>
+      {open && (
+        <>
+          <p className="mt-1 text-sm text-zinc-300">{task.hint}</p>
+          <p className="mt-1 text-xs text-amber-500">
+            Reward: {task.reward} gold ·{" "}
+            {sure ? (
+              <>
+                <button
+                  type="button"
+                  className="text-red-400 underline"
+                  onClick={onSkip}
+                  disabled={busy}
+                >
+                  yes, skip the whole guide
+                </button>{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => setSure(false)}
+                >
+                  no
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setSure(true)}
+              >
+                skip the guide
+              </button>
+            )}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** One line of the action log; level-ups, guide tasks and skill growth stand out. */
+function LogLine({ line }: { line: string }) {
+  if (
+    line.startsWith("Task done:") ||
+    line.startsWith("You finished the newcomer")
+  ) {
+    return (
+      <p className="rounded border border-amber-500 bg-amber-950 px-3 py-2 font-bold text-amber-200">
+        📜 {line}
+      </p>
+    );
+  }
+  if (line.startsWith("Next task:"))
+    return <p className="text-amber-400">{line}</p>;
+  if (line.startsWith("Level up!")) {
+    return (
+      <p className="rounded border-2 border-emerald-400 bg-emerald-950 px-3 py-2 text-center font-bold text-emerald-200">
+        ★ {line} ★
+      </p>
+    );
+  }
+  if (/ grows to \d+!/.test(line)) {
+    return (
+      <p className="rounded border border-sky-700 bg-sky-950 px-2 py-1 text-sky-200">
+        ▲ {line}
+      </p>
+    );
+  }
+  return <p>{line}</p>;
+}
+
+/** Underline a value green, yellow or red by how much is left. */
+function levelMark(value: number, max: number) {
+  const share = max > 0 ? value / max : 0;
+  const color =
+    share > 0.66
+      ? "decoration-emerald-500"
+      : share > 0.33
+        ? "decoration-amber-400"
+        : "decoration-rose-500";
+  return `underline decoration-2 underline-offset-4 ${color}`;
+}
+
+/** Stamina counted on in the browser between server updates (one point every STAMINA_REGEN_SECONDS). */
+function useLiveStamina(c: CharacterView) {
+  const [now, setNow] = useState(() => Date.now());
+  const [base, setBase] = useState({ at: now, c });
+  if (base.c !== c) setBase({ at: now, c });
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const elapsed = Math.max(0, Math.floor((now - base.at) / 1000));
+  const t0 = c.secondsToNextStamina;
+  if (c.stamina >= c.maxStamina || t0 <= 0)
+    return { stamina: c.stamina, next: 0 };
+  if (elapsed < t0) return { stamina: c.stamina, next: t0 - elapsed };
+  const stamina = Math.min(
+    c.maxStamina,
+    c.stamina + 1 + Math.floor((elapsed - t0) / STAMINA_REGEN_SECONDS),
+  );
+  return {
+    stamina,
+    next:
+      stamina >= c.maxStamina
+        ? 0
+        : STAMINA_REGEN_SECONDS - ((elapsed - t0) % STAMINA_REGEN_SECONDS),
+  };
+}
+
+/** A picture for the tile you stand on: a building, a castle, a mine, a house… */
+function TileIcon({ tile }: { tile: ReturnType<typeof describeTile> }) {
+  const t = tile as {
+    building?: string;
+    castle?: string;
+    house?: boolean;
+    mine?: string;
+    city?: string;
+    capital?: boolean;
+    title?: string;
+    river?: boolean;
+    herbs?: boolean;
+    trees?: boolean;
+  };
+  const name = t.building
+    ? BUILDING_ICON[t.building]
+    : t.castle
+      ? UI_ICON.castle
+      : t.house
+        ? UI_ICON.house
+        : t.mine
+          ? UI_ICON.mine
+          : t.city || t.capital
+            ? UI_ICON.city
+            : t.title === "Proving Grounds"
+              ? UI_ICON.arena
+              : null;
+  if (!name) return null;
+  return <Icon name={name} size="1.6em" className="text-amber-300" />;
+}
+
+/** Top line: health, mana, stamina (and experience, if shown). */
+function StatusLine({ c }: { c: CharacterView }) {
+  const colors = !c.hiddenUi.includes("stat_colors");
+  const live = useLiveStamina(c);
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <p className="flex flex-wrap gap-x-4">
+        <span className="text-rose-400" title="Health">
+          <Icon name={UI_ICON.health} />{" "}
+          <span className={colors ? levelMark(c.hp, c.maxHp) : ""}>
+            {c.hp}/{c.maxHp}
+          </span>
+        </span>
+        <span className="text-indigo-300" title="Mana">
+          <Icon name={UI_ICON.mana} />{" "}
+          <span className={colors ? levelMark(c.mana, c.maxMana) : ""}>
+            {c.mana}/{c.maxMana}
+          </span>
+        </span>
+        <span className="text-emerald-400" title="Stamina">
+          <Icon name={UI_ICON.stamina} />{" "}
+          <span className={colors ? levelMark(live.stamina, c.maxStamina) : ""}>
+            {live.stamina}/{c.maxStamina}
+          </span>
+          {live.next > 0 && (
+            <span className="text-zinc-500"> +1 in {live.next}s</span>
+          )}
+        </span>
+      </p>
+      {!c.inCity && c.stamina <= 10 && (
+        <p className="text-red-400">
+          ⚠ Stamina is running out ({c.stamina} left). Rest at an inn, drink
+          something or wait a little.
+        </p>
+      )}
+      {(c.buffs.attack > 0 || c.buffs.defense > 0) && (
+        <p
+          className="text-amber-200"
+          title="From elixirs, until the end of your next fight"
+        >
+          🧪 {c.buffs.attack > 0 && `+${c.buffs.attack} attack `}
+          {c.buffs.defense > 0 && `+${c.buffs.defense} defense`} for the next
+          fight
+        </p>
+      )}
+      {c.tournamentIn !== null && (
+        <p className="text-amber-200" title="Town Crier">
+          📣 Town Crier: the tournament at the Proving Grounds starts in{" "}
+          {c.tournamentIn} min! Sign up at the arena.
+        </p>
+      )}
+      {c.aura && (
+        <p className="text-violet-300" title="Aura">
+          ✦ {c.aura.name}: {c.aura.text} · {c.aura.minutesLeft} min left
+        </p>
+      )}
+      {!c.hiddenUi.includes("xp_line") && (
+        <p className="text-amber-300" title="Experience">
+          ★ Level {c.level} ·{" "}
+          {c.xpForNextLevel
+            ? `${c.xpIntoLevel.toLocaleString("en")}/${c.xpForNextLevel.toLocaleString("en")} xp`
+            : "max level"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Here({
+  c,
+  busy,
+  messages,
+  onMove,
+  onInn,
+  onHunt,
+  onDig,
+  onPlace,
+  onSkipGuide,
+  onReleasePet,
+  onTreasure,
+  onWild,
+  onView,
+  kit,
+  place,
+  stall,
+  house,
+  inHouse,
+  onLeaveHouse,
+}: {
+  c: CharacterView;
+  busy: boolean;
+  messages: ReactNode;
+  onMove: (d: Direction) => void;
+  onInn: () => void;
+  onHunt: (slot: number) => void;
+  onDig: () => void;
+  onPlace: (
+    action: "leave_city" | "enter_city" | "enter_mine" | "leave_mine",
+  ) => void;
+  onSkipGuide: () => void;
+  onReleasePet: () => void;
+  onTreasure: () => void;
+  onWild: (action: "herbs" | "wood" | "fish") => void;
+  onView: (v: View) => void;
+  kit?: ReactNode;
+  place?: ReactNode;
+  stall?: ReactNode;
+  house: (inside: boolean) => ReactNode;
+  inHouse: boolean;
+  onLeaveHouse: () => void;
+}) {
+  const tile = describeTile(c);
+  const show = (key: DisplayKey) => !c.hiddenUi.includes(key);
+  const open = exits(c);
+  const common = (
+    <>
+      {show("hero") ? (
+        <Act onClick={() => onView("hero")}>
+          <Icon name={UI_ICON.character} className="mr-1 text-zinc-300" />» Hero
+          {c.statPoints > 0 && (
+            <span className="text-amber-400"> (+{c.statPoints} points)</span>
+          )}
+        </Act>
+      ) : (
+        <Act onClick={() => onView("hero")}>» Display settings</Act>
+      )}
+      {show("bag") && (
+        <Act onClick={() => onView("bag")}>
+          <Icon name={UI_ICON.inventory} className="mr-1 text-amber-600" />»
+          Inventory
+          {c.items.length + c.gear.length > 0 && (
+            <span className="text-zinc-500">
+              {" "}
+              ({c.items.reduce((n, i) => n + i.quantity, 0) + c.gear.length})
+            </span>
+          )}
+        </Act>
+      )}
+      {show("talk") && (
+        <Act onClick={() => onView("talk")}>
+          <Icon name={UI_ICON.talk} className="mr-1 text-sky-300" />»
+          Communication
+          {c.unreadMail > 0 && (
+            <span className="text-amber-400">
+              {" "}
+              ({c.unreadMail} new {c.unreadMail === 1 ? "letter" : "letters"})
+            </span>
+          )}
+        </Act>
+      )}
+    </>
+  );
+
+  if (inHouse) {
+    return (
+      <>
+        <div>
+          <h2 className="flex items-center gap-2 font-bold">
+            <Icon name={UI_ICON.house} className="text-amber-300" />
+            <span>Inside the house</span>
+          </h2>
+          <p className="text-zinc-400">
+            A quiet room behind a closed door. The street noise is far away.
+          </p>
+        </div>
+        {c.tutorial && (
+          <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
+        )}
+        {messages}
+        {kit}
+        {house(true)}
+        <Divider />
+        <Menu>
+          {common}
+          <Act onClick={onLeaveHouse} disabled={busy}>
+            » Go out into the street
+          </Act>
+        </Menu>
+      </>
+    );
+  }
+
+  if (c.insideMine && c.mine) {
+    return (
+      <>
+        <div>
+          <h2 className="font-bold">Inside the {tile.title}</h2>
+          <p className="text-zinc-400">
+            Lamps flicker on the damp walls. Somewhere a pick is ringing.
+          </p>
+        </div>
+        {c.tutorial && (
+          <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
+        )}
+        {messages}
+        <Divider />
+        <Menu>
+          <DigAction key={c.digReadyAt} c={c} busy={busy} onDig={onDig} />
+        </Menu>
+        {place}
+        <Divider />
+        <Menu>
+          {common}
+          <Act onClick={() => onPlace("leave_mine")} disabled={busy}>
+            » Leave the mine
+          </Act>
+        </Menu>
+        <p className="text-xs text-zinc-600">
+          No monsters down here. Digging costs no stamina, only a short rest
+          between digs. Skill grows as you dig and gives experience.
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div>
+        <h2 className="flex items-center gap-2 font-bold">
+          <TileIcon tile={tile} />
+          <span>
+            {tile.title}{" "}
+            <span className="font-normal text-zinc-500">
+              [{formatCoords(c.x, c.y)}]
+            </span>
+          </span>
+        </h2>
+        <p className="text-zinc-400">{tile.description}</p>
+        {tile.opensInStep && (
+          <p className="text-xs text-amber-500">Opens soon.</p>
+        )}
+      </div>
+
+      {c.tutorial && (
+        <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
+      )}
+
+      {c.pet && <PetLine pet={c.pet} busy={busy} onRelease={onReleasePet} />}
+      <GuildLine c={c} />
+
+      {tile.city && (
+        <Btn
+          onClick={() => onPlace("enter_city")}
+          disabled={busy}
+          tone="go"
+          className="w-full py-3"
+        >
+          🏰 Enter {tile.title}
+        </Btn>
+      )}
+      {tile.building === "gate" && (
+        <Btn
+          onClick={() => onPlace("leave_city")}
+          disabled={busy || c.cityLock > 0}
+          tone="go"
+          className="w-full py-3"
+        >
+          {c.cityLock > 0 ? (
+            <span>{`You may leave the city in ${Math.ceil(c.cityLock / 60)} min`}</span>
+          ) : (
+            "🚪 Leave the city"
+          )}
+        </Btn>
+      )}
+      {tile.mine && (
+        <Btn
+          onClick={() => onPlace("enter_mine")}
+          disabled={busy}
+          tone="go"
+          className="w-full py-3"
+        >
+          ⛏ Go down into the {tile.title}
+        </Btn>
+      )}
+      {stall}
+      {house(false)}
+
+      <Compass
+        open={open}
+        busy={busy}
+        onMove={onMove}
+        diagonal={show("diagonal")}
+      />
+      {show("map") && <MiniMap pos={c} />}
+      {messages}
+      {kit}
+
+      <Divider />
+      <Menu>
+        {tile.building === "inn" && (
+          <Act onClick={onInn} disabled={busy}>
+            » Rent a room, full rest ({INN_PRICE} gold)
+          </Act>
+        )}
+        {tile.building === "smithy" && (
+          <Act onClick={() => onView("forge")}>» Forge and upgrade gear</Act>
+        )}
+        {tile.building === "tailor" && (
+          <Act onClick={() => onView("forge")}>
+            » Sew hats, gloves, cloaks, boots
+          </Act>
+        )}
+        {tile.building === "carpenter" && (
+          <Act onClick={() => onView("forge")}>
+            » Carve bows, staves and arrows
+          </Act>
+        )}
+        {BUILDING_SCREENS.some((b) => b === tile.building) && (
+          <Act onClick={() => onView("building")}>» Go inside</Act>
+        )}
+        {tile.river && (
+          <WildAction
+            key={`f${c.digReadyAt}`}
+            c={c}
+            busy={busy}
+            onGo={() => onWild("fish")}
+            text="Fish"
+            icon={UI_ICON.fish}
+            note={`Fishing ${c.skills.fishing}`}
+          />
+        )}
+        {tile.herbs && (
+          <WildAction
+            key={`h${c.digReadyAt}${c.regrow.herbs}`}
+            c={c}
+            busy={busy}
+            onGo={() => onWild("herbs")}
+            text="Gather herbs"
+            icon={UI_ICON.herbs}
+            note={`Herbalism ${c.skills.herbalism}`}
+            regrow={c.regrow.herbs}
+          />
+        )}
+        {tile.trees && (
+          <WildAction
+            key={`w${c.digReadyAt}${c.regrow.wood}`}
+            c={c}
+            busy={busy}
+            onGo={() => onWild("wood")}
+            text="Chop wood"
+            icon={UI_ICON.wood}
+            note={`${NATURE.chopStamina} stamina`}
+            cost={NATURE.chopStamina}
+            regrow={c.regrow.wood}
+          />
+        )}
+        {show("dig") && !c.inCity && !tile.safe && (
+          <TreasureAction
+            key={c.digReadyAt}
+            c={c}
+            busy={busy}
+            onDig={onTreasure}
+          />
+        )}
+        {c.street.animals.map((a) => (
+          <Btn
+            key={a.slot}
+            onClick={() => onHunt(a.slot)}
+            disabled={busy}
+            tone="danger"
+            className="text-left"
+          >
+            <Icon name={monsterIcon(a.key)} className="mr-1" />⚔ Attack the{" "}
+            {a.name} <span className="text-rose-400">[{a.hp}]</span>
+          </Btn>
+        ))}
+        {c.inCity && !tile.building && c.street.animals.length === 0 && (
+          <p className="text-zinc-500">
+            The street is empty.
+            {c.street.nextInSeconds !== null &&
+              ` Animals come back in about ${formatWait(c.street.nextInSeconds)}.`}
+          </p>
+        )}
+      </Menu>
+      {place}
+      <Divider />
+      <Menu>
+        {common}
+        <Act onClick={() => onView("map")}>
+          <Icon name={UI_ICON.map} className="mr-1 text-amber-200" />
+          <span>» Map</span>
+        </Act>
+        <Act onClick={() => onView("world")}>
+          <Icon name={UI_ICON.world} className="mr-1 text-emerald-300" />
+          <span>» World</span>
+        </Act>
+        {show("teleport") && (
+          <Act onClick={() => onView("teleport")}>
+            <Icon name={UI_ICON.teleport} className="mr-1 text-violet-300" />
+            <span>» Teleport</span>
+          </Act>
+        )}
+        <Act onClick={() => onView("ahead")}>
+          <Icon name={UI_ICON.ahead} className="mr-1 text-violet-300" />
+          <span>» What&apos;s ahead</span>
+        </Act>
+      </Menu>
+      <p className="text-xs text-zinc-600">
+        {c.inCity
+          ? "Walking in the city is free. Street animals drop pelts, but no experience. A killed animal comes back in a few minutes."
+          : tile.safe
+            ? "No monsters here. Each step outside costs 1 stamina; monsters on the road give experience."
+            : "Each step costs 1 stamina. Monsters may attack — they give experience."}{" "}
+        Health and stamina come back by themselves.
+      </p>
+    </>
+  );
+}
+
+type FightInfo = NonNullable<CharacterView["fight"]>;
+
+function FightView({
+  fight,
+  busy,
+  messages,
+  onAttack,
+  onFlee,
+  onTame,
+  pet,
+  kit,
+  spells,
+}: {
+  kit?: ReactNode;
+  spells?: ReactNode;
+  fight: FightInfo;
+  busy: boolean;
+  messages: ReactNode;
+  onAttack: () => void;
+  onFlee: () => void;
+  onTame: () => void;
+  pet: string | null;
+}) {
+  const [study, setStudy] = useState(false);
+  return (
+    <>
+      <div>
+        <h2 className="font-bold text-rose-400">⚔ Fight</h2>
+        <div className="flex items-center gap-3">
+          <Icon
+            name={monsterIcon(fight.monster)}
+            size="3rem"
+            className="text-rose-300"
+          />
+          <p>
+            <span className="font-bold">{fight.name}</span>{" "}
+            <span className="text-rose-400">
+              [{fight.hp}/{fight.maxHp}]
+            </span>{" "}
+            <span className="text-zinc-500">level {fight.level}</span>
+          </p>
+        </div>
+        {pet && (
+          <p className="text-sm text-emerald-300">
+            🐾 Your {pet} fights beside you.
+          </p>
+        )}
+        {fight.form && (
+          <p className="text-sm text-amber-300">
+            ⚡ {fight.form.name}: attack +{fight.form.attack}%
+          </p>
+        )}
+        {fight.summon && (
+          <p className="text-sm text-violet-300">
+            ✦ Your {fight.summon.name} fights beside you ({fight.summon.turns}{" "}
+            rounds left).
+          </p>
+        )}
+        {kit}
+        {study && (
+          <div className="mt-1 text-zinc-400">
+            <p>{fight.description}</p>
+            <p>
+              Attack {fight.attack[0]}–{fight.attack[1]}, defense{" "}
+              {fight.defense[0]}–{fight.defense[1]}, experience {fight.xp}
+            </p>
+          </div>
+        )}
+      </div>
+      {messages}
+      <Divider />
+      <Menu>
+        <Btn onClick={onAttack} disabled={busy} tone="danger" className="py-3">
+          ⚔ Attack
+        </Btn>
+        {spells}
+        {fight.tameChance !== null && !pet && (
+          <Btn onClick={onTame} disabled={busy} className="py-2">
+            🐾 Tame <span className="text-zinc-400">({fight.tameChance}%)</span>
+          </Btn>
+        )}
+        <Btn onClick={onFlee} disabled={busy} className="py-2">
+          Run away
+        </Btn>
+        <Act onClick={() => setStudy((v) => !v)}>
+          » {study ? "Hide" : "Study the monster"}
+        </Act>
+      </Menu>
+    </>
+  );
+}
+
+/** Dig for buried treasure on an open tile (costs stamina, shares the dig pause). */
+function TreasureAction({
+  c,
+  busy,
+  onDig,
+}: {
+  c: CharacterView;
+  busy: boolean;
+  onDig: () => void;
+}) {
+  const [wait, setWait] = useState(c.secondsToDig);
+  useEffect(() => {
+    const id = setInterval(() => setWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const tired = c.stamina < TREASURE.staminaCost;
+  return (
+    <Btn
+      onClick={onDig}
+      disabled={busy || wait > 0 || tired}
+      tone="gold"
+      className="text-left"
+    >
+      ⛏ Dig for treasure{" "}
+      <span className="font-normal opacity-70">
+        ({TREASURE.staminaCost} stamina{wait > 0 ? `, rest ${wait} s` : ""})
+      </span>
+    </Btn>
+  );
+}
+
+/** Herbs, wood, fishing: one button with the shared rest countdown. */
+function WildAction({
+  c,
+  busy,
+  onGo,
+  text,
+  note,
+  icon,
+  cost = 0,
+  regrow = 0,
+}: {
+  c: CharacterView;
+  busy: boolean;
+  onGo: () => void;
+  text: string;
+  note: string;
+  icon: string;
+  cost?: number;
+  regrow?: number;
+}) {
+  const [wait, setWait] = useState(c.secondsToDig);
+  const [grow, setGrow] = useState(regrow);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setWait((w) => Math.max(0, w - 1));
+      setGrow((g) => Math.max(0, g - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (grow > 0) {
+    return (
+      <p className="text-zinc-500">
+        <Icon name={icon} className="mr-1" />
+        <span>{text}</span> <span>{`grows back in ${formatWait(grow)}`}</span>
+      </p>
+    );
+  }
+  return (
+    <Btn
+      onClick={onGo}
+      disabled={busy || wait > 0 || c.stamina < cost}
+      tone="gold"
+      className="text-left"
+    >
+      <Icon name={icon} className="mr-1" />
+      <span>{text}</span>{" "}
+      <span className="font-normal opacity-70">
+        ({note}
+        {wait > 0 ? `, rest ${wait} s` : ""})
+      </span>
+    </Btn>
+  );
+}
+
+function DigAction({
+  c,
+  busy,
+  onDig,
+}: {
+  c: CharacterView;
+  busy: boolean;
+  onDig: () => void;
+}) {
+  const mine = c.mine!;
+  // Remounted (key = digReadyAt) after every dig, so the countdown starts fresh.
+  const [wait, setWait] = useState(c.secondsToDig);
+  useEffect(() => {
+    const id = setInterval(() => setWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const skillName = SKILLS[mine.skill].name;
+  const unit =
+    MINES[mine.key as MineKey]?.kind === "gold"
+      ? "gold"
+      : MINES[mine.key as MineKey]?.kind === "gem"
+        ? "stones"
+        : "pieces of ore";
+
+  return (
+    <>
+      <p className="text-zinc-500">
+        {skillName}: {c.skills[mine.skill]} · Left in the mine: {mine.stock}/
+        {mine.max} {unit}
+      </p>
+      {mine.note && <p className="text-amber-400">{mine.note}</p>}
+      <Btn
+        onClick={onDig}
+        disabled={busy || wait > 0 || mine.stock <= 0}
+        tone="gold"
+        className="w-full py-3"
+      >
+        ⛏ {mine.action}
+        {wait > 0 && (
+          <span className="font-normal opacity-70"> (rest {wait} s)</span>
+        )}
+      </Btn>
+    </>
+  );
+}
+
+function formatWait(seconds: number) {
+  return seconds < 60 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+
+const PAD: (Direction | null)[] = [
+  "nw",
+  "n",
+  "ne",
+  "w",
+  null,
+  "e",
+  "sw",
+  "s",
+  "se",
+];
+const SHORT: Record<Direction, string> = {
+  nw: "NW",
+  n: "N",
+  ne: "NE",
+  w: "W",
+  e: "E",
+  sw: "SW",
+  s: "S",
+  se: "SE",
+};
+
+/** Eight directions as text links in a 3×3 grid. */
+const DIAGONALS: Direction[] = ["nw", "ne", "sw", "se"];
+
+function Compass({
+  open,
+  busy,
+  onMove,
+  diagonal = true,
+}: {
+  open: Record<Direction, boolean>;
+  busy: boolean;
+  onMove: (d: Direction) => void;
+  diagonal?: boolean;
+}) {
+  return (
+    <div
+      data-notr
+      translate="no"
+      className="grid w-fit shrink-0 grid-cols-3 gap-1 self-center text-center"
+    >
+      {PAD.map((d, i) =>
+        d && !diagonal && DIAGONALS.includes(d) ? (
+          <span key={d} className="h-11 w-11" />
+        ) : d ? (
+          <Btn
+            key={d}
+            onClick={() => onMove(d)}
+            disabled={!open[d] || busy}
+            label={`Go ${DIRECTIONS[d].label}`}
+            className="h-11 w-11 px-0 py-0"
+          >
+            {SHORT[d]}
+          </Btn>
+        ) : (
+          <span
+            key={i}
+            className="flex h-11 w-11 items-center justify-center text-zinc-600"
+          >
+            {busy ? "…" : "+"}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
+const MAP_RADIUS = 4;
+
+function cellSymbol(
+  x: number,
+  y: number,
+  you: Pos,
+  taken: Map<string, boolean>,
+) {
+  if (x === you.x && y === you.y)
+    return { s: "@", cls: "text-emerald-400 font-bold" };
+  if (you.inCity) {
+    if (!isCityTile(x, y)) return { s: "=", cls: "text-zinc-500" }; // the wall
+    const t = cityTile(x, y, you.city);
+    if (t.house) {
+      const owner = taken.get(`${x}:${y}`);
+      // Empty house: dim outline; somebody's house: bright; your own: green.
+      return owner === undefined
+        ? { s: "⌂", cls: "text-amber-800" }
+        : owner
+          ? { s: "⌂", cls: "text-emerald-400 font-bold" }
+          : { s: "⌂", cls: "text-rose-400 font-bold" };
+    }
+    return t.building
+      ? { s: "■", cls: "text-amber-400" }
+      : { s: "▫", cls: "text-zinc-400" };
+  }
+  if (Math.max(Math.abs(x), Math.abs(y)) > OPEN_RADIUS)
+    return { s: "░", cls: "text-zinc-700" };
+  const tile = worldTile(x, y);
+  if (tile.capital || CITIES.some((c) => c.x === x && c.y === y))
+    return { s: "■", cls: "text-amber-400" };
+  if (tile.mine) return { s: "◆", cls: "text-sky-400" };
+  if (tile.castle) return { s: "♜", cls: "text-stone-300" };
+  if (tile.landmark) return { s: "✦", cls: "text-violet-400" };
+  if (tile.river) return { s: "~", cls: "text-sky-500" };
+  if (tile.title === "Old Road") return { s: "+", cls: "text-zinc-500" };
+  if (tile.trees) return { s: "♣", cls: "text-emerald-800" };
+  return { s: "·", cls: "text-zinc-600" };
+}
+
+function MiniMap({ pos }: { pos: Pos }) {
+  const { data } = useHouses(pos.inCity, `map:${pos.city}`, 60_000);
+  const taken = new Map(
+    (data?.taken ?? []).map((h) => [`${h.x}:${h.y}`, h.mine]),
+  );
+  const rows = [];
+  for (let dy = MAP_RADIUS; dy >= -MAP_RADIUS; dy--) {
+    const cells = [];
+    for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
+      const { s, cls } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken);
+      cells.push(
+        <span key={dx} className={`inline-block w-4 text-center ${cls}`}>
+          {s}
+        </span>,
+      );
+    }
+    rows.push(<div key={dy}>{cells}</div>);
+  }
+  return (
+    <div className="self-center font-mono text-sm leading-[1.1rem]" aria-hidden>
+      {rows}
+    </div>
+  );
+}
+
+function WorldList({ pos }: { pos: Pos }) {
+  // In a city you are at that city's world tile.
+  const here = CITY_DEFS[isCityKey(pos.city) ? pos.city : "hearthmere"];
+  const x = pos.inCity ? here.x : pos.x;
+  const y = pos.inCity ? here.y : pos.y;
+  const dist = (px: number, py: number) =>
+    Math.max(Math.abs(px - x), Math.abs(py - y));
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h2 className="font-bold">
+          {pos.inCity ? here.name : CAPITAL_NAME} (city map)
+        </h2>
+        {(Object.keys(BUILDINGS) as (keyof typeof BUILDINGS)[])
+          .filter((k) => !pos.inCity || cityHas(cityOf(pos), k))
+          .map((k) => (
+            <p key={k}>
+              {pos.inCity ? buildingName(k, cityOf(pos)) : BUILDINGS[k].name}{" "}
+              <span className="text-zinc-500">
+                [{formatCoords(BUILDINGS[k].x, BUILDINGS[k].y)}]
+              </span>
+            </p>
+          ))}
+      </div>
+      <div>
+        <h2 className="font-bold">World map</h2>
+        <p>
+          {CAPITAL_NAME}{" "}
+          <span className="text-zinc-500">[0N / 0E] {dist(0, 0)} steps</span>
+        </p>
+        {PLACES.map((p) => (
+          <p key={p.name}>
+            {p.name}{" "}
+            <span className="text-zinc-500">
+              [{formatCoords(p.x, p.y)}] {dist(p.x, p.y)} steps
+            </span>
+          </p>
+        ))}
+      </div>
+      <div>
+        <h2 className="font-bold">{ARENA.name}</h2>
+        <p className="text-zinc-500">
+          [{formatCoords(ARENA.x, ARENA.y)}] {dist(ARENA.x, ARENA.y)} steps ·
+          duels and the Horned Champion
+        </p>
+      </div>
+      <div>
+        <h2 className="font-bold">Castles</h2>
+        {Object.values(CASTLES).map((k) => (
+          <p key={k.name}>
+            {k.name}{" "}
+            <span className="text-zinc-500">
+              {`[${formatCoords(k.x, k.y)}] ${dist(k.x, k.y)} steps · level ${k.level}, luck +${k.level}`}
+            </span>
+          </p>
+        ))}
+        <p className="text-xs text-zinc-500">
+          Sieges: one hour a day, from level {SIEGE.minLevel}. Times are in
+          every castle.
+        </p>
+      </div>
+      <div>
+        <h2 className="font-bold">Class trainers</h2>
+        {[UNBINDER, ...Object.values(CLASSES).map((k) => k.trainer)].map(
+          (t) => (
+            <p key={t.name}>
+              {t.name}{" "}
+              <span className="text-zinc-500">
+                [{formatCoords(t.x, t.y)}] {dist(t.x, t.y)} steps
+              </span>
+            </p>
+          ),
+        )}
+        <h2 className="mt-2 font-bold">Mastery trainers</h2>
+        {Object.values(MASTERIES).map((m) => (
+          <p key={m.name}>
+            {m.name}: {m.trainer.name}{" "}
+            <span className="text-zinc-500">
+              [{formatCoords(m.trainer.x, m.trainer.y)}]{" "}
+              {dist(m.trainer.x, m.trainer.y)} steps
+            </span>
+          </p>
+        ))}
+      </div>
+      <div>
+        <h2 className="font-bold">Trademasters</h2>
+        {(Object.keys(TRADER_GROUPS) as (keyof typeof TRADER_GROUPS)[]).map(
+          (k) => (
+            <p key={k}>
+              {TRADER_GROUPS[k].master.name}{" "}
+              <span className="text-zinc-500">
+                [
+                {formatCoords(
+                  TRADER_GROUPS[k].master.x,
+                  TRADER_GROUPS[k].master.y,
+                )}
+                ] {dist(TRADER_GROUPS[k].master.x, TRADER_GROUPS[k].master.y)}{" "}
+                steps · five traders around wait for help
+              </span>
+            </p>
+          ),
+        )}
+      </div>
+      <div>
+        <h2 className="font-bold">Other cities</h2>
+        {CITIES.map((city) => (
+          <p key={city.name}>
+            {city.name}{" "}
+            <span className="text-zinc-500">
+              [{formatCoords(city.x, city.y)}] {dist(city.x, city.y)} steps
+            </span>
+          </p>
+        ))}
+      </div>
+      <p className="text-xs text-zinc-500">
+        The world map is 600 × 600; the capital is its centre [0, 0]. The
+        further from it, the stronger the monsters. Legend: @ you, ■ building or
+        city, ◆ mine, ✦ opens later, + road, ~ river, ♣ forest, = city wall.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,639 @@
+// Database tables. After changing this file run: npx prisma migrate dev
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A player is a wallet that signed in.
+model Player {
+  id            String     @id @default(cuid())
+  walletAddress String     @unique // lowercase 0x… address
+  createdAt     DateTime   @default(now())
+  lastSeenAt    DateTime   @default(now())
+  character     Character?
+  sessions      Session[]
+}
+
+/// One-time code that a wallet must sign to log in (Sign-In With Ethereum).
+/// Each nonce can be used once and expires after a few minutes.
+model AuthNonce {
+  nonce     String    @id
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([expiresAt])
+}
+
+/// A logged-in browser. The cookie holds a random token; we store only its hash,
+/// so a database leak does not reveal usable session tokens.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([playerId])
+  @@index([expiresAt])
+}
+
+/// One character per player for now.
+model Character {
+  id        String    @id @default(cuid())
+  playerId  String    @unique
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  name      String // as the player typed it, e.g. "Aria"
+  nameKey   String    @unique // lowercase, so "aria" and "ARIA" cannot both exist
+  alignment Alignment
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  level      Int @default(1)
+  xp         Int @default(0) // total experience
+  statPoints Int @default(0) // unspent points
+
+  // Stats. Starting values come from src/content/character.ts.
+  maxHp            Int
+  hp               Int
+  /// When `hp` was last saved; health regenerates from this moment.
+  hpUpdatedAt      DateTime @default(now())
+  maxMana          Int
+  mana             Int
+  maxStamina       Int
+  stamina          Int
+  /// When `stamina` was last saved; it regenerates from this moment.
+  staminaUpdatedAt DateTime @default(now())
+  manaUpdatedAt    DateTime @default(now())
+  strength         Int
+  agility          Int
+  attack           Int
+  defense          Int
+  knowledge        Int
+  energy           Int
+
+  gold Int @default(0)
+
+  // Gathering skills (start values from src/content/gathering.ts)
+  prospecting   Int               @default(10)
+  mining        Int               @default(10)
+  delving       Int               @default(10)
+  herbalism     Int               @default(10)
+  woodcutting   Int               @default(10)
+  fishing       Int               @default(10)
+  alchemy       Int               @default(10)
+  tailoring     Int               @default(10)
+  carpentry     Int               @default(10)
+  /// The guild task you are on, and today's finished task ids.
+  guildTask     Json?
+  guildDone     String[]          @default([])
+  /// Arena: duel rating, wins, losses and the last duel (cooldown).
+  arenaRating   Int               @default(1000)
+  arenaWins     Int               @default(0)
+  arenaLosses   Int               @default(0)
+  lastDuelAt    DateTime?
+  /// After losing a fight to another hero: they wake up in the capital and may not leave a city until then.
+  cityLockUntil  DateTime?
+  /// When this hero last attacked another hero in the wilds.
+  lastPvpAt      DateTime?
+  /// Portrait from src/content/avatars.ts.
+  avatar        String?
+  /// What was bought at the Herbalist's Stall today: { day, n: { key: count } }.
+  shopBought    Json?
+  /// Class and mastery (null = Commoner).
+  heroClass     String?
+  mastery       String?
+  /// Merchant quests done (trader and trademaster keys).
+  quests        String[]          @default([])
+  jewelcraft    Int               @default(10)
+  enchanting    Int               @default(10)
+  /// Worn artifacts (item keys).
+  /// Three artifact slots: any ring, bracelet, amulet or gem goes into any of them.
+  art1          String?
+  art2          String?
+  art3          String?
+  /// Life and mana from worn gems and artifacts, already counted in maxHp / maxMana.
+  lifeBonus     Int               @default(0)
+  manaBonus     Int               @default(0)
+  /// Attack and defense from elixirs, for the next fight only.
+  buffAttack    Int               @default(0)
+  buffDefense   Int               @default(0)
+  /// Spells learned from scrolls (keys from src/content/spells.ts).
+  scrolls       String[]          @default([])
+  tournaments   TournamentEntry[]
+  /// The aura cast on yourself (a spell key) and when it fades.
+  aura          String?
+  auraUntil     DateTime?
+  elixirs       Elixir[]
+  smithing      Int               @default(10)
+  /// Trading skill: better prices at the pawnshop.
+  trading       Int               @default(10)
+  /// Gold kept in the Bank of Hearthmere.
+  bankGold      Int               @default(0)
+  /// Newcomer's guide: index of the current task (past the end = done).
+  tutorialStep  Int               @default(0)
+  /// Taming skill and the current pet (a monster key) until petUntil.
+  taming        Int               @default(10)
+  /// Hunting: the chance (%) that a monster jumps at you on a step outside town.
+  hunting       Int               @default(10)
+  /// Ripper: monsters drop loot more often (every point +1%); grows slowly from wild kills.
+  ripper        Int               @default(10)
+  /// Clan membership and rank: "leader", "officer" or "member".
+  clanId        String?
+  clan          Clan?             @relation(fields: [clanId], references: [id], onDelete: SetNull)
+  clanRank      String            @default("member")
+  /// The mastery whose trial this hero has won (they may now learn it).
+  trialPassed   String?
+  pet           String?
+  petUntil      DateTime?
+  /// Who may write letters to this hero: "all", "friends" or "none".
+  mailMode      String            @default("all")
+  /// Treasure hunting skill (digging on open tiles).
+  treasure      Int               @default(10)
+  /// Which city's map the hero is on when inCity (a CityKey).
+  city          String            @default("hearthmere")
+  /// Travel maps bought at the cartographer (city keys).
+  travelMaps    String[]          @default([])
+  /// Display options the hero turned off (DisplayKey list).
+  hiddenUi      String[]          @default([])
+  /// The next dig is allowed from this moment.
+  gatherReadyAt DateTime          @default(now())
+  /// Inside a mine (key from src/content/gathering.ts); null when outside.
+  insideMine    String?
+  /// The tile the hero stepped from (going back there meets fewer monsters).
+  prevX         Int?
+  prevY         Int?
+
+  // Position (north/east are positive). inCity: on the capital's own map;
+  // otherwise on the world map, where the capital is the tile [0, 0].
+  inCity Boolean @default(true)
+  x      Int     @default(0)
+  y      Int     @default(0)
+
+  /// Version counter: every game action bumps it, so two parallel
+  /// requests cannot both apply (protection from double clicks).
+  version Int @default(0)
+
+  fight      Fight?
+  items      InventoryItem[]
+  gear       Gear[]
+  bank       BankItem[]
+  chat       ChatMessage[]
+  lots       MarketLot[]
+  chestTakes ChestTake[]
+
+  sentMessages     Message[]      @relation("sent")
+  receivedMessages Message[]      @relation("received")
+  forumTopics      ForumTopic[]
+  forumPosts       ForumPost[]
+  contacts         Contact[]      @relation("contacts")
+  contactOf        Contact[]      @relation("contactOf")
+  auctionLots      AuctionLot[]   @relation("AuctionSeller")
+  duelChallenge    DuelChallenge?
+  bossHits         BossHit[]
+  bossRewards      BossReward[]
+  clanInvites      ClanInvite[]
+  houses           House[]
+  houseKeys        HouseKey[]
+
+  @@index([insideMine, updatedAt])
+  @@index([clanId])
+}
+
+/// A clan: a band of heroes with a short tag, a treasury and its own chat (ChatMessage room "clan:<id>").
+model Clan {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  tag       String       @unique
+  treasury  Int          @default(0)
+  createdAt DateTime     @default(now())
+  members   Character[]
+  invites   ClanInvite[]
+  castles   Castle[]
+}
+
+/// A castle: who holds it, and its gate and citadel in the current (or last) siege.
+model Castle {
+  key         String    @id
+  ownerClanId String?
+  owner       Clan?     @relation(fields: [ownerClanId], references: [id], onDelete: SetNull)
+  gateHp      Int
+  citadelHp   Int
+  /// Start of the siege these health values belong to; a new siege mends both.
+  siegeAt     DateTime?
+  takenAt     DateTime?
+  /// Hired guards and when the hire ends.
+  guards      Int       @default(0)
+  guardsUntil DateTime?
+  /// In the current siege: guards still standing, and the health of the one at the gate.
+  guardsLeft  Int       @default(0)
+  guardHp     Int       @default(0)
+
+  @@index([ownerClanId])
+}
+
+/// An invitation to join a clan, waiting for the hero's answer.
+model ClanInvite {
+  id          String    @id @default(cuid())
+  clanId      String
+  clan        Clan      @relation(fields: [clanId], references: [id], onDelete: Cascade)
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([clanId, characterId])
+  @@index([characterId])
+}
+
+/// Private message (mail) between two characters.
+model Message {
+  id        String    @id @default(cuid())
+  fromId    String
+  from      Character @relation("sent", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        Character @relation("received", fields: [toId], references: [id], onDelete: Cascade)
+  text      String
+  /// What came with the letter, e.g. "25 gold, 3 Rat Pelt" (already delivered).
+  parcel    String?
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([toId, createdAt])
+  @@index([fromId, createdAt])
+}
+
+/// Forum: sections are fixed in src/content/forum.ts.
+model ForumTopic {
+  id         String      @id @default(cuid())
+  section    String
+  title      String
+  authorId   String
+  author     Character   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime    @default(now())
+  lastPostAt DateTime    @default(now())
+  posts      ForumPost[]
+
+  @@index([section, lastPostAt])
+}
+
+model ForumPost {
+  id        String     @id @default(cuid())
+  topicId   String
+  topic     ForumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    Character  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([topicId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+/// Stackable things in the character's bag (pelts, stones...).
+model InventoryItem {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  item        String // key from src/content/items.ts
+  quantity    Int
+
+  @@unique([characterId, item])
+}
+
+/// A fight in progress. At most one per character.
+model Fight {
+  id          String    @id @default(cuid())
+  characterId String    @unique
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  monster     String // key from src/content/monsters.ts
+  monsterHp   Int
+  /// For city animals: which street animal this is (it is gone while you fight it).
+  tileX       Int?
+  tileY       Int?
+  slot        Int?
+  /// Turns left of Last Stand and Mirror.
+  /// A mastery trial: the mastery key it is for (no gear, no pet).
+  trial       String?
+  /// Poison thrown from a vial: it bites at the start of the next round.
+  venom       Int       @default(0)
+  lastStand   Int       @default(0)
+  mirror      Int       @default(0)
+  /// A form taken in this fight (a spell key): extra attack until it ends.
+  form        String?
+  /// A summoned creature (a monster key) and how many rounds it stays.
+  summon      String?
+  summonTurns Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+enum Alignment {
+  LIGHT
+  NEUTRAL
+  DARK
+}
+
+/// City street animals are shared by all players. A row exists once an
+/// animal was attacked; it is on the street again when respawnAt has passed.
+model CityAnimal {
+  x         Int
+  y         Int
+  slot      Int
+  respawnAt DateTime
+
+  @@id([x, y, slot])
+}
+
+/// Shared stock of a mine (gold or ore). Refills some hours after it runs out.
+model Mine {
+  key        String   @id // key from src/content/gathering.ts
+  stock      Int
+  refilledAt DateTime @default(now())
+}
+
+/// A forged piece of gear (weapon, armor, shield). Each one is unique.
+model Gear {
+  id            String    @id @default(cuid())
+  ownerId       String
+  owner         Character @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  kind          String // weapon, armor, shield, hat, gloves, cloak, boots, bow, staff (src/content/smithing.ts)
+  name          String
+  power         Int // attack or defense it adds
+  level         Int // you can wear it from this level
+  durability    Int
+  maxDurability Int
+  maker         String // the smith's name
+  /// What it was forged from, e.g. "3 Copper Ore, 2 Iron Ore".
+  metals        String
+  equipped      Boolean   @default(false)
+  /// Gems set into it (item keys) and who set them.
+  gems          String[]  @default([])
+  gemmedBy      String?
+  /// Signature word spelled with runes, and who signed it.
+  signature     String?
+  signedBy      String?
+  /// A name the owner gave it (kept through upgrades).
+  title         String?
+  /// Times upgraded (0–9) and tempered with oil (0–3).
+  grade         Int       @default(0)
+  tempered      Int       @default(0)
+  /// Poison strength on a weapon or gloves (0 = clean).
+  poison        Int       @default(0)
+  /// On sale at the market (cannot be worn or repaired meanwhile).
+  listed        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  @@index([ownerId])
+}
+
+/// Things kept in the bank vault (stackable items).
+model BankItem {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  item        String
+  quantity    Int
+
+  @@unique([characterId, item])
+}
+
+/// The tavern chat of the capital.
+model ChatMessage {
+  id        String    @id @default(cuid())
+  authorId  String
+  author    Character @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  /// "tavern" (spoken in the tavern) or "bath" (the Bathhouse, from anywhere).
+  room      String    @default("tavern")
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([room, createdAt])
+  @@index([authorId, createdAt])
+}
+
+/// A lot at the market: a stack of items or one piece of gear, price per piece.
+model MarketLot {
+  id        String    @id @default(cuid())
+  sellerId  String
+  seller    Character @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  item      String? // stackable item key
+  gearId    String?   @unique
+  quantity  Int
+  price     Int
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([sellerId])
+}
+
+/// Auction: the highest bid when time runs out wins; a buyout ends it at once.
+model AuctionLot {
+  id         String    @id @default(cuid())
+  sellerId   String
+  seller     Character @relation("AuctionSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  item       String? // stackable item key
+  gearId     String?   @unique
+  quantity   Int
+  startPrice Int
+  buyout     Int?
+  bid        Int?
+  bidderId   String?
+  endsAt     DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([endsAt])
+  @@index([sellerId])
+  @@index([bidderId])
+}
+
+/// The shared chest at the Wanderer's Rest (for newcomers).
+model ChestItem {
+  item     String @id
+  quantity Int
+}
+
+/// Who took what from the shared chest (to limit taking per hour).
+model ChestTake {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  quantity    Int
+  createdAt   DateTime  @default(now())
+
+  @@index([characterId, createdAt])
+}
+
+/// A hero's friends and ignore list.
+model Contact {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     Character @relation("contacts", fields: [ownerId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    Character @relation("contactOf", fields: [targetId], references: [id], onDelete: Cascade)
+  /// "friend" or "ignore"
+  kind      String
+  createdAt DateTime  @default(now())
+
+  @@unique([ownerId, targetId])
+  @@index([targetId])
+}
+
+/// Brewed elixirs. Same recipe stacks: one row per hero and mix.
+model Elixir {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  life        Int       @default(0)
+  mana        Int       @default(0)
+  attack      Int       @default(0)
+  defense     Int       @default(0)
+  stamina     Int       @default(0)
+  /// A poison vial: thrown at a monster, it burns it next round for up to this much.
+  poison      Int       @default(0)
+  quantity    Int       @default(1)
+
+  @@unique([characterId, life, mana, attack, defense, stamina, poison])
+}
+
+/// An open duel challenge at the Proving Grounds (one per hero). The stake is held.
+model DuelChallenge {
+  id          String    @id @default(cuid())
+  characterId String    @unique
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  stake       Int
+  createdAt   DateTime  @default(now())
+}
+
+/// A shared boss: its health right now and when it comes back after dying.
+model Boss {
+  key       String    @id
+  hp        Int
+  respawnAt DateTime?
+}
+
+/// Damage a hero did to a boss in its current life.
+model BossHit {
+  id          String    @id @default(cuid())
+  bossKey     String
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  damage      Int
+
+  @@unique([bossKey, characterId])
+}
+
+/// A share of a boss's reward waiting to be collected.
+model BossReward {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  xp          Int
+  gold        Int
+  item        String?
+  createdAt   DateTime  @default(now())
+
+  @@index([characterId])
+}
+
+/// A scheduled tournament at the Proving Grounds. "open" takes entries until
+/// startsAt; the first request after that runs it ("done", log holds the brackets).
+model Tournament {
+  id        String            @id @default(cuid())
+  startsAt  DateTime          @unique
+  status    String            @default("open")
+  log       Json?
+  entries   TournamentEntry[]
+  createdAt DateTime          @default(now())
+}
+
+/// A hero signed up for a tournament; tier = level group, fee = gold paid.
+model TournamentEntry {
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  characterId  String
+  character    Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  tier         Int
+  fee          Int
+  place        Int?
+  createdAt    DateTime   @default(now())
+
+  @@id([tournamentId, characterId])
+}
+
+/// A house in a city (city map coordinates). A row exists once someone has bought it.
+model House {
+  id        String      @id @default(cuid())
+  city      String
+  x         Int
+  y         Int
+  ownerId   String?
+  owner     Character?  @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  name      String?
+  level     Int         @default(1)
+  /// Gold for a week's key; 0 = not for rent.
+  rentPrice Int         @default(0)
+  /// Asking price for the whole house; 0 = not for sale.
+  salePrice Int         @default(0)
+  boughtAt  DateTime?
+  version   Int         @default(0)
+  items     HouseItem[]
+  keys      HouseKey[]
+
+  @@unique([city, x, y])
+  @@index([ownerId])
+}
+
+/// Things in a house's chest.
+model HouseItem {
+  id       String @id @default(cuid())
+  houseId  String
+  house    House  @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  item     String
+  quantity Int
+
+  @@unique([houseId, item])
+}
+
+/// A key to a house: a friend's (no end) or a tenant's (ends after a week).
+model HouseKey {
+  id          String    @id @default(cuid())
+  houseId     String
+  house       House     @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([houseId, characterId])
+  @@index([characterId])
+}
+
+/// A picked herb tile or a felled tree on the world map: it grows back at readyAt. key = "herbs:x:y" or "wood:x:y".
+model Harvest {
+  key     String   @id
+  readyAt DateTime
+}
+
+/// What happens on one place (a tile, a city street, inside a mine): finds, kills, skill ups and what heroes say there.
+model PlaceEvent {
+  id        String   @id @default(cuid())
+  /// placeKey(): "w:x:y", "m:x:y" (inside a mine) or "c:city:x:y".
+  place     String
+  authorId  String
+  name      String
+  level     Int
+  /// "act" (something done, English text that the screen translates) or "say" (typed by the hero).
+  kind      String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([place, createdAt])
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+}

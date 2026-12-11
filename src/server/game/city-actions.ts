@@ -1,0 +1,487 @@
+import "server-only";
+import { progressTutorial } from "./tutorial-progress";
+import { CITY, DRINKS } from "@/content/city";
+import { ITEMS, type ItemKey } from "@/content/items";
+import { STAMINA_REGEN_SECONDS, type BuildingKey } from "@/content/world";
+import { atBuilding, buildingName, cityOf } from "./world";
+import { db } from "@/server/db/client";
+import { jsonError } from "@/server/auth/request";
+import { getCurrentPlayer } from "@/server/auth/session";
+import { addExperience } from "./character";
+import { hpPeriod, hpRegen } from "./character-view";
+import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
+import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
+import { loadAction } from "./load";
+import { regenSettle } from "./regen";
+import { serverRng } from "./rng";
+import { cleanText, waitSeconds } from "./talk";
+import { clanRoom } from "@/content/clans";
+import { mailBlocked } from "./social-actions";
+import { Conflict, loadView } from "./view";
+
+type Loaded = Exclude<Awaited<ReturnType<typeof loadAction>>, { error: Response }>;
+type Character = Loaded["character"];
+
+/** Thrown inside a transaction with a message for the player. */
+class Refuse extends Error {}
+
+const at = (c: { inCity: boolean; x: number; y: number }, b: BuildingKey) =>
+  atBuilding(c, b);
+
+/** Common start: logged in, not fighting, standing in the building. */
+async function enter(request: Request, building: BuildingKey) {
+  const loaded = await loadAction(request);
+  if (loaded.error) return { error: loaded.error };
+  if (loaded.character.fight) return { error: jsonError("You are in a fight!", 400) };
+  if (!at(loaded.character, building)) return { error: jsonError(`Go to ${buildingName(building, cityOf(loaded.character))} first.`, 400) };
+  return { character: loaded.character, body: loaded.body };
+}
+
+async function anywhere(request: Request) {
+  const loaded = await loadAction(request);
+  if (loaded.error) return { error: loaded.error };
+  return { character: loaded.character, body: loaded.body };
+}
+
+/** Runs a transaction and turns known problems into friendly errors. */
+async function run(character: Character, work: (tx: Tx) => Promise<string[]>) {
+  try {
+    const log = await db.$transaction(work);
+    return Response.json({ character: await loadView(character.id), log });
+  } catch (err) {
+    if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof NotEnough) return jsonError(`Not enough ${err.message}.`, 400);
+    if (err instanceof Refuse) return jsonError(err.message, 400);
+    throw err;
+  }
+}
+
+async function currentCharacter() {
+  const player = await getCurrentPlayer();
+  if (!player) return null;
+  return db.character.findUnique({ where: { playerId: player.id } });
+}
+
+// ---------- Tavern ----------
+
+/** POST /api/tavern — { drink }: buy a drink at the bar. */
+export async function drink(request: Request) {
+  const e = await enter(request, "tavern");
+  if (e.error) return e.error;
+  const { character, body } = e;
+  if (typeof body.drink !== "string" || !Object.hasOwn(DRINKS, body.drink)) return jsonError("The barkeeper shrugs.", 400);
+  const d = DRINKS[body.drink as keyof typeof DRINKS];
+  if (character.gold < d.price) return jsonError(`${d.name} costs ${d.price} gold. You have ${character.gold}.`, 400);
+
+  const now = new Date();
+  let data: Parameters<typeof saveCharacter>[2];
+  if (d.restores === "hp") {
+    const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+    data = { hp: Math.min(character.maxHp, hp.value + d.amount), hpUpdatedAt: hp.updatedAt };
+  } else if (d.restores === "stamina") {
+    const st = regenSettle(
+      { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
+      now,
+      STAMINA_REGEN_SECONDS,
+    );
+    data = { stamina: Math.min(character.maxStamina, st.value + d.amount), staminaUpdatedAt: st.updatedAt };
+  } else {
+    data = { mana: Math.min(character.maxMana, character.mana + d.amount) };
+  }
+  return run(character, async (tx) => {
+    await saveCharacter(tx, character, { ...data, gold: { decrement: d.price } });
+    return [d.line];
+  });
+}
+
+/** GET /api/chat — the last messages of the tavern chat (only inside the tavern). */
+function chatRoom(value: unknown) {
+  return value === "bath" ? "bath" : value === "clan" ? "clan" : "tavern";
+}
+
+/** GET /api/chat?room=tavern|bath — anyone can read; recent = said in the last 10 minutes. */
+export async function getChat(request: Request) {
+  const me = await currentCharacter();
+  if (!me) return jsonError("not logged in", 401);
+  const room = chatRoom(new URL(request.url).searchParams.get("room"));
+  if (room === "clan" && !me.clanId) return jsonError("You are not in a clan.", 400);
+  const recent = await db.chatMessage.count({ where: { room: "tavern", createdAt: { gte: new Date(Date.now() - 600_000) } } });
+  const messages = await db.chatMessage.findMany({
+    where: { room: room === "clan" ? clanRoom(me.clanId!) : room },
+    orderBy: { createdAt: "desc" },
+    take: CITY.chatShown,
+    include: { author: { select: { name: true, level: true, clan: { select: { tag: true } } } } },
+  });
+  return Response.json({
+    room,
+    recent,
+    canSpeak: room !== "tavern" || at(me, "tavern"),
+    messages: messages.map((m) => ({ id: m.id, name: m.author.name, level: m.author.level, tag: m.author.clan?.tag ?? null, text: m.text, at: m.createdAt })),
+  });
+}
+
+/** POST /api/chat — { text, room }. The tavern chat is spoken in the tavern; the Bathhouse from anywhere. */
+export async function postChat(request: Request) {
+  const raw = await request.clone().json().catch(() => ({}));
+  const room = chatRoom((raw as { room?: unknown }).room);
+  const e = room === "tavern" ? await enter(request, "tavern") : await anywhere(request);
+  if (e.error) return e.error;
+  const { character, body } = e;
+  if (room === "clan" && !character.clanId) return jsonError("You are not in a clan.", 400);
+  const text = cleanText(body.text, CITY.chatLength);
+  if (!text.ok) return jsonError(text.reason, 400);
+  const last = await db.chatMessage.findFirst({ where: { authorId: character.id }, orderBy: { createdAt: "desc" } });
+  const wait = waitSeconds(last?.createdAt, new Date(), CITY.chatCooldownSeconds);
+  if (wait > 0) return jsonError(`Not so fast — wait ${wait} s.`, 429);
+  await db.chatMessage.create({
+    data: { authorId: character.id, room: room === "clan" ? clanRoom(character.clanId!) : room, text: text.text.replace(/\n+/g, " ") },
+  });
+  const log = await progressTutorial(character.id, "chat");
+  return Response.json({ character: await loadView(character.id), log });
+}
+
+// ---------- Bank ----------
+
+/**
+ * POST /api/bank — { action: "deposit" | "withdraw", gold } or
+ * { action: "store" | "take", item, quantity }.
+ */
+export async function bank(request: Request) {
+  const e = await enter(request, "bank");
+  if (e.error) return e.error;
+  const { character, body } = e;
+
+  if (body.action === "deposit" || body.action === "withdraw") {
+    const gold = positiveInt(body.gold);
+    if (!gold) return jsonError("How much gold?", 400);
+    const deposit = body.action === "deposit";
+    if (deposit && character.gold < gold) return jsonError(`You have only ${character.gold} gold.`, 400);
+    if (!deposit && character.bankGold < gold) return jsonError(`Your account holds only ${character.bankGold} gold.`, 400);
+    return run(character, async (tx) => {
+      await saveCharacter(
+        tx,
+        character,
+        deposit ? { gold: { decrement: gold }, bankGold: { increment: gold } } : { gold: { increment: gold }, bankGold: { decrement: gold } },
+      );
+      return [deposit ? `You put ${gold} gold into your account.` : `You take ${gold} gold from your account.`];
+    });
+  }
+
+  if (body.action === "store" || body.action === "take") {
+    const quantity = positiveInt(body.quantity);
+    if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
+    const item = body.item as ItemKey;
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      if (body.action === "store") {
+        await takeItems(tx, character.id, { [item]: quantity });
+        await tx.bankItem.upsert({
+          where: { characterId_item: { characterId: character.id, item } },
+          create: { characterId: character.id, item, quantity },
+          update: { quantity: { increment: quantity } },
+        });
+        return [`${quantity} ${ITEMS[item].name} go into the vault.`];
+      }
+      const taken = await tx.bankItem.updateMany({
+        where: { characterId: character.id, item, quantity: { gte: quantity } },
+        data: { quantity: { decrement: quantity } },
+      });
+      if (taken.count !== 1) throw new NotEnough(`${ITEMS[item].name} in the vault`);
+      await tx.bankItem.deleteMany({ where: { characterId: character.id, quantity: { lte: 0 } } });
+      await giveItems(tx, character.id, { [item]: quantity });
+      return [`You take ${quantity} ${ITEMS[item].name} from the vault.`];
+    });
+  }
+  return jsonError("Unknown action.", 400);
+}
+
+// ---------- Pawnshop ----------
+
+/** POST /api/pawnshop — sell to the pawnbroker: { item, quantity } or { gearId }. */
+export async function pawn(request: Request) {
+  const e = await enter(request, "pawnshop");
+  if (e.error) return e.error;
+  const { character, body } = e;
+
+  let gold: number;
+  let what: string;
+  let sell: (tx: Tx) => Promise<void>;
+  if (typeof body.gearId === "string") {
+    const piece = character.gear.find((g) => g.id === body.gearId);
+    if (!piece) return jsonError("You do not have that.", 404);
+    if (piece.equipped) return jsonError("Take it off first.", 400);
+    if (piece.listed) return jsonError("It is on sale at the market.", 400);
+    gold = gearPawnPrice(piece.power, character.trading);
+    what = piece.name;
+    sell = async (tx) => {
+      const gone = await tx.gear.deleteMany({ where: { id: piece.id, ownerId: character.id, equipped: false, listed: false } });
+      if (gone.count !== 1) throw new Conflict();
+    };
+  } else {
+    const quantity = positiveInt(body.quantity);
+    if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
+    const item = body.item as ItemKey;
+    gold = pawnPrice(item, character.trading) * quantity;
+    what = `${quantity} ${ITEMS[item].name}`;
+    sell = (tx) => takeItems(tx, character.id, { [item]: quantity });
+  }
+
+  const log = [`The pawnbroker counts out ${gold} gold for ${what}.`];
+  let trading = character.trading;
+  let progress = { xp: character.xp, level: character.level, statPoints: character.statPoints, levelsGained: 0 };
+  if (serverRng.chance(tradingUpChance(trading))) {
+    trading += 1;
+    const xp = trading * CITY.tradingXpPerPoint;
+    progress = addExperience(character, xp);
+    log.push(`Trading grows to ${trading}! +${xp} experience.`);
+    if (progress.levelsGained > 0) log.push(`Level up! You are now level ${progress.level}.`);
+  }
+  return run(character, async (tx) => {
+    await saveCharacter(tx, character, {
+      gold: { increment: gold },
+      trading,
+      xp: progress.xp,
+      level: progress.level,
+      statPoints: progress.statPoints,
+    });
+    await sell(tx);
+    return log;
+  });
+}
+
+// ---------- Market ----------
+
+/** GET /api/market — all lots (newest first). */
+export async function getMarket() {
+  const me = await currentCharacter();
+  if (!me) return jsonError("not logged in", 401);
+  const lots = await db.marketLot.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    include: { seller: { select: { name: true } } },
+  });
+  const gearIds = lots.map((l) => l.gearId).filter((id): id is string => !!id);
+  const gear = gearIds.length ? await db.gear.findMany({ where: { id: { in: gearIds } } }) : [];
+  return Response.json({
+    lots: lots.map((l) => {
+      const g = gear.find((p) => p.id === l.gearId);
+      return {
+        id: l.id,
+        seller: l.seller.name,
+        mine: l.sellerId === me.id,
+        price: l.price,
+        quantity: l.quantity,
+        item: l.item,
+        name: g ? g.name : ITEMS[l.item as ItemKey]?.name ?? l.item,
+        gear: g
+          ? { kind: g.kind, power: g.power, level: g.level, durability: g.durability, maxDurability: g.maxDurability, maker: g.maker }
+          : null,
+      };
+    }),
+  });
+}
+
+/**
+ * POST /api/market —
+ *  { action: "list", item, quantity, price } or { action: "list", gearId, price };
+ *  { action: "buy", lotId, quantity }; { action: "cancel", lotId }.
+ */
+export async function market(request: Request) {
+  const e = await enter(request, "market");
+  if (e.error) return e.error;
+  const { character, body } = e;
+
+  if (body.action === "list") {
+    const price = positiveInt(body.price, CITY.maxPrice);
+    if (!price) return jsonError(`Price: a whole number from 1 to ${CITY.maxPrice}.`, 400);
+    const myLots = await db.marketLot.count({ where: { sellerId: character.id } });
+    if (myLots >= CITY.maxLotsPerSeller) return jsonError(`At most ${CITY.maxLotsPerSeller} lots at once.`, 400);
+
+    if (typeof body.gearId === "string") {
+      const piece = character.gear.find((g) => g.id === body.gearId);
+      if (!piece) return jsonError("You do not have that.", 404);
+      if (piece.equipped) return jsonError("Take it off first.", 400);
+      if (piece.listed) return jsonError("It is already on sale.", 400);
+      return run(character, async (tx) => {
+        const marked = await tx.gear.updateMany({ where: { id: piece.id, ownerId: character.id, equipped: false, listed: false }, data: { listed: true } });
+        if (marked.count !== 1) throw new Conflict();
+        await tx.marketLot.create({ data: { sellerId: character.id, gearId: piece.id, quantity: 1, price } });
+        return [`${piece.name} is on sale for ${price} gold.`];
+      });
+    }
+    const quantity = positiveInt(body.quantity);
+    if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
+    const item = body.item as ItemKey;
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      await takeItems(tx, character.id, { [item]: quantity });
+      await tx.marketLot.create({ data: { sellerId: character.id, item, quantity, price } });
+      return [`${quantity} ${ITEMS[item].name} on sale for ${price} gold each.`];
+    });
+  }
+
+  if (typeof body.lotId !== "string") return jsonError("Which lot?", 400);
+  const lot = await db.marketLot.findUnique({ where: { id: body.lotId } });
+  if (!lot) return jsonError("That lot is gone.", 404);
+
+  if (body.action === "cancel") {
+    if (lot.sellerId !== character.id) return jsonError("It is not your lot.", 400);
+    return run(character, async (tx) => {
+      const gone = await tx.marketLot.deleteMany({ where: { id: lot.id } });
+      if (gone.count !== 1) throw new Refuse("That lot is gone.");
+      if (lot.gearId) await tx.gear.update({ where: { id: lot.gearId }, data: { listed: false } });
+      else await giveItems(tx, character.id, { [lot.item as ItemKey]: lot.quantity });
+      return ["You take your goods back."];
+    });
+  }
+
+  if (body.action === "buy") {
+    if (lot.sellerId === character.id) return jsonError("That is your own lot.", 400);
+    const quantity = lot.gearId ? 1 : positiveInt(body.quantity);
+    if (!quantity || quantity > lot.quantity) return jsonError(`There are only ${lot.quantity}.`, 400);
+    const cost = lot.price * quantity;
+    if (character.gold < cost) return jsonError(`It costs ${cost} gold. You have ${character.gold}.`, 400);
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, { gold: { decrement: cost } });
+      const taken = await tx.marketLot.updateMany({
+        where: { id: lot.id, quantity: { gte: quantity } },
+        data: { quantity: { decrement: quantity } },
+      });
+      if (taken.count !== 1) throw new Refuse("Someone bought it first.");
+      await tx.marketLot.deleteMany({ where: { id: lot.id, quantity: { lte: 0 } } });
+      // The seller gets the gold straight into the bank, even when offline.
+      await tx.character.update({ where: { id: lot.sellerId }, data: { bankGold: { increment: cost } } });
+      let name: string;
+      if (lot.gearId) {
+        await ensureRoom(tx, character.id, 1);
+        const g = await tx.gear.update({ where: { id: lot.gearId }, data: { ownerId: character.id, listed: false, equipped: false } });
+        name = g.name;
+      } else {
+        await giveItems(tx, character.id, { [lot.item as ItemKey]: quantity });
+        name = `${quantity} ${ITEMS[lot.item as ItemKey].name}`;
+      }
+      await tx.message.create({
+        data: {
+          fromId: character.id,
+          toId: lot.sellerId,
+          text: `Bought at the market: ${name} for ${cost} gold. The gold is in your bank account.`,
+        },
+      });
+      return [`You bought ${name} for ${cost} gold.`];
+    });
+  }
+  return jsonError("Unknown action.", 400);
+}
+
+// ---------- Post ----------
+
+/** POST /api/post — send a parcel: { to, text?, gold?, items? }. Delivered at once. */
+export async function sendParcel(request: Request) {
+  // Parcels and gold go out from anywhere (Communication) or from the Post Office.
+  const loaded = await loadAction(request);
+  if (loaded.error) return loaded.error;
+  const { character, body } = loaded;
+  if (character.fight) return jsonError("You are in a fight!", 400);
+  if (typeof body.to !== "string" || !body.to.trim()) return jsonError("Whom to? Type a hero's name.", 400);
+  const to = await db.character.findUnique({ where: { nameKey: body.to.trim().toLowerCase() }, select: { id: true, name: true, mailMode: true } });
+  if (!to) return jsonError(`There is no hero called "${body.to.trim()}".`, 400);
+  if (to.id === character.id) return jsonError("Sending to yourself? Use the bank.", 400);
+  const blocked = await mailBlocked(character.id, to);
+  if (blocked) return jsonError(blocked, 400);
+  const gold = body.gold === undefined || body.gold === 0 ? 0 : positiveInt(body.gold);
+  if (gold === null) return jsonError("Gold: a whole positive number.", 400);
+  const items = checkCounts(body.items);
+  if (!items.ok) return jsonError(items.reason, 400);
+  if (gold === 0 && items.total === 0) return jsonError("The parcel is empty.", 400);
+  const note = body.text ? cleanText(body.text, 300) : null;
+  if (note && !note.ok) return jsonError(note.reason, 400);
+  const cost = gold + CITY.parcelFee;
+  if (character.gold < cost) return jsonError(`You need ${cost} gold (${CITY.parcelFee} is the post fee).`, 400);
+
+  const parcel = [gold ? `${gold} gold` : "", countsText(items.counts)].filter(Boolean).join(", ");
+  return run(character, async (tx) => {
+    await saveCharacter(tx, character, { gold: { decrement: cost } });
+    await takeItems(tx, character.id, items.counts);
+    if (gold) await tx.character.update({ where: { id: to.id }, data: { gold: { increment: gold } } });
+    await giveItems(tx, to.id, items.counts, true);
+    await tx.message.create({
+      data: { fromId: character.id, toId: to.id, text: note?.ok ? note.text : "A parcel for you.", parcel },
+    });
+    return [`Parcel sent to ${to.name}: ${parcel}.`];
+  });
+}
+
+// ---------- Shelter ----------
+
+/** GET /api/shelter — what lies in the shared chest. */
+export async function getChest() {
+  const me = await currentCharacter();
+  if (!me) return jsonError("not logged in", 401);
+  const [items, taken] = await Promise.all([
+    db.chestItem.findMany({ where: { quantity: { gt: 0 } }, orderBy: { item: "asc" } }),
+    db.chestTake.aggregate({
+      where: { characterId: me.id, createdAt: { gte: new Date(Date.now() - 3600_000) } },
+      _sum: { quantity: true },
+    }),
+  ]);
+  return Response.json({
+    items: items.filter((i) => Object.hasOwn(ITEMS, i.item)).map((i) => ({ key: i.item, name: ITEMS[i.item as ItemKey].name, quantity: i.quantity })),
+    canTake: Math.max(0, CITY.chestTakePerHour - (taken._sum.quantity ?? 0)),
+  });
+}
+
+/** POST /api/shelter — { action: "rest" } or { action: "put" | "take", item, quantity }. */
+export async function shelter(request: Request) {
+  const e = await enter(request, "shelter");
+  if (e.error) return e.error;
+  const { character, body } = e;
+  const now = new Date();
+
+  if (body.action === "rest") {
+    if (character.level > CITY.shelterRestMaxLevel) {
+      return jsonError(`The free bench is for newcomers up to level ${CITY.shelterRestMaxLevel}. Try the inn.`, 400);
+    }
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {
+        hp: character.maxHp,
+        hpUpdatedAt: now,
+        mana: character.maxMana,
+        stamina: character.maxStamina,
+        staminaUpdatedAt: now,
+      });
+      return ["You nap on the bench. Fully rested."];
+    });
+  }
+
+  const quantity = positiveInt(body.quantity);
+  if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
+  const item = body.item as ItemKey;
+
+  if (body.action === "put") {
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      await takeItems(tx, character.id, { [item]: quantity });
+      await tx.chestItem.upsert({ where: { item }, create: { item, quantity }, update: { quantity: { increment: quantity } } });
+      return [`You leave ${quantity} ${ITEMS[item].name} for the newcomers. Kind of you!`];
+    });
+  }
+  if (body.action === "take") {
+    const taken = await db.chestTake.aggregate({
+      where: { characterId: character.id, createdAt: { gte: new Date(now.getTime() - 3600_000) } },
+      _sum: { quantity: true },
+    });
+    const left = CITY.chestTakePerHour - (taken._sum.quantity ?? 0);
+    if (quantity > left) return jsonError(`You can take ${Math.max(0, left)} more things this hour.`, 400);
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      const got = await tx.chestItem.updateMany({ where: { item, quantity: { gte: quantity } }, data: { quantity: { decrement: quantity } } });
+      if (got.count !== 1) throw new NotEnough(`${ITEMS[item].name} in the chest`);
+      await tx.chestItem.deleteMany({ where: { quantity: { lte: 0 } } });
+      await tx.chestTake.create({ data: { characterId: character.id, quantity } });
+      await giveItems(tx, character.id, { [item]: quantity });
+      return [`You take ${quantity} ${ITEMS[item].name} from the chest.`];
+    });
+  }
+  return jsonError("Unknown action.", 400);
+}

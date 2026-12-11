@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { ITEMS } from "@/content/items";
+import { ARTIFACTS, artifactBonus, canSet, combineChance, gemBonus, gemKey, gemStats, meltArtifacts, nextGem, setChance } from "@/server/game/jewels";
+import { gearBonus } from "@/server/game/smithing";
+
+describe("gems and artifacts", () => {
+  it("every stone has four sizes that are real items", () => {
+    for (const stone of ["ruby", "pearl", "emerald", "topaz", "obsidian", "diamond"] as const) {
+      for (let size = 0; size < 4; size++) expect(ITEMS[gemKey(stone, size)]).toBeDefined();
+    }
+    expect(nextGem("tiny_ruby")).toBe("small_ruby");
+    expect(nextGem("medium_pearl")).toBe("river_pearl");
+    expect(nextGem("great_ruby")).toBeNull();
+    expect(nextGem("copper_ore")).toBeNull();
+  });
+
+  it("gem stats and chances", () => {
+    expect(gemStats("small_obsidian")).toEqual({ stat: "attack", bonus: 35, level: 18 });
+    expect(combineChance(10)).toBe(50);
+    expect(combineChance(100)).toBe(90);
+    expect(setChance(10, 8)).toBe(35);
+    expect(setChance(100, 8)).toBe(90);
+  });
+
+  it("at most two different stones per piece", () => {
+    expect(canSet([], "tiny_ruby")).toBeNull();
+    expect(canSet(["tiny_ruby"], "small_ruby")).toMatch(/already/);
+    expect(canSet(["tiny_ruby", "tiny_topaz"], "tiny_diamond")).toMatch(/At most/);
+    expect(canSet([], "copper_ore")).toMatch(/not a gem/);
+  });
+
+  it("gems in worn gear and worn artifacts add to stats", () => {
+    const gear = [
+      { kind: "weapon", power: 10, equipped: true, durability: 0, gems: ["tiny_ruby", "small_obsidian"] },
+      { kind: "armor", power: 5, equipped: false, durability: 9, gems: ["great_diamond"] },
+    ];
+    expect(gemBonus(gear)).toMatchObject({ life: 15, attack: 35, defense: 0 });
+    expect(artifactBonus({ art1: "guards_ring", art3: "bone_amulet" })).toMatchObject({ attack: 25, defense: 25, mana: 15 });
+    // A broken sword gives no attack itself, but its gems still work.
+    expect(gearBonus(gear, 1, { art1: "silver_ring" })).toMatchObject({ attack: 35, life: 35 });
+  });
+
+  it("melting gives an artifact no higher than Jewelcraft / 2", () => {
+    const top = { int: (_: number, max: number) => max, chance: () => true };
+    const level = (k: string) => (ITEMS[k as keyof typeof ITEMS] as { wear?: { level: number } }).wear!.level;
+    expect(level(meltArtifacts(10, top))).toBeLessThanOrEqual(5);
+    expect(level(meltArtifacts(80, top))).toBeLessThanOrEqual(40);
+    expect(ARTIFACTS.length).toBeGreaterThanOrEqual(10);
+  });
+});
+
+import { SIGNATURES, LETTERS, RUNES } from "@/content/runes";
+import { boosted, canSign, carveChance, runesFor, signChance, signLevel, signatureBonus } from "@/server/game/runes";
+
+describe("runes and signatures", () => {
+  it("every rune is an item and every word uses known runes", () => {
+    for (const l of LETTERS) expect(RUNES[l]).toBeDefined();
+    for (const s of SIGNATURES) for (const k of Object.keys(runesFor(s.word))) expect(ITEMS[k as keyof typeof ITEMS]).toBeDefined();
+  });
+
+  it("chances, levels and bonuses", () => {
+    expect(carveChance(10, "A")).toBe(47);
+    expect(carveChance(10, "Q")).toBe(23);
+    expect(carveChance(200, "Q")).toBe(90);
+    expect(signChance(10, "OAK")).toBe(16);
+    expect(signChance(100, "DRAGON HEART")).toBe(41);
+    expect(runesFor("OAK")).toEqual({ rune_o: 1, rune_a: 1, rune_k: 1 });
+    expect(runesFor("OLD KING")).toMatchObject({ rune_space: 1, rune_o: 1, rune_k: 1 });
+    expect(signLevel("OAK")).toBe(6);
+    expect(signatureBonus("OAK")).toMatchObject({ defense: 12, strength: 1, attack: 6 });
+    expect(boosted(100, SIGNATURES.find((s) => s.word === "FANG")!)).toBe(115);
+  });
+
+  it("only clean pieces of the right kind", () => {
+    const oak = SIGNATURES.find((s) => s.word === "OAK")!;
+    expect(canSign({ kind: "shield", gems: [], signature: null }, oak)).toBeNull();
+    expect(canSign({ kind: "weapon", gems: [], signature: null }, oak)).toMatch(/does not fit/);
+    expect(canSign({ kind: "shield", gems: ["tiny_ruby"], signature: null }, oak)).toMatch(/clean/);
+    expect(canSign({ kind: "shield", gems: [], signature: "OAK" }, oak)).toMatch(/already/);
+  });
+});
+
+import { RECIPES } from "@/content/jewels";
+
+describe("rare recipes", () => {
+  it("every recipe uses real items and makes a wearable artifact", () => {
+    for (const r of RECIPES) {
+      const made = ITEMS[r.make as keyof typeof ITEMS] as { wear?: { level: number } };
+      expect(made?.wear).toBeDefined();
+      for (const k of Object.keys(r.parts)) expect(ITEMS[k as keyof typeof ITEMS]).toBeDefined();
+    }
+  });
+});
+
+describe("melting", () => {
+  it("never gives a rare-recipe artifact", () => {
+    for (const r of RECIPES) expect(ARTIFACTS).not.toContain(r.make);
+  });
+});
+
+import { isUnique, wearRefusal, wornStats } from "@/server/game/jewels";
+
+describe("three shared artifact slots", () => {
+  it("gems can be worn too", () => {
+    expect(wornStats("medium_diamond")?.gem).toBe(true);
+    expect(wornStats("silver_ring")?.gem).toBe(false);
+    expect(wornStats("oak_log")).toBeNull();
+  });
+  it("two alike are fine, a unique artifact only once", () => {
+    expect(wearRefusal({ art1: "silver_ring" }, "art2", "silver_ring", 50)).toBeNull();
+    expect(isUnique("crystal_of_creation")).toBe(true);
+    expect(wearRefusal({ art1: "crystal_of_creation" }, "art2", "crystal_of_creation", 50)).toMatch(/unique/);
+    expect(wearRefusal({ art1: "crystal_of_creation" }, "art1", "crystal_of_creation", 50)).toBeNull();
+    expect(wearRefusal({}, "art1", "silver_ring", 1)).toMatch(/from level/);
+  });
+});

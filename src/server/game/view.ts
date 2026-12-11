@@ -1,0 +1,58 @@
+import "server-only";
+import { db } from "@/server/db/client";
+import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./character-view";
+import { MINES } from "@/content/gathering";
+import { streetAnimals } from "./street";
+import { pitOreToday } from "./nature";
+import { ITEMS } from "@/content/items";
+import { CAPITAL } from "@/content/world";
+import { worldTile } from "./world";
+import { harvestKey } from "@/content/nature";
+
+/** Players count as "nearby" if they acted on your tile in the last minutes. */
+export const NEARBY_MINUTES = 15;
+
+/** Re-read a character (with its fight, bag and street) and turn it into the public view. */
+export async function loadView(characterId: string, now = new Date()) {
+  const fresh = await db.character.findUniqueOrThrow({
+    where: { id: characterId },
+    include: { fight: true, items: true, gear: true, bank: true, elixirs: true },
+  });
+  const street = fresh.inCity && fresh.city === CAPITAL
+    ? await streetAnimals(db, fresh.x, fresh.y, now)
+    : { animals: [], nextInSeconds: null };
+  const mineKey = fresh.inCity ? undefined : worldTile(fresh.x, fresh.y).mine;
+  let mine: MineInfo | null = null;
+  if (mineKey) {
+    const def = MINES[mineKey];
+    const row = await db.mine.findUnique({ where: { key: mineKey } });
+    const refilled = !row || now.getTime() - row.refilledAt.getTime() >= def.refillHours * 3600_000;
+    mine = { key: mineKey, action: def.action, skill: def.skill, stock: refilled ? def.stock : row.stock, max: def.stock };
+    if (mineKey === "pit") mine.note = `Today the Pit gives ${ITEMS[pitOreToday(now)].name}.`;
+  }
+  const nearby = await db.character.findMany({
+    where: {
+      id: { not: fresh.id },
+      inCity: fresh.inCity,
+      ...(fresh.inCity ? { city: fresh.city } : {}),
+      x: fresh.x,
+      y: fresh.y,
+      insideMine: fresh.insideMine,
+      updatedAt: { gte: new Date(now.getTime() - NEARBY_MINUTES * 60_000) },
+    },
+    select: { id: true, name: true, level: true, ...VITALS_SELECT },
+    orderBy: { updatedAt: "desc" },
+    take: 20,
+  });
+  const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null } });
+  const regrow = { herbs: 0, wood: 0 };
+  const tile = fresh.inCity || fresh.insideMine ? null : worldTile(fresh.x, fresh.y);
+  if (tile && (tile.herbs || tile.trees)) {
+    const rows = await db.harvest.findMany({ where: { key: { in: [harvestKey("herbs", fresh.x, fresh.y), harvestKey("wood", fresh.x, fresh.y)] }, readyAt: { gt: now } } });
+    for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
+  }
+  return characterView(fresh, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow);
+}
+
+/** Thrown inside a transaction when someone else changed the character first. */
+export class Conflict extends Error {}

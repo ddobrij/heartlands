@@ -1,0 +1,294 @@
+"use client";
+
+// The hero menu: everything about your hero in one list, like a character
+// book. Some pages open in later stages and say so.
+
+import { withClass } from "@/content/classes";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { DISPLAY_GROUPS, type DisplayKey } from "@/content/display";
+import { useState, type ReactNode } from "react";
+import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
+import { TUTORIAL } from "@/content/tutorial";
+import type { CharacterView } from "@/server/game/character-view";
+import { blowOdds } from "@/server/game/combat";
+import { totalXpForLevel } from "@/server/game/leveling";
+import { Top } from "./ahead";
+import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
+import { getJson, postJson } from "./lib/api";
+import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
+
+export type HeroPage = "menu" | "stats" | "calc" | "quests" | "xp" | "lots" | "online" | "top" | "display";
+
+export function HeroMenu({
+  c,
+  sheet,
+  gearAndBag,
+  equipment,
+  back,
+}: {
+  c: CharacterView;
+  sheet: ReactNode;
+  gearAndBag: ReactNode;
+  equipment: ReactNode;
+  back: ReactNode;
+}) {
+  const [page, setPage] = useState<HeroPage | "bag" | "equip">("menu");
+  const toMenu = (
+    <Menu>
+      <Act onClick={() => setPage("menu")}>« Hero</Act>
+    </Menu>
+  );
+  if (page !== "menu") {
+    return (
+      <div className="flex flex-col gap-3">
+        {page === "stats" && sheet}
+        {page === "bag" && gearAndBag}
+        {page === "equip" && equipment}
+        {page === "calc" && <AttackCalc c={c} />}
+        {page === "quests" && <Quests c={c} />}
+        {page === "xp" && <XpTable level={c.level} />}
+        {page === "lots" && <MyLots />}
+        {page === "online" && <Online />}
+        {page === "display" && <DisplaySettings c={c} />}
+        {page === "top" && (
+          <>
+            <h2 className="font-bold">Top heroes</h2>
+            <Top />
+          </>
+        )}
+        <Divider />
+        {toMenu}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">
+        {c.name} <span className="font-normal text-zinc-500">level {c.level}</span>
+      </h2>
+      <Menu>
+        <Act onClick={() => setPage("stats")}>
+          » Characteristics{c.statPoints > 0 && <span className="text-amber-300"> ({c.statPoints} points to spend)</span>}
+        </Act>
+        <Act onClick={() => setPage("equip")}>» Equipment</Act>
+        <Act onClick={() => setPage("bag")}>» Inventory</Act>
+        <Act onClick={() => setPage("calc")}>» Attack calculator</Act>
+        <Act onClick={() => setPage("quests")}>» Quest journal</Act>
+        <Act onClick={() => setPage("xp")}>» Experience table</Act>
+        <Act onClick={() => setPage("lots")}>» My goods on the market</Act>
+        <Act onClick={() => setPage("online")}>» Online</Act>
+        <Act onClick={() => setPage("top")}>» Top heroes</Act>
+        <Act onClick={() => setPage("display")}>» Display settings</Act>
+      </Menu>
+      <Divider />
+      {back}
+    </div>
+  );
+}
+
+const rounds = (n: number) => (n === 1 ? "1 round" : `${n} rounds`);
+
+const WILD: MonsterKey[] = [...new Set(WILD_ZONES.flatMap((z) => z.monsters))];
+
+function AttackCalc({ c }: { c: CharacterView }) {
+  const [key, setKey] = useState<MonsterKey>(WILD[0]);
+  const me = withClass(
+    { strength: c.strength + c.gearBonus.strength, attack: c.attack + c.gearBonus.attack, agility: c.agility + c.gearBonus.agility, defense: c.defense + c.gearBonus.defense },
+    c.classBonus,
+  );
+  const m = MONSTERS[key];
+  const mine = blowOdds(me, m);
+  const theirs = blowOdds(m, me);
+  const avg = (o: ReturnType<typeof blowOdds>) => ((o.min + o.max) / 2) * (1 - o.miss / 100);
+  const myRounds = Math.ceil(m.hp / Math.max(0.1, avg(mine)));
+  const theirRounds = Math.ceil(c.maxHp / Math.max(0.1, avg(theirs)));
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="font-bold">Attack calculator</h2>
+      <label className="flex items-center gap-2">
+        Against
+        <select value={key} onChange={(e) => setKey(e.target.value as MonsterKey)} className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1">
+          {WILD.map((k) => (
+            <option key={k} value={k}>
+              {MONSTERS[k].name} (level {MONSTERS[k].level})
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        <span className="text-zinc-500">You hit for </span>
+        {mine.min}–{mine.max}
+        <span className="text-zinc-500">, critical up to </span>
+        {mine.critMax} <span className="text-zinc-500">· miss {mine.miss}% · critical {mine.crit}%</span>
+      </p>
+      <p>
+        <span className="text-zinc-500">It hits you for </span>
+        {theirs.min}–{theirs.max} <span className="text-zinc-500">· miss {theirs.miss}% · critical {theirs.crit}%</span>
+      </p>
+      <p className={myRounds < theirRounds ? "text-emerald-300" : "text-rose-300"}>
+        About {rounds(myRounds)} to win; it needs about {rounds(theirRounds)} to beat you from full health.
+      </p>
+      <p className="text-xs text-zinc-500">Counts your worn gear. Damage = attack² / (attack + defense).</p>
+    </div>
+  );
+}
+
+function Quests({ c }: { c: CharacterView }) {
+  const current = c.tutorial ? c.tutorial.number - 1 : TUTORIAL.length;
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="font-bold">Quest journal</h2>
+      <p className="text-zinc-400">The newcomer&apos;s guide</p>
+      {TUTORIAL.map((t, i) => (
+        <p key={t.event} className={i < current ? "text-zinc-500 line-through" : i === current ? "text-amber-200" : "text-zinc-600"}>
+          {i < current ? "✓" : i === current ? "▸" : "·"} {t.title} <span className="text-xs no-underline">({t.reward.gold} gold)</span>
+        </p>
+      ))}
+      {c.tutorial && <p className="mt-1 text-sm text-zinc-400">{c.tutorial.hint}</p>}
+      <p className="mt-2 text-xs text-zinc-500">Quests from merchants and guilds come in stage 2.</p>
+    </div>
+  );
+}
+
+function XpTable({ level }: { level: number }) {
+  const rows = Array.from({ length: 30 }, (_, i) => i + 1);
+  return (
+    <div className="flex flex-col">
+      <h2 className="mb-1 font-bold">Experience table</h2>
+      <p className="mb-1 text-xs text-zinc-500">Level L needs about L³ experience, 1.5% less; the table shows the total from the start.</p>
+      {rows.map((l) => (
+        <p key={l} className={l === level ? "font-bold text-amber-200" : l < level ? "text-zinc-500" : ""}>
+          <span className="inline-block w-20">level {l}</span>
+          {totalXpForLevel(l).toLocaleString("en")}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+type Lot = { id: string; mine: boolean; price: number; quantity: number; name: string };
+
+function MyLots() {
+  const lots = useQuery({ queryKey: ["market"], queryFn: () => getJson<{ lots: Lot[] }>("/api/market") });
+  const mine = lots.data?.lots.filter((l) => l.mine) ?? [];
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="font-bold">My goods on the market</h2>
+      {lots.isPending && <p className="text-zinc-500">Loading…</p>}
+      {lots.isError && <p className="text-red-400">{lots.error.message}</p>}
+      {lots.data && mine.length === 0 && <p className="text-zinc-500">Nothing for sale. Market Row is at [1S / 2E] in the city.</p>}
+      {mine.map((l) => (
+        <p key={l.id}>
+          {l.name} ×{l.quantity} <span className="text-amber-300">{l.price} gold each</span>
+        </p>
+      ))}
+      {mine.length > 0 && <p className="text-xs text-zinc-500">To take a lot back, go to Market Row.</p>}
+    </div>
+  );
+}
+
+function Online() {
+  const q = useQuery({
+    queryKey: ["online"],
+    queryFn: () => getJson<{ online: { name: string; level: number; tag?: string | null }[]; minutes: number }>("/api/online"),
+  });
+  if (q.isPending) return <p className="text-zinc-500">Loading…</p>;
+  if (q.isError) return <p className="text-red-400">{q.error.message}</p>;
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="font-bold">Online ({q.data.online.length})</h2>
+      {q.data.online.map((h) => (
+        <p key={h.name}>
+          <ClanTag tag={h.tag} />
+          {h.name} <span className="text-zinc-500">[{h.level}]</span>
+        </p>
+      ))}
+      <p className="text-xs text-zinc-500">Heroes who did something in the last {q.data.minutes} minutes.</p>
+    </div>
+  );
+}
+
+/** Turn parts of the screen on and off (saved on the server). */
+function LanguagePicker() {
+  const [lang] = useState<Lang>(() => currentLang());
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="font-bold">Language</span>
+      <select
+        data-notr
+        translate="no"
+        value={lang}
+        onChange={(e) => setLang(e.target.value as Lang)}
+        className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-2"
+      >
+        {(Object.keys(LANGUAGES) as Lang[]).map((k) => (
+          <option key={k} value={k}>
+            {LANGUAGES[k]}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-zinc-500">The game reloads in the chosen language. You can also switch it with EN · RU · ES at the top of the screen.</span>
+    </label>
+  );
+}
+
+function DisplaySettings({ c }: { c: CharacterView }) {
+  const queryClient = useQueryClient();
+  const [hidden, setHidden] = useState<Set<string>>(new Set(c.hiddenUi));
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toggle = (key: DisplayKey) =>
+    setHidden((h) => {
+      const next = new Set(h);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  async function save() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const data = await postJson<{ character: CharacterView }>("/api/display", { hidden: [...hidden] });
+      queryClient.setQueryData(["character"], { character: data.character });
+      setNote("Saved.");
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">Display settings</h2>
+      <LanguagePicker />
+      <p className="text-zinc-500">Choose what the game shows. Hide what you rarely use.</p>
+      {DISPLAY_GROUPS.map((g, i) => (
+        <fieldset key={g.title} className="flex flex-col gap-1">
+          <legend className="font-bold">
+            {i + 1}. {g.title}
+            {g.stage && <span className="text-xs font-normal text-zinc-500"> (works from stage {g.stage})</span>}
+          </legend>
+          <p className="text-xs text-zinc-500">{g.note}</p>
+          {g.options.map((o, j) => (
+            <label key={o.key} className="flex items-center gap-2 py-1">
+              <input type="checkbox" className="h-5 w-5 shrink-0 accent-sky-500" checked={!hidden.has(o.key)} onChange={() => toggle(o.key)} />
+              <span>
+                <span className="text-zinc-500">
+                  {i + 1}.{j + 1}.
+                </span>{" "}
+                {o.label}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      {hidden.has("hero") && (
+        <p className="text-xs text-amber-400">Without the Hero link, a small “» Display settings” link stays on the screen so you can come back.</p>
+      )}
+      <Btn onClick={save} disabled={busy} className="w-full py-3">
+        Save
+      </Btn>
+      {note && <p className="text-emerald-400">{note}</p>}
+    </div>
+  );
+}

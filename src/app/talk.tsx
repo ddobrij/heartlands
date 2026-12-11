@@ -1,0 +1,694 @@
+"use client";
+
+// Communication: mail (private messages), forum and the library.
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
+import { GATHERING, MINES, ORES, SKILLS } from "@/content/gathering";
+import { ITEMS, type ItemDef } from "@/content/items";
+import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
+import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING } from "@/content/monsters";
+import { COMPANION } from "@/content/taming";
+import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
+import { getJson, postJson } from "./lib/api";
+import { Act, Divider, Icon, Menu, Smileys } from "./ui";
+import { monsterIcon } from "@/content/icons";
+import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
+import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
+import { ClanPage } from "./clan";
+
+type Page =
+  | { kind: "menu" }
+  | { kind: "mail"; to?: string }
+  | { kind: "forum" }
+  | { kind: "section"; section: ForumSection }
+  | { kind: "topic"; id: string; section: ForumSection }
+  | { kind: "library" }
+  | { kind: "book"; book: BookKey }
+  | { kind: "parcel" }
+  | { kind: "gold" }
+  | { kind: "friends" }
+  | { kind: "ignore" }
+  | { kind: "bath" }
+  | { kind: "chat" }
+  | { kind: "clan" };
+
+export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
+  const unreadMail = props.c.unreadMail;
+  const [page, setPage] = useState<Page>({ kind: "menu" });
+  const toMenu = <Act onClick={() => setPage({ kind: "menu" })}>« Communication</Act>;
+  const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
+
+  return (
+    <>
+      {page.kind === "menu" && (
+        <>
+          <h2 className="font-bold">Communication</h2>
+          <Menu>
+            <Act onClick={() => setPage({ kind: "forum" })}>» Forum</Act>
+            <Act onClick={() => setPage({ kind: "mail" })}>
+              » Mail{unreadMail > 0 && <span className="text-amber-400"> ({unreadMail} new)</span>}
+            </Act>
+            <Act onClick={() => setPage({ kind: "library" })}>» Library</Act>
+            <Act onClick={() => setPage({ kind: "section", section: "news" })}>» Game news</Act>
+            <Act onClick={() => setPage({ kind: "section", section: "help" })}>
+              » Report a problem <span className="text-zinc-500">(forum: Help)</span>
+            </Act>
+          </Menu>
+          <Menu>
+            <Act onClick={() => setPage({ kind: "parcel" })}>» Send a parcel</Act>
+            <Act onClick={() => setPage({ kind: "gold" })}>» Send gold</Act>
+            <Act onClick={() => setPage({ kind: "friends" })}>» Friends</Act>
+            <Act onClick={() => setPage({ kind: "ignore" })}>» Ignore list</Act>
+          </Menu>
+          <Menu>
+            <Act onClick={() => setPage({ kind: "chat" })}>
+              » Tavern chat <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>
+            </Act>
+            <Act onClick={() => setPage({ kind: "clan" })}>» Clan</Act>
+          </Menu>
+          <MailStatus />
+        </>
+      )}
+      {page.kind === "parcel" && (
+        <>
+          <h2 className="font-bold">Send a parcel</h2>
+          <ParcelForm {...props} />
+        </>
+      )}
+      {page.kind === "gold" && (
+        <>
+          <h2 className="font-bold">Send gold</h2>
+          <ParcelForm {...props} goldOnly />
+        </>
+      )}
+      {(page.kind === "friends" || page.kind === "ignore") && (
+        <Contacts kind={page.kind === "friends" ? "friend" : "ignore"} onWrite={(to) => setPage({ kind: "mail", to })} />
+      )}
+      {page.kind === "bath" && <ChatRoom room="bath" busy={props.busy} act={props.act} />}
+      {page.kind === "chat" && <ChatRoom room="tavern" busy={props.busy} act={props.act} />}
+      {page.kind === "clan" && <ClanPage {...props} />}
+      {page.kind === "mail" && <Mail to={page.to} />}
+      {page.kind === "forum" && <ForumSections open={(section) => setPage({ kind: "section", section })} />}
+      {page.kind === "section" && (
+        <ForumTopics section={page.section} open={(id) => setPage({ kind: "topic", id, section: page.section })} />
+      )}
+      {page.kind === "topic" && <ForumTopic id={page.id} onWrite={(to) => setPage({ kind: "mail", to })} />}
+      {page.kind === "library" && <Library open={(book) => setPage({ kind: "book", book })} />}
+      {page.kind === "book" && <Book book={page.book} />}
+
+      <Divider />
+      <Menu>
+        {page.kind === "section" && <Act onClick={() => setPage({ kind: "forum" })}>« Forum</Act>}
+        {page.kind === "topic" && (
+          <Act onClick={() => setPage({ kind: "section", section: page.section })}>
+            « {FORUM_SECTIONS[page.section].name}
+          </Act>
+        )}
+        {page.kind === "book" && <Act onClick={() => setPage({ kind: "library" })}>« Library</Act>}
+        {page.kind !== "menu" && toMenu}
+        {back}
+      </Menu>
+    </>
+  );
+}
+
+export function when(at: string) {
+  const d = new Date(at);
+  const today = new Date().toDateString() === d.toDateString();
+  return today
+    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+export function Field({
+  value,
+  onChange,
+  placeholder,
+  max,
+  rows,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  max: number;
+  rows?: number;
+}) {
+  const cls = "w-full border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100 placeholder:text-zinc-600";
+  return rows ? (
+    <textarea className={cls} rows={rows} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  ) : (
+    <input className={cls} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  );
+}
+
+function useSend() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  async function send<T>(url: string, body: unknown, ok?: (data: T) => void) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      const data = await postJson<T & { log?: string[] }>(url, body);
+      if (data.log?.length) setNote(data.log.join(" "));
+      ok?.(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const messages = (
+    <>
+      {note && <p className="text-amber-300">{note}</p>}
+      {error && <p className="text-red-400">{error}</p>}
+    </>
+  );
+  return { busy, send, messages };
+}
+
+// ---------- Mail ----------
+
+type MailData = {
+  inbox: { id: string; name: string; level: number; text: string; parcel: string | null; at: string; unread: boolean }[];
+  sent: { id: string; name: string; level: number; text: string; at: string }[];
+};
+
+function Mail({ to: initialTo }: { to?: string }) {
+  const queryClient = useQueryClient();
+  const mail = useQuery({ queryKey: ["mail"], queryFn: () => getJson<MailData>("/api/mail") });
+  const [to, setTo] = useState(initialTo ?? "");
+  const [text, setText] = useState("");
+  const [tab, setTab] = useState<"inbox" | "sent">("inbox");
+  const { busy, send, messages } = useSend();
+
+  function submit() {
+    send("/api/mail", { to, text }, () => {
+      setText("");
+      queryClient.invalidateQueries({ queryKey: ["mail"] });
+      queryClient.invalidateQueries({ queryKey: ["character"] });
+    });
+  }
+
+  const list = tab === "inbox" ? mail.data?.inbox : mail.data?.sent;
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">Mail</h2>
+      <div className="flex flex-col gap-2">
+        <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
+        <Field value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
+        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, TALK_LIMITS.messageLength))} />
+        <Act onClick={submit} disabled={busy || !to.trim() || !text.trim()}>
+          » Send
+        </Act>
+        {messages}
+      </div>
+      <Divider />
+      <p>
+        <Act onClick={() => setTab("inbox")} disabled={tab === "inbox"}>
+          Inbox
+        </Act>
+        {" · "}
+        <Act onClick={() => setTab("sent")} disabled={tab === "sent"}>
+          Sent
+        </Act>
+      </p>
+      {mail.isLoading && <p className="text-zinc-500">Loading…</p>}
+      {mail.error && <p className="text-red-400">{mail.error.message}</p>}
+      {list?.length === 0 && <p className="text-zinc-500">No letters yet.</p>}
+      {list?.map((m) => (
+        <div key={m.id}>
+          <p>
+            <span className="text-zinc-500">{tab === "inbox" ? "From" : "To"} </span>
+            <button type="button" className="text-sky-400" onClick={() => setTo(m.name)}>
+              {m.name}
+            </button>{" "}
+            <span className="text-zinc-500">
+              [{m.level}] {when(m.at)}
+            </span>
+            {"unread" in m && m.unread === true && <span className="text-amber-400"> new</span>}
+          </p>
+          <p className="whitespace-pre-wrap break-words text-zinc-300">{m.text}</p>
+          {"parcel" in m && typeof m.parcel === "string" && <p className="text-emerald-400">Parcel: {m.parcel}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Forum ----------
+
+type SectionsData = { sections: { key: ForumSection; name: string; description: string; topics: number; open: boolean }[] };
+type TopicsData = { topics: { id: string; title: string; name: string; posts: number; lastPostAt: string }[] };
+type TopicData = {
+  topic: { id: string; section: ForumSection; title: string; posts: { id: string; name: string; level: number; text: string; at: string }[] };
+};
+
+function ForumSections({ open }: { open: (s: ForumSection) => void }) {
+  const q = useQuery({ queryKey: ["forum"], queryFn: () => getJson<SectionsData>("/api/forum") });
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">Forum</h2>
+      {q.isLoading && <p className="text-zinc-500">Loading…</p>}
+      {q.error && <p className="text-red-400">{q.error.message}</p>}
+      {q.data?.sections.map((s) => (
+        <div key={s.key}>
+          <Act onClick={() => open(s.key)}>
+            » {s.name} <span className="text-zinc-500">({s.topics})</span>
+          </Act>
+          <p className="text-xs text-zinc-500">{s.description}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ForumTopics({ section, open }: { section: ForumSection; open: (id: string) => void }) {
+  const q = useQuery({
+    queryKey: ["forum", section],
+    queryFn: () => getJson<TopicsData>(`/api/forum?section=${section}`),
+  });
+  const [writing, setWriting] = useState(false);
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const { busy, send, messages } = useSend();
+  const canWrite = section !== "news";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">{FORUM_SECTIONS[section].name}</h2>
+      {canWrite && !writing && <Act onClick={() => setWriting(true)}>» New topic</Act>}
+      {writing && (
+        <div className="flex flex-col gap-2">
+          <Field value={title} onChange={setTitle} placeholder="Title" max={TALK_LIMITS.titleLength} />
+          <Field value={text} onChange={setText} placeholder="Your message" max={TALK_LIMITS.postLength} rows={4} />
+          <Act
+            onClick={() => send<{ topicId: string }>("/api/forum", { section, title, text }, (d) => open(d.topicId))}
+            disabled={busy || !title.trim() || !text.trim()}
+          >
+            » Post the topic
+          </Act>
+          {messages}
+        </div>
+      )}
+      {q.isLoading && <p className="text-zinc-500">Loading…</p>}
+      {q.error && <p className="text-red-400">{q.error.message}</p>}
+      {q.data?.topics.length === 0 && <p className="text-zinc-500">No topics yet.</p>}
+      {q.data?.topics.map((t) => (
+        <div key={t.id}>
+          <Act onClick={() => open(t.id)}>» {t.title}</Act>
+          <p className="text-xs text-zinc-500">
+            {t.name} · {t.posts} {t.posts === 1 ? "post" : "posts"} · {when(t.lastPostAt)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ForumTopic({ id, onWrite }: { id: string; onWrite: (name: string) => void }) {
+  const queryClient = useQueryClient();
+  const q = useQuery({ queryKey: ["forum", "topic", id], queryFn: () => getJson<TopicData>(`/api/forum?topic=${id}`) });
+  const [text, setText] = useState("");
+  const { busy, send, messages } = useSend();
+
+  return (
+    <div className="flex flex-col gap-3">
+      {q.isLoading && <p className="text-zinc-500">Loading…</p>}
+      {q.error && <p className="text-red-400">{q.error.message}</p>}
+      {q.data && (
+        <>
+          <h2 className="font-bold">{q.data.topic.title}</h2>
+          {q.data.topic.posts.map((p) => (
+            <div key={p.id}>
+              <p>
+                <button type="button" className="text-sky-400" onClick={() => onWrite(p.name)}>
+                  {p.name}
+                </button>{" "}
+                <span className="text-zinc-500">
+                  [{p.level}] {when(p.at)}
+                </span>
+              </p>
+              <p className="whitespace-pre-wrap break-words text-zinc-300">{p.text}</p>
+            </div>
+          ))}
+          {q.data.topic.section !== "news" && (
+            <div className="flex flex-col gap-2">
+              <Field value={text} onChange={setText} placeholder="Your reply" max={TALK_LIMITS.postLength} rows={3} />
+              <Act
+                onClick={() =>
+                  send("/api/forum", { topicId: id, text }, () => {
+                    setText("");
+                    queryClient.invalidateQueries({ queryKey: ["forum"] });
+                  })
+                }
+                disabled={busy || !text.trim()}
+              >
+                » Reply
+              </Act>
+              {messages}
+            </div>
+          )}
+          <p className="text-xs text-zinc-600">Tap a name to write them a letter.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------- Library ----------
+
+const BOOKS = {
+  basics: "First steps",
+  combat: "Fighting",
+  monsters: "Monsters of the wilds",
+  animals: "City animals",
+  gathering: "Gold and ore",
+  ores: "Ores",
+  smithing: "Smithing and gear",
+  items: "All things",
+  ...MORE_BOOKS,
+} as const;
+type BookKey = keyof typeof BOOKS;
+
+function Library({ open }: { open: (b: BookKey) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">Library</h2>
+      <p className="text-zinc-400">Dusty shelves with everything a hero should know.</p>
+      <Menu>
+        {(Object.keys(BOOKS) as BookKey[]).map((b) => (
+          <Act key={b} onClick={() => open(b)}>
+            » {BOOKS[b]}
+          </Act>
+        ))}
+      </Menu>
+    </div>
+  );
+}
+
+function P({ children }: { children: ReactNode }) {
+  return <p className="text-zinc-300">{children}</p>;
+}
+
+function MonsterRow({ k }: { k: MonsterKey }) {
+  const m = MONSTERS[k];
+  return (
+    <div>
+      <p>
+        <Icon name={monsterIcon(k)} className="mr-1 text-rose-300" />
+        {m.name} <span className="text-rose-400">[{m.hp}]</span> <span className="text-zinc-500">level {m.level}</span>
+      </p>
+      <p className="text-xs text-zinc-500">
+        <span>{m.description}</span>{" "}
+        <span>
+          {m.xp > 0
+            ? `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}, ${m.xp} experience, gold ${m.gold[0]}–${m.gold[1]}.`
+            : `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}, gold ${m.gold[0]}–${m.gold[1]}.`}
+        </span>
+        {"drops" in m && m.drops && m.drops.length > 0 && (
+          <>
+            {" "}
+            <span>Drops:</span>{" "}
+            {m.drops.map((d, i) => (
+              <span key={d.item}>
+                {i > 0 && ", "}
+                <span>{ITEMS[d.item].name}</span> {d.chance}%
+              </span>
+            ))}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function Book({ book }: { book: BookKey }) {
+  const cityAnimals = CITY_MONSTERS;
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="font-bold">{BOOKS[book]}</h2>
+      {book in MORE_BOOKS && <MoreBook book={book as MoreBookKey} />}
+      {book === "basics" && (
+        <>
+          <P>There are two maps. The capital has its own small map of streets and buildings; walking there is free.</P>
+          <P>
+            Leave through the City Gate and you are on the world map, 600 × 600 tiles, where the whole capital is one
+            tile at [0, 0]. The lands up to {OPEN_RADIUS} steps from the capital are open, with ten cities to visit.
+          </P>
+          <P>
+            Each step on the world map costs 1 stamina. Stamina comes back by itself, 1 point every{" "}
+            {STAMINA_REGEN_SECONDS} s; health 1 point every {COMBAT.hpRegenSeconds} s. A room at the inn ({INN_PRICE}{" "}
+            gold) restores everything at once.
+          </P>
+          <P>Experience comes from monsters of the wilds and from growing your gathering skills. Each level gives 5 stat points.</P>
+          <P>More in the books on experience, classes, spells, runes, shops and places below.</P>
+        </>
+      )}
+      {book === "combat" && (
+        <>
+          <P>
+            Each round you strike, then the enemy strikes back. Your attack is rolled between strength and attack;
+            the defense between agility and defense. A blow can miss (about {COMBAT.missBase}%) or be critical
+            (about {COMBAT.critBase}%, ×{COMBAT.critMultiplier}).
+          </P>
+          <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit. A tamed pet fights beside you, even against the Horned Champion.</P>
+          <P>
+            In a fight the menu goes top to bottom: Attack, the spell box (choose a spell or strike, then Cast), Tame, Run away. See «Spells and
+            strikes» for vampiric strikes, Last Stand and Mirror.
+          </P>
+          <P>Running away works about half the time; agility helps.</P>
+          <P>
+            If you fall, you wake up in the Town Square with a quarter of your health and lose the experience of the
+            current level (the level itself stays).
+          </P>
+          <P>Monsters never attack on the capital&apos;s tile, at the mines or at other cities.</P>
+          <P>
+            Hunting is a skill: its value is the chance (%) that a monster jumps at you on a step outside town. It starts at {HUNTING.startSkill}{" "}
+            ({HUNTING.startSkill}%) and the chance never goes above {HUNTING.maxChance}%. After each win over a wild monster the skill grows with
+            chance 100 / skill, and each new point gives skill × {GATHERING.xpPerSkillPoint} experience, like every other skill. Stepping back onto the
+            tile you just left meets monsters {100 - COMBAT.backtrackChance}% less often. Your Hunting is on the hero page.
+          </P>
+        </>
+      )}
+      {book === "monsters" &&
+        WILD_ZONES.map((z, i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <p className="text-amber-400">
+              Up to {z.upTo} steps from the capital
+            </p>
+            {z.monsters.map((k) => (
+              <MonsterRow key={k} k={k} />
+            ))}
+          </div>
+        ))}
+      {book === "monsters" && (
+        <div className="flex flex-col gap-2">
+          <p className="text-amber-400">Rare companions</p>
+          <p className="text-xs text-zinc-500">
+            <span>{`Far from the capital, now and then (${COMPANION.appearChance}% of meetings) one of these comes instead. Taming them is ${COMPANION.tameDivider} times harder, but a tamed companion stays ${COMPANION.hours} hours and hits harder than a pet.`}</span>
+          </p>
+          {(Object.keys(COMPANION.from) as MonsterKey[]).map((k) => (
+            <div key={k} className="flex flex-col">
+              <MonsterRow k={k} />
+              <span className="text-xs text-zinc-500">{`from ${COMPANION.from[k]} steps`}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {book === "animals" && (
+        <>
+          <P>
+            Animals stand in the streets of the capital. You strike first. They give no experience, only a little
+            gold and things. A killed animal is gone for everyone and comes back in {Math.round(COMBAT.cityRespawnSeconds / 60)} minutes.
+          </P>
+          {cityAnimals.map((k) => (
+            <MonsterRow key={k} k={k} />
+          ))}
+        </>
+      )}
+      {book === "gathering" && (
+        <>
+          {PLACES.filter((p) => p.mine).map((p) => {
+            const m = MINES[p.mine!];
+            return (
+              <div key={p.name}>
+                <p>
+                  {p.name} <span className="text-zinc-500">[{Math.abs(p.y)}{p.y >= 0 ? "N" : "S"} / {Math.abs(p.x)}{p.x >= 0 ? "E" : "W"}]</span>
+                </p>
+                <p className="text-xs text-zinc-500">
+                  {p.description} Skill: {SKILLS[m.skill].name}. Stock {m.stock}, refills every {m.refillHours} h.
+                </p>
+              </div>
+            );
+          })}
+          <P>
+            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest but costs no stamina.
+          </P>
+          <P>
+            {SKILLS.prospecting.name}: a nugget of 1 to {GATHERING.goldMax} gold (more in the far gold mines), or nothing. Nothing comes up{" "}
+            {GATHERING.zeroStart - GATHERING.startSkill / GATHERING.zeroSkillDivisor}% of the time at the start and less as the skill grows, down to{" "}
+            {GATHERING.zeroMin}%. {SKILLS.mining.name}: success chance is{" "}
+            {GATHERING.mineChanceBase}% + skill (at most {GATHERING.mineChanceMax}%).
+          </P>
+          <P>
+            Skills start at {GATHERING.startSkill} and go up to {GATHERING.maxSkill}. After a good dig the skill grows
+            with chance 100 / skill (10% at 10, 1% at 100). Each new point gives skill × {GATHERING.xpPerSkillPoint}{" "}
+            experience.
+          </P>
+        </>
+      )}
+      {book === "ores" && (
+        <>
+          <P>Attack metals go into blades, defense metals into armor. Rarer ores need more Mining skill.</P>
+          {ORES.map((o) => {
+            const item: ItemDef = ITEMS[o.item];
+            return (
+              <div key={o.item}>
+                <p>
+                  {item.name}{" "}
+                  <span className="text-zinc-500">
+                    {item.metal?.kind} metal, power {item.metal?.power}, skill {o.minSkill}+
+                  </span>
+                </p>
+                <p className="text-xs text-zinc-500">{item.description}</p>
+              </div>
+            );
+          })}
+        </>
+      )}
+      {book === "smithing" && (
+        <>
+          <P>
+            At the Weaponsmith&apos;s Forge in the capital you melt ore into gear. Weapons take attack metals; armor and
+            shields take defense metals. The power of the piece is the sum of the metals&apos; power.
+          </P>
+          <P>
+            Success chance = Smithing × {SMITHING.chanceFactor} / number of ore pieces, from {SMITHING.chanceMin}% to {SMITHING.chanceMax}%. On a
+            failure the ore is lost. Up to {SMITHING.maxMetals} pieces at once.
+          </P>
+          <P>
+            After a success Smithing may grow: chance = 100 × pieces / skill. Each new point gives skill ×{" "}
+            {SMITHING.xpPerSkillPoint} experience.
+          </P>
+          <P>
+            Item level = power / {SMITHING.powerPerLevel} (rounded up); you can wear it from that level. Every piece
+            carries the smith&apos;s name.
+          </P>
+          <P>
+            Gear never wears out: no repairs needed. You can give any piece your own name, upgrade it up to +9 and temper it with nut oil.
+          </P>
+          <P>
+            Strongest materials: Adamant Ingot (power 30, from one of each of the 20 ores, Smithing {SMITHING.adamantSkill}+) and Champion&apos;s Hide
+            (leather 120, from the Horned Champion). Gear sets: see «Runes, signatures and sets».
+          </P>
+          {GEAR_KINDS.map((k) => (
+            <p key={k} className="text-xs text-zinc-500">
+              <span>{GEAR[k].label}</span>:{" "}
+              {GEAR[k].names.map((n, i) => (
+                <span key={n.name}>
+                  {i > 0 && ", "}
+                  <span>{n.name}</span> {n.from}+
+                </span>
+              ))}
+            </p>
+          ))}
+        </>
+      )}
+      {book === "items" &&
+        Object.values(ITEMS).map((i) => (
+          <div key={i.name}>
+            <p>{i.name}</p>
+            <p className="text-xs text-zinc-500">{i.description}</p>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+// ---------- Friends, ignore list and mail status ----------
+
+type ContactsData = {
+  mailMode: "all" | "friends" | "none";
+  friends: { name: string; level: number; online: boolean }[];
+  ignored: { name: string; level: number; online: boolean }[];
+};
+
+function Contacts({ kind, onWrite }: { kind: "friend" | "ignore"; onWrite: (name: string) => void }) {
+  const queryClient = useQueryClient();
+  const data = useQuery({ queryKey: ["contacts"], queryFn: () => getJson<ContactsData>("/api/contacts") });
+  const [name, setName] = useState("");
+  const { busy, send, messages } = useSend();
+  const list = kind === "friend" ? data.data?.friends : data.data?.ignored;
+  const done = () => queryClient.invalidateQueries({ queryKey: ["contacts"] });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-bold">{kind === "friend" ? "Friends" : "Ignore list"}</h2>
+      <p className="text-sm text-zinc-500">
+        {kind === "friend"
+          ? "See who is online. If your mail is set to friends only, only they can write to you."
+          : "Heroes here cannot send you letters or parcels."}
+      </p>
+      <div className="flex gap-2">
+        <Field value={name} onChange={setName} placeholder="Hero's name" max={20} />
+        <Act onClick={() => send("/api/contacts", { action: "add", kind, name }, () => { setName(""); done(); })} disabled={busy || !name.trim()}>
+          » Add
+        </Act>
+      </div>
+      {messages}
+      {data.isPending && <p className="text-zinc-500">Loading…</p>}
+      {list?.length === 0 && <p className="text-zinc-500">The list is empty.</p>}
+      {list?.map((h) => (
+        <p key={h.name}>
+          <span className={h.online ? "text-emerald-400" : "text-zinc-600"}>●</span> {h.name}{" "}
+          <span className="text-zinc-500">[{h.level}]</span>
+          {kind === "friend" && (
+            <>
+              {" · "}
+              <Act onClick={() => onWrite(h.name)}>write</Act>
+            </>
+          )}
+          {" · "}
+          <Act onClick={() => send("/api/contacts", { action: "remove", name: h.name }, done)} disabled={busy}>
+            remove
+          </Act>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function MailStatus() {
+  const queryClient = useQueryClient();
+  const data = useQuery({ queryKey: ["contacts"], queryFn: () => getJson<ContactsData>("/api/contacts") });
+  const { busy, send, messages } = useSend();
+  const modes: [ContactsData["mailMode"], string][] = [
+    ["all", "Open to everyone"],
+    ["friends", "Friends only"],
+    ["none", "Closed"],
+  ];
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-zinc-500">Your mail status:</p>
+      {modes.map(([mode, label]) => (
+        <label key={mode} className="flex cursor-pointer items-center gap-2">
+          <input
+            type="radio"
+            name="mailMode"
+            className="accent-sky-500"
+            checked={data.data?.mailMode === mode}
+            disabled={busy || !data.data}
+            onChange={() => send("/api/contacts", { action: "mailMode", mode }, () => queryClient.invalidateQueries({ queryKey: ["contacts"] }))}
+          />
+          {label}
+        </label>
+      ))}
+      {messages}
+    </div>
+  );
+}

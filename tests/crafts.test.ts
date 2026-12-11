@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { GEAR, GEAR_KINDS } from "@/content/smithing";
+import { arrowsFrom, checkMetals, gearBonus, gearName, gearPower, materialPower, wearsBow } from "@/server/game/smithing";
+import { MONSTERS } from "@/content/monsters";
+
+const worn = (kind: string, power: number) => ({ kind, power, equipped: true, durability: 10 });
+
+describe("tailoring and carpentry", () => {
+  it("each kind takes its own material", () => {
+    expect(checkMetals("hat", { wolf_pelt: 2, rat_pelt: 1 })).toMatchObject({ ok: true, count: 3, power: 13 });
+    expect(checkMetals("hat", { copper_ore: 1 }).ok).toBe(false);
+    expect(checkMetals("bow", { yew_log: 2 })).toMatchObject({ ok: true, power: 56 });
+    expect(checkMetals("bow", { wolf_pelt: 1 }).ok).toBe(false);
+    expect(checkMetals("weapon", { iron_ore: 1 })).toMatchObject({ ok: true, power: 4 });
+    expect(materialPower("pine_log", "wood")).toBe(4);
+    expect(materialPower("pine_log", "hide")).toBeNull();
+  });
+
+  it("power rules: pelts by root, boots slower, staves weaker, bows full", () => {
+    expect(gearPower("hat", 25)).toBe(10);
+    expect(gearPower("boots", 25)).toBe(5);
+    expect(gearPower("boots", 10_000)).toBe(30);
+    expect(gearPower("cloak", 100_000)).toBe(100);
+    expect(gearPower("staff", 50)).toBe(30);
+    expect(gearPower("bow", 50)).toBe(50);
+    expect(gearName("bow", 60)).toBe("Long Bow");
+    expect(gearName("boots", 3)).toBe("Soft Boots");
+  });
+
+  it("a bow needs arrows; boots give agility", () => {
+    const gear = [worn("bow", 40), worn("boots", 5), worn("hat", 8), worn("gloves", 6)];
+    expect(gearBonus(gear, 10)).toMatchObject({ attack: 46, defense: 8, agility: 5 });
+    expect(gearBonus(gear, 0)).toMatchObject({ attack: 6, defense: 8, agility: 5 });
+    expect(wearsBow(gear)).toBe(true);
+    expect(wearsBow([worn("weapon", 5)])).toBe(false);
+    expect(arrowsFrom(13)).toBe(13);
+  });
+
+  it("bows and staves share the weapon slot; every kind has names", () => {
+    expect(GEAR.bow.slot).toBe("weapon");
+    expect(GEAR.staff.slot).toBe("weapon");
+    for (const k of GEAR_KINDS) expect(GEAR[k].names[0].from).toBe(0);
+  });
+
+  it("wild beasts drop hides", () => {
+    expect(MONSTERS.grey_wolf.drops?.[0].item).toBe("wolf_pelt");
+    expect(MONSTERS.cave_bear.drops?.[0].item).toBe("bear_pelt");
+  });
+});
+
+import { checkNuts, improveBlock, materialSum, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
+
+describe("upgrading and tempering", () => {
+  it("upgrades add material power and respect caps", () => {
+    expect(upgradedPower("weapon", 20, 15)).toBe(35);
+    expect(upgradedPower("weapon", 1995, 50)).toBe(2000);
+    expect(materialSum("hat", 20)).toBe(100);
+    expect(upgradedPower("hat", 20, 44)).toBe(24);
+    expect(upgradedPower("boots", 30, 100)).toBe(30);
+    expect(upgradeChance(10, 3, 0)).toBe(10);
+    expect(upgradeChance(10, 3, 4)).toBe(5);
+    expect(upgradeChance(100, 2, 1)).toBe(75);
+  });
+
+  it("tempering with nut oil", () => {
+    expect(oilStrength(9)).toBe(3);
+    expect(temperGain("weapon", 30)).toBe(30);
+    expect(temperGain("hat", 30)).toBe(7);
+    expect(temperChance(10, 10, 20, 3)).toBe(16);
+    expect(temperChance(1, 1, 2000, 10)).toBe(5);
+    expect(checkNuts({ hazelnut: 2, walnut: 1, cedar_nut: 1 })).toMatchObject({ ok: true, sum: 80 });
+    expect(checkNuts({ copper_ore: 1 })).toMatchObject({ ok: false });
+  });
+
+  it("limits", () => {
+    const base = { kind: "weapon" as const, power: 20, grade: 0, tempered: 0, listed: false };
+    expect(improveBlock(base, "upgrade")).toBeNull();
+    expect(improveBlock({ ...base, grade: 9 }, "upgrade")).toMatch(/At most 9/);
+    expect(improveBlock({ ...base, tempered: 3 }, "temper")).toMatch(/At most 3/);
+    expect(improveBlock({ ...base, power: 2000 }, "temper")).toMatch(/stronger/);
+  });
+});
+
+import { checkPoisons, poisonChance, poisonDamage, poisonLevel, wornPoison } from "@/server/game/smithing";
+import { attackRound } from "@/server/game/combat";
+
+describe("poisoned weapons", () => {
+  it("strength, chance, level and damage", () => {
+    expect(checkPoisons({ hemlock: 2, henbane: 1 })).toMatchObject({ ok: true, strength: 30 });
+    expect(checkPoisons({ death_cap: 20 })).toMatchObject({ ok: true, strength: 500 });
+    expect(checkPoisons({ yarrow: 1 })).toMatchObject({ ok: false });
+    expect(poisonChance(10, 30)).toBe(10);
+    expect(poisonChance(30, 30)).toBe(20);
+    expect(poisonChance(100, 10)).toBe(90);
+    expect(poisonLevel(55)).toBe(5);
+    expect(poisonDamage(30)).toBe(6);
+    expect(poisonDamage(0)).toBe(0);
+  });
+
+  it("only worn, unbroken pieces burn, and only on a landed blow", () => {
+    expect(wornPoison([{ kind: "weapon", equipped: true, durability: 5, poison: 30 }, { kind: "gloves", equipped: false, durability: 5, poison: 20 }])).toBe(30);
+    expect(wornPoison([{ kind: "weapon", equipped: true, durability: 0, poison: 30 }])).toBe(0);
+    const hit = { int: (min: number) => min, chance: (p: number) => p >= 100 };
+    const player = { strength: 10, attack: 10, agility: 10, defense: 10, hp: 100, poison: 50 };
+    const r = attackRound(player, "cellar_rat", 1000, hit);
+    expect(r.log.some((l) => l.includes("Poison burns") && l.includes("10"))).toBe(true);
+  });
+});

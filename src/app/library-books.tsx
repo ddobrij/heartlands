@@ -1,0 +1,489 @@
+"use client";
+
+// Library books about classes, spells, runes and sets, experience, shops and places.
+
+import type { ReactNode } from "react";
+import { ALCHEMY } from "@/content/alchemy";
+import { ARENA, BOSS, DUEL, TOURNAMENT } from "@/content/arena";
+import { PVP } from "@/content/place";
+import { COMBAT, HUNTING, MONSTERS, RIPPER } from "@/content/monsters";
+import { BonusLine } from "./classes";
+import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, UNBINDER, type ClassKey, type MasteryKey } from "@/content/classes";
+import { ITEMS, type ItemKey } from "@/content/items";
+import { BREAKDOWN, RECIPES } from "@/content/jewels";
+import { RUNECRAFT, SIGNATURES } from "@/content/runes";
+import { SETS, SET_PIECES } from "@/content/sets";
+import { SHOP_GOODS, goodName } from "@/content/shop";
+import { ALL_ORES, SMITHING } from "@/content/smithing";
+import { SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
+
+const CLASS_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll);
+import { BUILDINGS, CITIES, PLACES, TOWN_BUILDINGS } from "@/content/world";
+import { NATURE, NUT_GROVE, PATCHES, WILD_SPOT_EVERY } from "@/content/nature";
+import { CLAN } from "@/content/clans";
+import { CASTLE_KEYS, GUARDS, SIEGE } from "@/content/castles";
+import { HOUSE } from "@/content/houses";
+import { BAG } from "@/content/bag";
+import { bonusText } from "@/server/game/jewels";
+import { SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
+import { MAX_LEVEL, STAT_POINTS_PER_LEVEL, totalXpForLevel } from "@/server/game/leveling";
+import { goodPrice } from "@/server/game/shop-rules";
+
+export const MORE_BOOKS = {
+  experience: "Experience and levels",
+  classes: "Classes and masteries",
+  spells: "Spells and strikes",
+  runes: "Runes, signatures and sets",
+  shops: "Shops and crafts in town",
+  places: "Places of the world",
+  scrolls: "Scrolls, auras and tournaments",
+  credits: "Pictures and thanks",
+} as const;
+export type MoreBookKey = keyof typeof MORE_BOOKS;
+
+const P = ({ children }: { children: ReactNode }) => <p className="text-zinc-300">{children}</p>;
+const H = ({ children }: { children: ReactNode }) => <p className="mt-1 text-amber-400">{children}</p>;
+const Small = ({ children }: { children: ReactNode }) => <p className="text-xs text-zinc-500">{children}</p>;
+const at = (x: number, y: number) => `[${Math.abs(y)}${y >= 0 ? "N" : "S"} / ${Math.abs(x)}${x >= 0 ? "E" : "W"}]`;
+const n = (v: number) => v.toLocaleString("en");
+
+export function MoreBook({ book }: { book: MoreBookKey }) {
+  if (book === "credits")
+    return (
+      <>
+        <P>
+          The icons of things, monsters, buildings and menus are from game-icons.net, by Lorc, Delapouite, Caro Asercion, Sbed, Skoll, Carl Olsen,
+          Cathelineau, Faithtoken and others, under the Creative Commons Attribution 3.0 licence. Thank you!
+        </P>
+        <Small>
+          <a href="https://game-icons.net" target="_blank" rel="noreferrer" className="text-sky-400 underline" data-notr>
+            game-icons.net
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer" className="text-sky-400 underline" data-notr>
+            CC BY 3.0
+          </a>
+        </Small>
+      </>
+    );
+  if (book === "experience")
+    return (
+      <>
+        <P>
+          Level L needs about L³ experience, 1.5% less than the old table. Each level gives {STAT_POINTS_PER_LEVEL} stat points. The highest level is{" "}
+          {MAX_LEVEL}.
+        </P>
+        <P>
+          Experience comes from monsters of the wilds (street animals give none), from growing skills (gathering, crafts, Trading, Hunting, Ripper), from
+          guild tasks, merchant quests and the Horned Champion. Auras raise the experience from monsters: War School from a scroll, and the class
+          auras (see «Classes and masteries»).
+        </P>
+        <P>If you fall in a fight you lose only the experience gathered inside your current level; the level itself stays.</P>
+        <P>
+          A class can be taken from {n(CLASS_RULES.classXp)} experience, a mastery from {n(CLASS_RULES.masteryXp)}.
+        </P>
+        <H>Total experience to reach a level</H>
+        {[5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].map((l) => (
+          <Small key={l}>
+            level {l}: {n(totalXpForLevel(l))}
+          </Small>
+        ))}
+        <Small>The full table is in your hero page (» Experience table).</Small>
+      </>
+    );
+
+  if (book === "classes")
+    return (
+      <>
+        <P>
+          From {n(CLASS_RULES.classXp)} experience you can choose a class at its trainer ({CLASS_RULES.classGoldPerLevel} gold × your level).
+        </P>
+        <P>
+          From {n(CLASS_RULES.masteryXp)} experience you can take one of its two masteries ({CLASS_RULES.masteryGoldPerLevel} gold × level). First you
+          must win the trial at the mastery trainer: take off all your gear and, at full health, beat the {MONSTERS[TRIAL.monster].name} (level{" "}
+          {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
+          {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:
+          poison goes through any hide. Losing the trial is a death like any other: you lose the experience of your current level.
+        </P>
+        <P>
+          Whenever you take a class, take a mastery or go to {UNBINDER.name} at {at(UNBINDER.x, UNBINDER.y)}, your stats go back to a fresh
+          hero&apos;s and all your stat points come back: spend them again on the hero page. The Unbinder also makes you a Commoner again, for{" "}
+          {CLASS_RULES.resetGoldPerLevel} gold × level.
+        </P>
+        <P>A class changes attack, defense and magic power by a percentage; magic power makes spells stronger.</P>
+        <P>
+          Some classes have their own aura: cast it and for {CLASS_AURAS[0]?.minutes ?? 30} minutes every monster you kill gives more experience. A mastery
+          brings its own aura in place of its class&apos;s.
+        </P>
+        {CLASS_AURAS.map((s) => (
+          <Small key={s.name}>
+            {s.name} ({spellSchool(s)}): +{s.aura?.xp}% experience from monsters, {s.cost} mana.
+          </Small>
+        ))}
+        {(Object.keys(CLASSES) as ClassKey[]).map((k) => {
+          const c = CLASSES[k];
+          return (
+            <div key={k}>
+              <H>
+                {c.name} <span className="text-zinc-500">— {c.trainer.name} {at(c.trainer.x, c.trainer.y)}</span>
+              </H>
+              <Small>
+                <span>{c.description}</span> <BonusLine b={c.bonus} />
+                {c.perk && (
+                  <>
+                    . <span>{c.perk}</span>
+                  </>
+                )}
+              </Small>
+              {c.masteries.map((m) => {
+                const d = MASTERIES[m];
+                return (
+                  <Small key={m}>
+                    • <span>{d.name}</span>: <span>{d.description}</span> <BonusLine b={d.bonus} />
+                    {d.perk && (
+                      <>
+                        . <span>{d.perk}</span>
+                      </>
+                    )}
+                    . <span>Trainer</span> <span>{d.trainer.name}</span> {at(d.trainer.x, d.trainer.y)}.
+                  </Small>
+                );
+              })}
+            </div>
+          );
+        })}
+      </>
+    );
+
+  if (book === "spells")
+    return (
+      <>
+        <P>
+          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back 1 point every {SPELL_RULES.manaRegenSeconds} s
+          (Gravecallers twice as fast). Battle strikes and Last Stand cost stamina instead of mana.
+        </P>
+        <P>
+          Vampiric strikes heal part of the damage they deal. Last Stand keeps your health at 1 or more for a few turns. Mirror bounces back{" "}
+          {SPELL_RULES.mirrorDuel}% of spell damage in duels and {SPELL_RULES.mirrorMonster}% of monster blows. In a fight, pick a spell in the box
+          under Attack and press Cast.
+        </P>
+        <P>
+          Scrolls drop from wild monsters ({SPELL_RULES.scrollChance}% a kill, more with Ripper), at most {SPELL_RULES.scrollLevelGap} levels above the
+          monster. Read one in Inventory → Scrolls to learn its spell for good; anyone can, from the spell&apos;s level. Auras last some minutes and
+          can be cast anywhere; forms and summons work in monster fights only, not in duels. One aura at a time: a new one replaces the old.
+        </P>
+        {Object.values(SPELLS).map((s: SpellDef) => (
+          <div key={s.name}>
+            <p>
+              {s.name} <span className="text-zinc-500">· level {s.level} · {spellSchool(s)}</span>
+            </p>
+            <Small>
+              <span>{s.description}</span> <span>{`${spellText(s)}.`}</span>
+            </Small>
+          </div>
+        ))}
+      </>
+    );
+
+  if (book === "scrolls")
+    return (
+      <>
+        <H>Scrolls</H>
+        <P>
+          Any wild monster may drop a scroll: {SPELL_RULES.scrollChance}% a kill, more with Ripper. A monster drops only scrolls of spells at most{" "}
+          {SPELL_RULES.scrollLevelGap} levels above its own level, so strong scrolls come from strong monsters.
+        </P>
+        <P>
+          Open Inventory → Scrolls and press «read». The scroll crumbles and you know the spell for good, whatever your class. You can read it from the
+          spell&apos;s level; a spell you already know cannot be read again.
+        </P>
+        <H>Auras</H>
+        <P>
+          An aura is cast anywhere, in a fight or on the road, and lasts some minutes. You see it in the top line with the minutes left. One aura at a
+          time: a new one replaces the old. Auras work in duels and tournaments too.
+        </P>
+        <H>Forms and summons</H>
+        <P>
+          A form heals you at once and raises your attack until the fight ends. A summoned creature hits the monster after you each round, with a share of
+          your attack, for a few rounds. Both work only against monsters: not in duels, not in tournaments, not against the Horned Champion. Outside a
+          fight they wait («Save it for a fight»).
+        </P>
+        <H>All scrolls</H>
+        {SCROLL_SPELLS.map((k) => {
+          const s: SpellDef = SPELLS[k];
+          return (
+            <div key={k}>
+              <p>
+                {s.name} <span className="text-zinc-500">· level {s.level} · {s.kind}</span>
+              </p>
+              <Small>
+                <span>{s.description}</span> <span>{`${spellText(s)}.`}</span>
+              </Small>
+            </div>
+          );
+        })}
+        <H>Tournaments</H>
+        <P>
+          <span>{`Twice a day, at ${TOURNAMENT.hoursUtc.map((h) => `${h}:00`).join(" and ")} UTC, at the ${ARENA.name} ${at(ARENA.x, ARENA.y)}.`}</span>{" "}
+          <span>Go there and sign up before the start; the fee is paid at once. You may take your name off the list before the start and get the fee back. An hour before the
+          start the Town Crier calls the tournament out in the top line.</span>
+        </P>
+        <P>
+          Heroes fight only inside their level group. The draw is random; each bout is a duel at full health and mana, so your real health is not touched.
+          The loser leaves, the winner goes on; with an odd number one hero waits a round. A group needs at least two heroes, or the fee comes back.
+        </P>
+        {TOURNAMENT.tiers.map((t) => (
+          <Small key={t.name}>
+            {t.name}: levels {t.from}–{t.to === 999 ? "+" : t.to} · fee {t.fee} gold · arena prize {t.prize} gold
+          </Small>
+        ))}
+        <P>
+          The pot is all fees plus the arena&apos;s prize: {TOURNAMENT.shares[0]}% to the winner, {TOURNAMENT.shares[1]}% to second place and{" "}
+          {TOURNAMENT.shares[2]}% to each semi-finalist (what nobody takes goes to the winner). The winner also gets a Victor&apos;s Laurel. Every
+          hero gets a letter with the result; the whole bracket is at the arena, and the Town Crier reads the results out in the forum news.
+        </P>
+      </>
+    );
+
+  if (book === "runes")
+    return (
+      <>
+        <P>
+          The Jeweller carves letter-runes from rune stones. An enchanter spells a word with them on a clean weapon, bow, staff, armour or shield (no
+          gems, not tempered, not poisoned). Signing chance = Enchanting × {RUNECRAFT.signFactor} / number of runes, at most {RUNECRAFT.signMax}%. The
+          piece grows stronger and gains the word&apos;s bonus plus each rune&apos;s own bonus.
+        </P>
+        <H>Signatures</H>
+        {SIGNATURES.filter((s) => !s.cls).map((s) => (
+          <Small key={s.word}>
+            {s.word}: <span>{`+${s.boost}% power, ${bonusText(s.bonus)}.`}</span> <span>{s.description}</span>
+          </Small>
+        ))}
+        <H>Class and mastery words</H>
+        <P>
+          Long words for one class line only: only a hero of that class (or its mastery) can sign them, and only they get the bonus. They do not raise
+          the piece&apos;s level; the piece takes the word as its name.
+        </P>
+        <H>Rare bonuses</H>
+        {SPECIAL_STATS.map((k) => (
+          <Small key={k}>
+            {STAT_LABEL[k]}: {SPECIAL_HELP[k]}.
+          </Small>
+        ))}
+        {[...(Object.keys(CLASSES) as ClassKey[]), ...(Object.keys(MASTERIES) as MasteryKey[])].map((k) => {
+          const words = SIGNATURES.filter((s) => s.cls === k);
+          if (words.length === 0) return null;
+          const name = k in CLASSES ? CLASSES[k as ClassKey].name : MASTERIES[k as MasteryKey].name;
+          return (
+            <div key={k}>
+              <p className="text-zinc-300">{name}</p>
+              {words.map((s) => (
+                <Small key={s.word}>
+                  {s.word} ({s.kinds.join(", ")}, {s.word.length} runes): +{s.boost}% power, {bonusText(s.bonus)}
+                </Small>
+              ))}
+            </div>
+          );
+        })}
+        <H>Gear sets</H>
+        <P>
+          Weapon (or bow / staff), armour and shield signed with the same word make a set: 2 pieces give half the set bonus, {SET_PIECES} the full
+          bonus. Class words work only for heroes of that class line.
+        </P>
+        {Object.entries(SETS).map(([w, s]) => (
+          <Small key={w}>
+            {w}: {bonusText(s.bonus)}
+            {s.magic ? `, +${s.magic}% magic power` : ""}
+            {s.cls ? ` (${CLASSES[s.cls].name} line only)` : ""}. <span>{s.description}</span>
+          </Small>
+        ))}
+      </>
+    );
+
+  if (book === "shops")
+    return (
+      <>
+        <P>Every city has the same buildings on its small map:</P>
+        {TOWN_BUILDINGS.map((k) => (
+          <Small key={k}>
+            <span>{BUILDINGS[k].name}</span> {at(BUILDINGS[k].x, BUILDINGS[k].y)}: <span>{BUILDINGS[k].description}</span>
+          </Small>
+        ))}
+        <H>Herbalist&apos;s Stall</H>
+        <P>Simple goods, three times dearer than making them yourself, with a daily limit (new at midnight UTC). Sell your own herbs at the Pawnshop.</P>
+        {SHOP_GOODS.map((g) => (
+          <Small key={g.key}>
+            {goodName(g)}: {goodPrice(g)} gold, {g.perDay} a day
+          </Small>
+        ))}
+        <H>Alchemist&apos;s Lab</H>
+        <P>
+          Herbs and fish make elixirs; each herb gives its power × {ALCHEMY.brewFactor}. Never mix a poisonous herb with others: the pot explodes. Poisonous
+          herbs alone make a poison vial instead: their poison adds up (at most {ALCHEMY.vialMaxPoison}), and the stronger the vial, the harder the brew
+          (chance = Alchemy × 20 / poison, 10% to 90%). The strongest poisons: Black Lotus (−80), Pufferfish (−60), Death Cap (−50), Wolfsbane (−40).
+        </P>
+        <P>
+          In a fight, throw a vial from your first-aid kit. The monster gets a free blow, and at the start of the next round the poison eats it for the
+          vial&apos;s full strength, through any hide. Vials do nothing outside a fight and in duels.
+        </P>
+        <P>
+          Alchemy grows after a good brew with a chance of ingredients × {ALCHEMY.skillUpPerIngredient} / skill % (at most {ALCHEMY.skillUpMax}%): a full
+          pot of {ALCHEMY.maxIngredients} at Alchemy 10 gives 10%, at 100 only 1%. Every next point is harder.
+        </P>
+        <H>Weaponsmith&apos;s Forge</H>
+        <P>
+          Gear never wears out. You can give any piece your own name. An Adamant Ingot is smelted from one of each of the {ALL_ORES.length} ores
+          (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 120) drops from the Horned Champion.
+        </P>
+        <H>Jeweller</H>
+        <P>
+          Combine gems, melt three identical rings into a new one, or break a ring, bracelet or amulet into gems of its main stone and shards:
+        </P>
+        {BREAKDOWN.map((b) => (
+          <Small key={b.fromLevel}>
+            <span>{`level ${b.fromLevel}+:`}</span> <span>{`${b.size} gems: ${b.gems}`}</span>
+            {b.shards ? <span>{`, shards: ${b.shards}`}</span> : null}
+          </Small>
+        ))}
+        <P>
+          A hero has three artifact slots (Hero → Equipment). Any ring, bracelet, amulet or even a plain gem fits into any of them: three rings or two
+          alike bracelets are fine. A unique artifact (the rare recipes below and the Champion&apos;s Horn) can be worn only once.
+        </P>
+        <P>Rare recipes always work with exact parts and enough Jewelcraft:</P>
+        {RECIPES.map((r) => (
+          <Small key={r.make}>
+            <span>{ITEMS[r.make as ItemKey].name}</span> <span>{`(Jewelcraft ${r.skill}):`}</span>{" "}
+            {Object.entries(r.parts).map(([k, q], i) => (
+              <span key={k}>
+                {i > 0 && " + "}
+                {q} <span>{ITEMS[k as ItemKey].name}</span>
+              </span>
+            ))}
+          </Small>
+        ))}
+      </>
+    );
+
+  return (
+    <>
+      <P>The world map is 600 × 600 tiles; the capital Hearthmere is at [0, 0]. Each step costs 1 stamina.</P>
+      <H>Cities</H>
+      {CITIES.map((c) => (
+        <Small key={c.key}>
+          {c.name} {at(c.x, c.y)}
+        </Small>
+      ))}
+      <H>Mines</H>
+      {PLACES.map((p) => (
+        <Small key={p.name}>
+          <span>{p.name}</span> {at(p.x, p.y)}: <span>{p.description}</span>
+        </Small>
+      ))}
+      <H>Herbs and trees</H>
+      <Small>
+        In the wild only one meadow, field, heath or hill tile in {WILD_SPOT_EVERY} has herbs, and one forest or woods tile in {WILD_SPOT_EVERY} has trees worth
+        chopping. Near every city lie a herb glade and a grove ({3} × {3} tiles) where every tile has them; they are marked on the map.
+      </Small>
+      <Small>
+        A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes, a felled tree in {NATURE.treeRegrowMinutes}; the higher your Herbalism or
+        Woodcutting, the sooner (at {NATURE.regrowSkillMax}, in half the time).
+      </Small>
+      <Small>
+        Herbs and nuts can be eaten straight from the bag: a herb gives its own power (health, mana, stamina, or attack or defense for the next fight), a
+        nut gives health equal to its oil strength. Poisonous herbs take health for their strength, but never kill.
+      </Small>
+      <H>The bag</H>
+      <Small>
+        Every stack of things and every piece of gear you do not wear takes one place. A Commoner has {BAG.commoner} places, a hero with a class{" "}
+        {BAG.classed}, a hero with a mastery {BAG.mastery}. When the bag is full, new kinds of loot stay on the ground; keep the rest in the bank or at home.
+      </Small>
+      {PATCHES.filter((p) => p.kind !== "nuts").map((p) => (
+        <Small key={p.name}>
+          {p.name} {at(p.x, p.y)}
+        </Small>
+      ))}
+      <Small>
+        <span>{NUT_GROVE.name}</span> {at(NUT_GROVE.x, NUT_GROVE.y)}: <span>the farthest grove of all ({5} × {5} tiles), and the only place where hazelnuts, walnuts and cedar
+        nuts grow (for nut oil).</span>
+      </Small>
+      <H>{ARENA.name}</H>
+      <Small>
+        {at(ARENA.x, ARENA.y)}: duels from level {DUEL.minLevel} with stakes (the arena keeps {DUEL.feePercent}%) and a rating table. {BOSS.name}:{" "}
+        {n(BOSS.maxHp)} health shared by everyone, comes back after {BOSS.respawnHours[0]}–{BOSS.respawnHours[1]} hours; {n(BOSS.rewardXp)}{" "}
+        experience and {n(BOSS.rewardGold)} gold are shared by damage.
+      </Small>
+      <Small>
+        {`Tournaments twice a day at ${TOURNAMENT.hoursUtc.map((h) => `${h}:00`).join(" and ")} UTC: see «Scrolls, auras and tournaments».`}
+      </Small>
+      <H>Here and now</H>
+      <P>
+        Under every place you see who is here and what happened lately: who dug gold, found a herb, beat a monster or grew a skill. Write a line
+        and everyone on this place reads it. Tap a hero&apos;s name to write to them or to attack them.
+      </P>
+      <H>Fights between heroes</H>
+      <P>
+        <span>{`In the wilds and in the mines any hero may attack any other (not in cities, at the capital's gate or at the arena). A hero fighting a monster is not seen on the place until the fight is over. Tap a hero: write to them, strike, or cast one of your battle strikes, attack or drain spells. Each press is one blow or one spell; then wait ${PVP.cooldownSeconds} s. Nobody strikes back by themselves: attack, defence, agility and strength decide the damage. Whoever brings the other to 0 health takes all the gold they carry (the bank is safe). The beaten hero wakes up in the capital's Town Square, gets a letter saying who killed them and how much gold they took, and may not leave a city for ${PVP.cityLockMinutes} min.`}</span>
+      </P>
+      <H>Wild monsters</H>
+      <Small>
+        Out of town a monster jumps at you on a step with a chance equal to your Hunting skill (in %; {HUNTING.startSkill}% at the start, at most{" "}
+        {HUNTING.maxChance}%). Stepping back onto the tile you just left is safer: monsters come {100 - COMBAT.backtrackChance}% less often there.
+      </Small>
+      <H>Lucky finds</H>
+      <Small>
+        Besides its own loot, any wild monster may drop a gem, a rune, a ring, bracelet or amulet, or a ready piece of gear (herbs, fish, ore and wood are
+        only gathered). It is never above the monster&apos;s level: great gems (level 50) fall only from monsters of level 50 and up. The chance is √Ripper % a kill
+        (Ripper 100 gives 10%).
+      </Small>
+      <H>Ripper</H>
+      <Small>
+        A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {RIPPER.startSkill} and grows after wild kills
+        with a chance of {RIPPER.upPerSkill} / skill % (at most {RIPPER.maxSkill}), so every next point is harder. Gear, the Hunter aura and the
+        Pathfinder class add more.
+      </Small>
+      <H>Clans</H>
+      <Small>
+        Found a clan in any Guild Hall: {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. A clan has a name, a tag of{" "}
+        {CLAN.tagMin}–{CLAN.tagMax} Latin letters or digits shown before every member&apos;s name, up to {CLAN.maxMembers} heroes, a treasury and its own
+        chat (Communication → Clan).
+      </Small>
+      <Small>
+        The leader names officers, takes gold from the treasury, hands the clan over or disbands it. The leader and officers invite heroes (an invitation
+        waits {CLAN.inviteDays} days) and remove members. Anyone may put gold into the treasury and heal a clanmate standing on the same tile with a
+        healing spell. Clan rating: the members&apos; levels plus their arena wins.
+      </Small>
+      <H>Houses</H>
+      <Small>
+        Houses line the walls of every city ({HOUSE.price.hearthmere.toLocaleString("en")} gold in the capital, cheaper in far cities). A hero owns only
+        one house. At home you rest for free, keep things in a chest (level × {HOUSE.chestPerLevel} things, up to level {HOUSE.maxLevel}) and travel home
+        from anywhere for {HOUSE.homeStamina} stamina (Teleport).
+      </Small>
+      <Small>
+        Give keys to up to {HOUSE.maxKeys} friends: they rest for free and open the chest. Let rooms to up to {HOUSE.maxTenants} tenants for a week:
+        they only rest, the chest stays shut. Sell the house to another hero at your own price, or back to the city for half of everything you paid.
+      </Small>
+      <Small>
+        On the city map an empty house is a dim ⌂, somebody&apos;s house is red and your own is green. The owner and key holders go inside: the street, its
+        animals and the roads are not seen from there until you go out.
+      </Small>
+      <H>Castles</H>
+      <Small>
+        {CASTLE_KEYS.length} castles stand on the map, levels 1 to {CASTLE_KEYS.length}. The clan that holds a castle gives every member luck equal to its
+        level: that much more chance of success in crafts and gathering (never above {SIEGE.luckCap}%), and luck from several castles adds up. Luck
+        never speeds up skills.
+      </Small>
+      <Small>
+        Sieges: one hour a day, all castles at once, a different hour each weekday. Clan heroes from level {SIEGE.minLevel} break the gate first, then
+        the citadel (level × {SIEGE.hpPerLevel.toLocaleString("en")} health each); archers on the walls shoot back. The clan whose hero breaks the citadel
+        takes the castle. Defenders mend the walls: +{SIEGE.repairHp} for {SIEGE.repairGold} gold. Every siege starts with whole walls.
+      </Small>
+      <Small>
+        <span>{`Guards: the leader and officers of the clan that holds a castle hire up to ${GUARDS.max} guards for a week, castle level × ${GUARDS.pricePerLevel.toLocaleString("en")} gold each from the clan treasury (not during a siege). In a siege they stand at the gate and fight back; attackers must beat every guard before they can touch the gate. A captured castle loses its guards.`}</span>
+      </Small>
+      <H>Trainers</H>
+      <Small>
+        <span>Class and mastery trainers: see «Classes and masteries».</span> <span>{UNBINDER.name}</span> {at(UNBINDER.x, UNBINDER.y)}.
+      </Small>
+    </>
+  );
+}

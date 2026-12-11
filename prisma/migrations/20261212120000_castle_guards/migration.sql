@@ -1,0 +1,7 @@
+
+-- AlterTable
+ALTER TABLE "Castle" ADD COLUMN     "guardHp" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "guards" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "guardsLeft" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "guardsUntil" TIMESTAMP(3);
+

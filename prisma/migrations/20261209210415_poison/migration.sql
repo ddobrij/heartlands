@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Gear" ADD COLUMN     "poison" INTEGER NOT NULL DEFAULT 0;

@@ -1,0 +1,244 @@
+import { bagSize } from "@/content/bag";
+import { PVP, cityLockLeft } from "@/content/place";
+import { DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
+import { heroMagic, setBonus } from "./sets";
+import { boughtToday } from "./shop-rules";
+import { guildDay } from "@/content/guild";
+import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, spellPower } from "@/content/spells";
+import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
+import type { ActiveTask } from "./guild";
+import "server-only";
+import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
+import { elixirName, elixirPrice } from "./alchemy";
+import { gearBonus } from "./smithing";
+import { activePet, canTame, tameChance } from "./taming";
+import { ITEMS, isItemKey, type ItemDef } from "@/content/items";
+import { currentTask, TUTORIAL } from "@/content/tutorial";
+import type { SkillKey } from "@/content/gathering";
+import { COMBAT, MONSTERS } from "@/content/monsters";
+import { isMonsterKey } from "./combat";
+import { auraNow, formAttack, summonOf } from "./auras";
+import { totalXpForLevel, MAX_LEVEL } from "./leveling";
+import { regenNow, regenSecondsToNext } from "./regen";
+import { currentStamina, secondsToNextStamina } from "./world";
+
+/** Seconds per health point: the Wildborn line heals faster. */
+export const hpPeriod = (c: Pick<Character, "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>) =>
+  COMBAT.hpRegenSeconds / healFactor(c.heroClass) / (auraNow({ aura: c.aura ?? null, auraUntil: c.auraUntil ?? null })?.regen ?? 1);
+
+/** Seconds per mana point: the Gravecaller line gets it back faster. */
+export const manaPeriod = (c: Pick<Character, "heroClass">) => SPELL_RULES.manaRegenSeconds / manaFactor(c.heroClass);
+export const manaRegen = (c: Pick<Character, "mana" | "maxMana" | "manaUpdatedAt">) => ({ value: c.mana, max: c.maxMana, updatedAt: c.manaUpdatedAt });
+
+export const hpRegen = (c: Pick<Character, "hp" | "maxHp" | "hpUpdatedAt">) => ({
+  value: c.hp,
+  max: c.maxHp,
+  updatedAt: c.hpUpdatedAt,
+});
+
+/** Fields needed to show another hero's health and mana right now. */
+export const VITALS_SELECT = { hp: true, maxHp: true, hpUpdatedAt: true, heroClass: true, aura: true, auraUntil: true, mana: true, maxMana: true, manaUpdatedAt: true } as const;
+export type Nearby = { id: string; name: string; level: number; hp: number; maxHp: number; mana: number; maxMana: number };
+export function nearbyView(
+  r: { id: string; name: string; level: number } & Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "aura" | "auraUntil" | "mana" | "maxMana" | "manaUpdatedAt">,
+  now: Date,
+): Nearby {
+  return { id: r.id, name: r.name, level: r.level, hp: regenNow(hpRegen(r), now, hpPeriod(r)), maxHp: r.maxHp, mana: regenNow(manaRegen(r), now, manaPeriod(r)), maxMana: r.maxMana };
+}
+
+/** The mine on the character's tile: what you can dig and how much is left. */
+export type MineInfo = { key: string; action: string; skill: SkillKey; stock: number; max: number; note?: string };
+
+function petView(pet: string | null, until: Date | null, now: Date, skill: number) {
+  const key = activePet(pet, until, now);
+  if (!key || !until) return null;
+  const m = MONSTERS[key];
+  return { name: m.name, level: m.level, minutesLeft: Math.ceil((until.getTime() - now.getTime()) / 60_000), skill };
+}
+
+function tutorialView(step: number) {
+  const task = currentTask(step);
+  return task ? { number: step + 1, total: TUTORIAL.length, title: task.title, hint: task.hint, reward: task.reward.gold } : null;
+}
+
+type Street = {
+  animals: { slot: number; key: string; name: string; level: number; hp: number }[];
+  /** Seconds until the next killed animal comes back (null if none is away). */
+  nextInSeconds: number | null;
+};
+
+function fightView(f: Fight, taming: number) {
+  if (!isMonsterKey(f.monster)) return null;
+  const m = MONSTERS[f.monster];
+  return {
+    monster: f.monster,
+    name: m.name,
+    description: m.description,
+    level: m.level,
+    hp: f.monsterHp,
+    maxHp: m.hp,
+    attack: [m.strength, m.attack] as const,
+    defense: [Math.min(m.agility, m.defense), Math.max(m.agility, m.defense)] as const,
+    xp: m.xp,
+    /** A street animal (city fight), not a wild monster. */
+    street: f.slot !== null,
+    tameChance: canTame(f.monster) ? tameChance(taming, f.monster) : null,
+    /** A form taken in this fight (+attack %) and a summoned creature with its rounds left. */
+    form: formAttack(f) > 0 && isSpellKey(f.form) ? { name: SPELLS[f.form].name, attack: formAttack(f) } : null,
+    summon: summonOf(f) ? { name: summonOf(f)!.name, turns: f.summonTurns } : null,
+  };
+}
+
+/** What the browser is allowed to see about the player's own character. */
+export function characterView(
+  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[] },
+  now = new Date(),
+  street: Street = { animals: [], nextInSeconds: null },
+  mine: MineInfo | null = null,
+  nearby: Nearby[] = [],
+  unreadMail = 0,
+  regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
+) {
+  const atMax = c.level >= MAX_LEVEL;
+  return {
+    /** Seconds until the herbs / the tree on this tile grow back (0 = ready). */
+    regrow,
+    /** Places taken in the bag and its size (stacks + gear not worn and not on the market). */
+    bag: {
+      used: (c.items ?? []).filter((i) => i.quantity > 0).length + (c.gear ?? []).filter((g) => !g.equipped && !g.listed).length,
+      size: bagSize(c),
+    },
+    name: c.name,
+    alignment: c.alignment,
+    level: c.level,
+    xp: c.xp,
+    // Heroes from the old, easier curve can be below their level's floor: they start the bar at 0.
+    xpIntoLevel: Math.max(0, Math.min(c.xp, atMax ? c.xp : totalXpForLevel(c.level + 1)) - totalXpForLevel(c.level)),
+    xpForNextLevel: atMax ? 0 : totalXpForLevel(c.level + 1) - Math.min(c.xp, totalXpForLevel(c.level)),
+    statPoints: c.statPoints,
+    hp: regenNow(hpRegen(c), now, hpPeriod(c)),
+    maxHp: c.maxHp,
+    secondsToNextHp: regenSecondsToNext(hpRegen(c), now, hpPeriod(c)),
+    mana: regenNow(manaRegen(c), now, manaPeriod(c)),
+    secondsToNextMana: regenSecondsToNext(manaRegen(c), now, manaPeriod(c)),
+    spells: knownSpells(c),
+    spellPower: Math.round(spellPower(c.energy, heroMagic(c) + (auraNow(c, now)?.magic ?? 0)) * 10) / 10,
+    /** The aura working on the hero now, with whole minutes left. */
+    // The Town Crier calls out a tournament that starts soon.
+    tournamentIn: (() => {
+      if (c.level < DUEL.minLevel) return null;
+      const minutes = Math.ceil((nextTournament(now).getTime() - now.getTime()) / 60_000);
+      return minutes <= TOURNAMENT.announceMinutes ? minutes : null;
+    })(),
+    aura:
+      auraNow(c, now) && isSpellKey(c.aura) && c.auraUntil
+        ? { name: SPELLS[c.aura].name, text: auraText(auraNow(c, now)!), minutesLeft: Math.max(1, Math.ceil((c.auraUntil.getTime() - now.getTime()) / 60_000)) }
+        : null,
+    maxMana: c.maxMana,
+    stamina: currentStamina(c, now),
+    maxStamina: c.maxStamina,
+    secondsToNextStamina: secondsToNextStamina(c, now),
+    strength: c.strength,
+    agility: c.agility,
+    attack: c.attack,
+    defense: c.defense,
+    knowledge: c.knowledge,
+    energy: c.energy,
+    gold: c.gold,
+    inCity: c.inCity,
+    insideMine: c.insideMine,
+    quests: c.quests,
+    sets: setBonus(c.gear ?? [], c.heroClass).active,
+    shopBought: boughtToday(c.shopBought, guildDay(now)),
+    heroClass: c.heroClass as ClassKey | null,
+    avatar: c.avatar,
+    mastery: c.mastery as MasteryKey | null,
+    trialPassed: c.trialPassed as MasteryKey | null,
+    classTitle: classTitle(c.heroClass, c.mastery),
+    classBonus: classBonus(c.heroClass, c.mastery),
+    guildTask: c.guildTask as ActiveTask | null,
+    guildDone: c.guildDone,
+    x: c.x,
+    y: c.y,
+    fight: c.fight ? fightView(c.fight, c.taming * tameFactor(c.mastery)) : null,
+    street,
+    mine,
+    /** Other players active on the same tile (or in the same mine) lately. */
+    nearby,
+    cityLock: cityLockLeft(c.cityLockUntil, now),
+    pvpWait: c.lastPvpAt ? Math.max(0, Math.ceil((c.lastPvpAt.getTime() + PVP.cooldownSeconds * 1000 - now.getTime()) / 1000)) : 0,
+    unreadMail,
+    skills: {
+      prospecting: c.prospecting,
+      mining: c.mining,
+      delving: c.delving,
+      herbalism: c.herbalism,
+      woodcutting: c.woodcutting,
+      fishing: c.fishing,
+      alchemy: c.alchemy,
+      tailoring: c.tailoring,
+      carpentry: c.carpentry,
+      jewelcraft: c.jewelcraft,
+      enchanting: c.enchanting,
+      smithing: c.smithing,
+      trading: c.trading,
+      taming: c.taming,
+      hunting: c.hunting,
+      ripper: c.ripper,
+      treasure: c.treasure,
+    },
+    bankGold: c.bankGold,
+    tutorial: tutorialView(c.tutorialStep),
+    city: c.city,
+    travelMaps: c.travelMaps,
+    hiddenUi: c.hiddenUi,
+    buffs: { attack: c.buffAttack, defense: c.buffDefense },
+    elixirs: (c.elixirs ?? [])
+      .filter((e) => e.quantity > 0)
+      .map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity, price: elixirPrice(e), life: e.life, mana: e.mana, attack: e.attack, defense: e.defense, stamina: e.stamina, poison: e.poison }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    pet: petView(c.pet, c.petUntil, now, c.taming),
+    bankItems: (c.bank ?? [])
+      .filter((i) => i.quantity > 0 && isItemKey(i.item))
+      .map((i) => ({ key: i.item, name: ITEMS[i.item as keyof typeof ITEMS].name, quantity: i.quantity }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    gearBonus: gearBonus(c.gear ?? [], (c.items ?? []).find((i) => i.item === "arrow")?.quantity ?? 0, c),
+    worn: { art1: c.art1, art2: c.art2, art3: c.art3 },
+    lifeBonus: c.lifeBonus,
+    manaBonus: c.manaBonus,
+    gear: (c.gear ?? [])
+      .map((g) => ({
+        id: g.id,
+        kind: g.kind,
+        name: g.name,
+        power: g.power,
+        level: g.level,
+        durability: g.durability,
+        maxDurability: g.maxDurability,
+        maker: g.maker,
+        metals: g.metals,
+        equipped: g.equipped,
+        listed: g.listed,
+        gems: g.gems.map((k) => ({ key: k, name: isItemKey(k) ? ITEMS[k].name : k })),
+        gemmedBy: g.gemmedBy,
+        signature: g.signature,
+        title: g.title,
+        signedBy: g.signedBy,
+        grade: g.grade,
+        tempered: g.tempered,
+        poison: g.poison,
+      }))
+      .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.power - a.power),
+    digReadyAt: c.gatherReadyAt.toISOString(),
+    secondsToDig: Math.max(0, Math.ceil((c.gatherReadyAt.getTime() - now.getTime()) / 1000)),
+    items: (c.items ?? [])
+      .filter((i) => i.quantity > 0 && isItemKey(i.item))
+      .map((i) => {
+        const def: ItemDef = ITEMS[i.item as keyof typeof ITEMS];
+        return { key: i.item, name: def.name, description: def.description, quantity: i.quantity, group: def.group ?? "ingredient", price: def.price };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
+export type CharacterView = ReturnType<typeof characterView>;

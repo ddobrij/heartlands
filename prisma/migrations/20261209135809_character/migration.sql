@@ -1,0 +1,25 @@
+-- CreateEnum
+CREATE TYPE "Alignment" AS ENUM ('LIGHT', 'NEUTRAL', 'DARK');
+
+-- DropIndex
+DROP INDEX "Character_name_key";
+
+-- AlterTable
+ALTER TABLE "Character" ADD COLUMN     "alignment" "Alignment" NOT NULL,
+ADD COLUMN     "nameKey" TEXT NOT NULL,
+ALTER COLUMN "maxHp" DROP DEFAULT,
+ALTER COLUMN "hp" DROP DEFAULT,
+ALTER COLUMN "maxMana" DROP DEFAULT,
+ALTER COLUMN "mana" DROP DEFAULT,
+ALTER COLUMN "maxStamina" DROP DEFAULT,
+ALTER COLUMN "stamina" DROP DEFAULT,
+ALTER COLUMN "strength" DROP DEFAULT,
+ALTER COLUMN "agility" DROP DEFAULT,
+ALTER COLUMN "attack" DROP DEFAULT,
+ALTER COLUMN "defense" DROP DEFAULT,
+ALTER COLUMN "knowledge" DROP DEFAULT,
+ALTER COLUMN "energy" DROP DEFAULT;
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Character_nameKey_key" ON "Character"("nameKey");
+

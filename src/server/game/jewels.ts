@@ -1,0 +1,136 @@
+// Gems and worn artifacts: pure rules, randomness through `rng`.
+
+import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
+import { ARTIFACT_SLOTS, BREAKDOWN, JEWELS, RECIPES, SIZES, STAT_LABEL, STONES, type ArtifactSlot, type Bonus, type BonusStat, type Stone } from "@/content/jewels";
+import type { Rng } from "./combat";
+import { signatureBonus, signatureOf, sigFor } from "./runes";
+
+const def = (key: string) => (Object.hasOwn(ITEMS, key) ? (ITEMS[key as ItemKey] as ItemDef) : null);
+
+export const gemOf = (key: string) => def(key)?.gem ?? null;
+export const wearOf = (key: string) => def(key)?.wear ?? null;
+
+/** The item key of a stone of this size. */
+export function gemKey(stone: Stone, size: number): ItemKey {
+  if (stone === "pearl" && size === 3) return "river_pearl";
+  return `${SIZES[size].label}_${stone}` as ItemKey;
+}
+
+/** The next size up, or null for the biggest. */
+export function nextGem(key: string): ItemKey | null {
+  const g = gemOf(key);
+  if (!g || g.size >= SIZES.length - 1) return null;
+  return gemKey(g.stone, g.size + 1);
+}
+
+/** What one gem adds and its level. */
+export function gemStats(key: string): { stat: BonusStat; bonus: number; level: number } | null {
+  const g = gemOf(key);
+  if (!g) return null;
+  return { stat: STONES[g.stone].stat, bonus: SIZES[g.size].bonus, level: SIZES[g.size].level };
+}
+
+export function combineChance(skill: number) {
+  return Math.min(JEWELS.combineMax, JEWELS.combineBase + skill * JEWELS.combinePerSkill);
+}
+
+export function setChance(enchanting: number, gemLevel: number) {
+  return Math.min(JEWELS.setMax, Math.floor((enchanting * JEWELS.setFactor) / Math.sqrt(gemLevel)));
+}
+
+/** Can this gem go into a piece that already has these gems? */
+export function canSet(gems: string[], gem: string): string | null {
+  const g = gemOf(gem);
+  if (!g) return "That is not a gem.";
+  if (gems.length >= JEWELS.gemsPerGear) return `At most ${JEWELS.gemsPerGear} gems in one piece.`;
+  if (gems.some((k) => gemOf(k)?.stone === g.stone)) return `It already has a ${STONES[g.stone].name.toLowerCase()}. Use a different stone.`;
+  return null;
+}
+
+/** All worn-artifact keys, by level. */
+/** Rare-recipe artifacts never come out of melting. */
+export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && k !== "champions_horn" && !RECIPES.some((r) => r.make === k));
+
+/** Melting 3 identical artifacts: a random artifact up to Jewelcraft / 2 levels. */
+export function meltArtifacts(skill: number, rng: Rng): ItemKey {
+  const top = Math.max(JEWELS.artifactMinLevel, Math.floor(skill / JEWELS.artifactLevelShare));
+  const open = ARTIFACTS.filter((k) => wearOf(k)!.level <= top);
+  return open[rng.int(0, open.length - 1)];
+}
+
+export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0 });
+
+/** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
+export const isUnique = (key: string) => key === "champions_horn" || RECIPES.some((r) => r.make === key);
+
+/** What a thing gives when worn in an artifact slot: rings, bracelets, amulets and also plain gems. */
+export function wornStats(key: string): { level: number; bonus: Bonus; gem: boolean } | null {
+  const w = wearOf(key);
+  if (w) return { level: w.level, bonus: w.bonus, gem: false };
+  const g = gemStats(key);
+  if (g) return { level: g.level, bonus: { [g.stat]: g.bonus }, gem: true };
+  return null;
+}
+
+type Worn = { art1?: string | null; art2?: string | null; art3?: string | null };
+
+/** Why this thing may not go into that slot (or null). Two of the same are fine, unless it is unique. */
+export function wearRefusal(worn: Worn, slot: ArtifactSlot, key: string, level: number): string | null {
+  const s = wornStats(key);
+  if (!s) return "You cannot wear that.";
+  if (s.level > level) return `You can wear it from level ${s.level}.`;
+  if (isUnique(key) && ARTIFACT_SLOTS.some((x) => x !== slot && worn[x] === key)) return "It is a unique artifact: you already wear one.";
+  return null;
+}
+
+/** What worn artifacts and gems add. */
+export function artifactBonus(c: Worn) {
+  const total = emptyBonus();
+  for (const slot of ARTIFACT_SLOTS) {
+    const key = c[slot];
+    const w = key ? wornStats(key) : null;
+    if (!w) continue;
+    for (const [stat, n] of Object.entries(w.bonus) as [BonusStat, number][]) total[stat] += n;
+  }
+  return total;
+}
+
+/** What gems and signatures on worn gear add (they keep working even if the piece breaks). */
+export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null } = {}) {
+  const total = emptyBonus();
+  for (const g of gear) {
+    if (!g.equipped) continue;
+    const sig = signatureOf(g.signature);
+    const sb = sig && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature) : emptyBonus();
+    for (const k of Object.keys(total) as BonusStat[]) total[k] += sb[k];
+    for (const key of g.gems ?? []) {
+      const s = gemStats(key);
+      if (s) total[s.stat] += s.bonus;
+    }
+  }
+  return total;
+}
+
+/** "Life +35, Attack +15". */
+export function bonusText(b: Bonus) {
+  return (Object.entries(b) as [BonusStat, number][])
+    .filter(([, n]) => n)
+    .map(([s, n]) => `${STAT_LABEL[s] ?? s} +${n}${s === "block" || s === "reflect" ? "%" : ""}`)
+    .join(", ");
+}
+
+/** What breaking this worn artifact gives back, or null if it cannot be broken. */
+export function breakdownOf(key: string, rng: Rng): Partial<Record<ItemKey, number>> | null {
+  const w = wearOf(key);
+  if (!w || key === "champions_horn") return null;
+  const tier = BREAKDOWN.find((t) => w.level >= t.fromLevel)!;
+  const main = (Object.entries(w.bonus) as [BonusStat, number][]).sort((a, b) => b[1] - a[1])[0][0];
+  const stone = (Object.keys(STONES) as Stone[]).find((st) => STONES[st].stat === main)!;
+  const out: Partial<Record<ItemKey, number>> = { [`${tier.size}_${stone}` as ItemKey]: tier.gems };
+  const shards: ItemKey[] = [w.bonus.life ? "shard_of_life" : null, w.bonus.mana ? "shard_of_magic" : null, "shard_of_luck", "shard_of_knowledge"].filter(Boolean) as ItemKey[];
+  for (let i = 0; i < tier.shards; i++) {
+    const k = shards[rng.int(0, shards.length - 1)];
+    out[k] = (out[k] ?? 0) + 1;
+  }
+  return out;
+}

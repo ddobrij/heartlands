@@ -1,0 +1,62 @@
+# ===== СЕКРЕТЫ — никогда не попадают в GitHub =====
+# Файлы с паролями, ключами API, строками подключения к базе
+.env
+.env.*
+!.env.example
+*.local
+
+# Приватные ключи, сертификаты, кошельки
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+secrets/
+*.secret
+*.secrets.*
+credentials.json
+service-account*.json
+keystore/
+mnemonic.txt
+private-key*
+
+# Настройки Claude Code только для этого компьютера
+.claude/settings.local.json
+
+# ===== Зависимости и сборка =====
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+.turbo/
+.vercel/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# ===== Локальные базы данных и логи =====
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ===== Мусор системы и редакторов =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+/src/generated/prisma
+
+# Snapshots of heroes before a test (restored afterwards)
+.test-backup/

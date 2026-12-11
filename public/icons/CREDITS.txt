@@ -1,0 +1,11 @@
+Icons from https://game-icons.net, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Background removed; drawn in the game's colours.
+
+carl-olsen: spider-alt
+caro-asercion: boar, round-potion
+cathelineau: tree-face
+delapouite: animal-hide, backpack, bandit, bank, bear-head, bed, black-knight-helm, book-pile, bracer, camping-tent, cape, chat-bubble, coal-pile, double-fish, fishing-pole, gate, gauntlet, giant, goblin-head, grasping-slug, griffin-symbol, hand-saw, herbs-bundle, house, ice-golem, knight-banner, kraken-tentacle, log, lynx-head, mailbox, metal-golem-head, ogre, orc-head, pearl-necklace, person, rat, ring, rock-golem, shambling-zombie, shop, sickle, sitting-dog, skull-staff, sparkles, spell-book, spiked-dragon-head, teacher, tower-flag, two-coins, unicorn, village, war-pick
+faithtoken: ore
+lorc: acorn, anvil, arrow-cluster, beer-stein, boots, breastplate, broadsword, castle, cat, cauldron, checked-shield, cog, compass, crested-helmet, crossed-swords, crow-dive, crowned-skull, crystal-ball, crystal-growth, cut-diamond, daemon-skull, dragon-breath, dragon-head, envelope, frog, gem-pendant, ghost, harpy, horned-helm, hydra, laurel-crown, leather-boot, magic-portal, magic-swirl, metal-bar, mining, minotaur, mushroom, pocket-bow, poison-bottle, run, rune-stone, scales, scorpion-tail, scroll-unfurled, sewing-needle, snake, sprint, swap-bag, sword-clash, treasure-map, trophy, turtle, werewolf, wizard-staff, wolf-head, wolf-howl, wood-axe, world, worm-mouth, wyvern
+sbed: death-skull
+skoll: hearts, skeleton, troll

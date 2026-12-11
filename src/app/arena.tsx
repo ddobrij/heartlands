@@ -1,0 +1,215 @@
+"use client";
+
+// The Proving Grounds: open duel challenges, the rating table and the Horned Champion.
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ARENA, BOSS, DUEL, TOURNAMENT, winnings } from "@/content/arena";
+import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
+import type { CharacterView } from "@/server/game/character-view";
+import { getJson } from "./lib/api";
+import { Act, Btn, ClanTag, Divider } from "./ui";
+
+type ArenaData = {
+  me: { rating: number; wins: number; losses: number; cooldown: number };
+  challenges: { id: string; mine: boolean; name: string; tag?: string | null; level: number; title: string; rating: number; stake: number }[];
+  top: { name: string; tag?: string | null; level: number; title: string; rating: number; wins: number; losses: number }[];
+  boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[] };
+  rewards: { count: number; xp: number; gold: number; items: string[] };
+  tournament: {
+    startsAt: string;
+    tier: { name: string; from: number; to: number; fee: number; prize: number } | null;
+    joined: boolean;
+    entrants: { name: string; level: number }[];
+    last: { startsAt: string; log: { tier: string; lines: string[] }[] } | null;
+  };
+};
+
+function untilText(iso: string) {
+  const s = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
+  const here = !c.inCity && !c.insideMine && c.x === ARENA.x && c.y === ARENA.y;
+  const queryClient = useQueryClient();
+  const data = useQuery({ queryKey: ["arena"], queryFn: () => getJson<ArenaData>("/api/arena"), refetchInterval: 15_000, enabled: here });
+  const [stake, setStake] = useState("");
+  if (!here) return null;
+  const doAct = async (body: unknown) => {
+    const ok = await act("/api/arena", body);
+    queryClient.invalidateQueries({ queryKey: ["arena"] });
+    return ok;
+  };
+  const d = data.data;
+  const mine = d?.challenges.find((x) => x.mine);
+  const attackSpells = c.spells.filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
+  const t = d?.tournament;
+
+  return (
+    <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
+      <p className="font-bold text-red-300">🏟 {ARENA.name}</p>
+      {d && (
+        <p className="text-zinc-400">
+          Your rating: <span className="text-amber-300">{d.me.rating}</span> · {d.me.wins} wins, {d.me.losses} losses
+        </p>
+      )}
+
+      <div>
+        <p className="font-bold">Duels</p>
+        <p className="text-xs text-zinc-500">
+          Raise a banner and wait, or accept someone&apos;s. Both fight at full health and mana; your real health is not touched. The winner takes both stakes
+          minus {DUEL.feePercent}%. 10 seconds between duels.
+        </p>
+        {mine ? (
+          <p>
+            Your banner is up{mine.stake ? ` (stake ${mine.stake} gold)` : ""}.{" "}
+            <Act onClick={() => doAct({ action: "cancel" })} disabled={busy}>
+              lower it
+            </Act>
+          </p>
+        ) : (
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              inputMode="numeric"
+              value={stake}
+              onChange={(e) => setStake(e.target.value.replace(/[^0-9]/g, ""))}
+              placeholder="stake"
+              className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5"
+            />
+            <Btn onClick={() => doAct({ action: "challenge", stake: Number(stake || 0) })} disabled={busy} tone="gold" className="px-3 py-1">
+              Raise a banner
+            </Btn>
+          </div>
+        )}
+        {d?.challenges
+          .filter((x) => !x.mine)
+          .map((x) => (
+            <p key={x.id}>
+              ⚔ <ClanTag tag={x.tag} />
+              {x.name} <span className="text-zinc-500">· level {x.level} {x.title} · rating {x.rating}</span>
+              {x.stake > 0 && <span className="text-amber-300"> · stake {x.stake} (win {winnings(x.stake) - x.stake})</span>}{" "}
+              <Act onClick={() => doAct({ action: "accept", id: x.id })} disabled={busy || (d?.me.cooldown ?? 0) > 0 || c.gold < x.stake}>
+                » accept
+              </Act>
+            </p>
+          ))}
+        {d && d.challenges.filter((x) => !x.mine).length === 0 && <p className="text-zinc-600">No banners up right now.</p>}
+      </div>
+
+      <Divider />
+      <div>
+        <p className="font-bold">Tournament</p>
+        <p className="text-xs text-zinc-500">
+          Twice a day, at {TOURNAMENT.hoursUtc.map((h) => `${h}:00`).join(" and ")} UTC. Heroes of one level group fight a knock-out bracket of duels;
+          your real health is not touched. The pot (fees and the arena&apos;s prize) goes {TOURNAMENT.shares[0]}% to the winner, {TOURNAMENT.shares[1]}% to
+          second place and {TOURNAMENT.shares[2]}% to each semi-finalist. The winner also gets a Victor&apos;s Laurel. Results come by letter.
+        </p>
+        {t && (
+          <>
+            <p>
+              Next: in {untilText(t.startsAt)}{" "}
+              <span className="text-zinc-500">({new Date(t.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} your time)</span>
+            </p>
+            {t.tier && (
+              <p className="text-zinc-400">
+                Your group: <span className="text-amber-300">{t.tier.name}</span> (levels {t.tier.from}–{t.tier.to === 999 ? "+" : t.tier.to}) · fee{" "}
+                {t.tier.fee} gold · arena prize {t.tier.prize} gold
+              </p>
+            )}
+            {t.tier &&
+              (t.joined ? (
+                <p className="text-emerald-300">
+                  You are signed up.{" "}
+                  <Act onClick={() => doAct({ action: "leave" })} disabled={busy}>
+                    take my name off
+                  </Act>
+                </p>
+              ) : (
+                <Btn onClick={() => doAct({ action: "join" })} disabled={busy || c.gold < t.tier.fee} tone="gold" className="mt-1 px-3 py-1">
+                  Sign up ({t.tier.fee} gold)
+                </Btn>
+              ))}
+            <p className="text-xs text-zinc-500">
+              Signed up in your group: {t.entrants.length ? t.entrants.map((e) => `${e.name} [${e.level}]`).join(", ") : "nobody yet"}
+            </p>
+            {t.last && t.last.log.length > 0 && (
+              <details className="mt-1">
+                <summary className="cursor-pointer text-sky-400">Last tournament</summary>
+                {t.last.log.map((g) => (
+                  <div key={g.tier} className="mt-1">
+                    {g.lines.map((l, i) => (
+                      <p key={i} className={i === 0 || i === g.lines.length - 1 ? "text-zinc-300" : "text-xs text-zinc-500"}>
+                        {l}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </details>
+            )}
+          </>
+        )}
+      </div>
+
+      <Divider />
+      <div>
+        <p className="font-bold">{BOSS.name}</p>
+        {d?.boss.respawnAt ? (
+          <p className="text-zinc-500">Slain! Comes back in about {untilText(d.boss.respawnAt)}.</p>
+        ) : (
+          d && (
+            <>
+              <div className="h-2 w-full rounded bg-zinc-800">
+                <div className="h-2 rounded bg-red-600" style={{ width: `${(100 * d.boss.hp) / d.boss.maxHp}%` }} />
+              </div>
+              <p className="text-xs text-zinc-500">
+                {d.boss.hp} / {d.boss.maxHp} health · your damage {d.boss.myDamage}. One life for everyone: {BOSS.rewardXp.toLocaleString("en")} experience and{" "}
+                {BOSS.rewardGold.toLocaleString("en")} gold are shared by damage, and the killing blow wins the Champion&apos;s Horn. It hits back for real.
+              </p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <Btn onClick={() => doAct({ action: "boss" })} disabled={busy || c.hp <= 1} tone="danger" className="px-3 py-1">
+                  Attack
+                </Btn>
+                {attackSpells.map((k) => {
+                  const s: SpellDef = SPELLS[k];
+                  const pay = paysStamina(s) ? c.stamina : c.mana;
+                  return (
+                    <Btn key={k} onClick={() => doAct({ action: "boss", spell: k })} disabled={busy || pay < s.cost} className="px-2 py-1 text-xs">
+                      {s.name}
+                    </Btn>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-zinc-500">
+                Health {c.hp}/{c.maxHp} · mana {c.mana} · stamina {c.stamina}
+              </p>
+              {d.boss.best.length > 0 && <p className="text-xs text-zinc-500">Most damage: {d.boss.best.map((b) => `${b.name} ${b.damage}`).join(", ")}</p>}
+            </>
+          )
+        )}
+        {d && d.rewards.count > 0 && (
+          <Btn onClick={() => doAct({ action: "claim" })} disabled={busy} tone="gold" className="mt-1 w-full py-2">
+            Collect your share: {d.rewards.xp} experience, {d.rewards.gold} gold{d.rewards.items.length > 0 && ` and ${d.rewards.items.length} prize${d.rewards.items.length > 1 ? "s" : ""}`}
+          </Btn>
+        )}
+      </div>
+
+      <Divider />
+      <div>
+        <p className="font-bold">Best duelists</p>
+        {d?.top.length ? (
+          d.top.map((t, i) => (
+            <p key={t.name}>
+              {i + 1}. <ClanTag tag={t.tag} />
+              {t.name} <span className="text-zinc-500">· level {t.level} {t.title} · {t.rating} ({t.wins}–{t.losses})</span>
+            </p>
+          ))
+        ) : (
+          <p className="text-zinc-600">Nobody has fought here yet.</p>
+        )}
+      </div>
+    </div>
+  );
+}

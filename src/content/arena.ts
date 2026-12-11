@@ -1,0 +1,97 @@
+// The Proving Grounds: duels between heroes and the Horned Champion.
+
+export const ARENA = { name: "Proving Grounds", x: 4, y: -6 };
+
+export const DUEL = {
+  /** Seconds between two duels of one hero. */
+  cooldownSeconds: 10,
+  /** After this many rounds the hero with more health (in %) wins. */
+  maxRounds: 30,
+  /** The arena keeps this share of the pot. */
+  feePercent: 5,
+  maxStake: 100_000,
+  /** Rating: Elo with this K. */
+  eloK: 32,
+  /** In duels one blow takes at most this share (%) of the two heroes' average full health, so a duel lasts several blows. */
+  maxBlowShare: 25,
+  /** Spells cut deeper: one spell takes at most this share (%) of full health. */
+  maxSpellShare: 35,
+  minLevel: 3,
+};
+
+export const BOSS = {
+  key: "horned_champion" as const,
+  name: "The Horned Champion",
+  maxHp: 15_000,
+  /** Comes back after this many hours (random between). */
+  respawnHours: [4, 6] as const,
+  /** Shared by damage. */
+  rewardXp: 40_000,
+  rewardGold: 4_000,
+  /** The killing blow also wins this. */
+  killerItem: "champions_horn" as const,
+};
+
+/** New ratings after a duel. */
+export function elo(winner: number, loser: number) {
+  const expected = 1 / (1 + 10 ** ((loser - winner) / 400));
+  const delta = Math.max(1, Math.round(DUEL.eloK * (1 - expected)));
+  return { winner: winner + delta, loser: Math.max(100, loser - delta), delta };
+}
+
+/** What the winner gets from a pot of two stakes. */
+export const winnings = (stake: number) => Math.floor((2 * stake * (100 - DUEL.feePercent)) / 100);
+
+/**
+ * Tournaments at the Proving Grounds: twice a day (UTC hours below). Heroes sign
+ * up and pay a fee; at the start each level group fights a knock-out bracket of
+ * duels. The pot (fees + the arena's prize) goes to the best four.
+ */
+export const TOURNAMENT = {
+  hoursUtc: [12, 20] as readonly number[],
+  tiers: [
+    { name: "Squires", from: 3, to: 19, fee: 20, prize: 100 },
+    { name: "Knights", from: 20, to: 39, fee: 50, prize: 400 },
+    { name: "Champions", from: 40, to: 59, fee: 100, prize: 1000 },
+    { name: "Legends", from: 60, to: 999, fee: 200, prize: 2500 },
+  ],
+  /** Share (%) of the pot for 1st, 2nd and each of the two 3rd places. */
+  shares: [55, 25, 10],
+  /** The winner of each group also gets this. */
+  trophy: "victors_laurel" as const,
+  /** The Town Crier calls the tournament out in the top line this many minutes before the start. */
+  announceMinutes: 60,
+};
+
+/** The Town Crier: a hero row made for news posts, and the news topic for tournaments. */
+export const CRIER = { characterId: "system-town-crier-hero", tournamentTopic: "news-tournaments", castleTopic: "news-castles" };
+
+export const tierOf = (level: number) => TOURNAMENT.tiers.findIndex((t) => level >= t.from && level <= t.to);
+
+/** The next tournament start after `now`. */
+export function nextTournament(now: Date): Date {
+  for (let day = 0; day < 2; day++) {
+    for (const h of [...TOURNAMENT.hoursUtc].sort((a, b) => a - b)) {
+      const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, h));
+      if (t > now) return t;
+    }
+  }
+  throw new Error("no tournament time");
+}
+
+/** Gold for each place from a pot; places nobody took go to the winner. */
+export function prizes(pot: number, places: number[]): Map<number, number> {
+  const out = new Map<number, number>();
+  let given = 0;
+  for (const p of places) {
+    if (p === 1) continue;
+    const share = TOURNAMENT.shares[Math.min(p, 3) - 1] ?? 0;
+    const gold = Math.floor((pot * share) / 100);
+    out.set(p, gold);
+    given += p === 3 ? 0 : gold;
+  }
+  const thirds = places.filter((p) => p === 3).length;
+  given += thirds * (out.get(3) ?? 0);
+  out.set(1, pot - given);
+  return out;
+}

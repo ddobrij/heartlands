@@ -1,0 +1,238 @@
+"use client";
+
+// Who is here and what happens here: finds, kills, skill ups and what heroes say. Tap a hero to talk or fight.
+
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PLACE, PVP, pvpSpell } from "@/content/place";
+import { SPELLS, paysStamina, type SpellDef } from "@/content/spells";
+import type { CharacterView } from "@/server/game/character-view";
+import { getJson, postJson } from "./lib/api";
+import { Act, Btn, Divider, Icon } from "./ui";
+
+type FeedData = {
+  pvp: boolean;
+  nearby: Foe[];
+  feed: {
+    id: string;
+    name: string;
+    level: number;
+    kind: "act" | "say";
+    text: string;
+    at: string;
+    mine: boolean;
+  }[];
+};
+
+const time = (at: string) => {
+  const d = new Date(at);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+export type Foe = { id: string; name: string; level: number; hp: number; maxHp: number; mana: number; maxMana: number };
+
+const placeId = (c: CharacterView) => `${c.inCity ? c.city : ""}:${c.x}:${c.y}:${c.insideMine ?? ""}`;
+
+function useFeed(c: CharacterView) {
+  return useQuery({
+    queryKey: ["place", placeId(c)],
+    queryFn: () => getJson<FeedData>("/api/place"),
+    refetchInterval: 5000,
+  });
+}
+
+/** Who is here (tap one to open the hero screen) and what happened here. */
+export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe) => void }) {
+  const q = useFeed(c);
+  const nearby = q.data?.nearby ?? c.nearby;
+  const feed = q.data?.feed ?? [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      {nearby.length > 0 && (
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-zinc-400">
+          <span className="text-zinc-500">Players here:</span>
+          {nearby.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onPick(p)}
+              className="rounded border border-zinc-700 px-1.5 text-zinc-200 hover:border-sky-500"
+            >
+              <span data-notr>{p.name}</span>{" "}
+              <span data-notr className="text-zinc-500">
+                [<span className="text-rose-400">{p.hp}/{p.maxHp}</span> <span className="text-sky-400">{p.mana}/{p.maxMana}</span>]
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
+        <p className="text-xs text-zinc-500">
+          Here and now (last {PLACE.feedMinutes} min)
+        </p>
+        {feed.length === 0 && (
+          <p className="text-xs text-zinc-600">
+            Quiet. Nothing has happened here lately.
+          </p>
+        )}
+        {feed.map((e) => (
+          <p key={e.id} className={e.mine ? "opacity-80" : ""}>
+            <span className="text-xs text-zinc-600" data-notr>
+              {time(e.at)}{" "}
+            </span>
+            <span
+              data-notr
+              className={e.mine ? "text-emerald-300" : "text-sky-300"}
+            >
+              {e.name}
+            </span>
+            {e.kind === "say" ? (
+              <>
+                <span className="text-zinc-500">: </span>
+                <span data-notr className="text-zinc-100">
+                  {e.text}
+                </span>
+              </>
+            ) : (
+              <>
+                {" "}
+                <span className="text-amber-200/80">{e.text}</span>
+              </>
+            )}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A separate screen for one hero: strike, cast a spell or say something. Any action takes you back to the place. */
+export function PvpScreen({
+  c,
+  foe,
+  busy,
+  act,
+  onDone,
+}: {
+  c: CharacterView;
+  foe: Foe;
+  busy: boolean;
+  act: (url: string, body?: unknown) => Promise<boolean>;
+  onDone: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const q = useFeed(c);
+  const pvp = q.data?.pvp ?? false;
+  const now = (q.data?.nearby ?? c.nearby).find((n) => n.id === foe.id);
+  const here = Boolean(now);
+  const f = now ?? foe;
+  const spells = c.spells.filter((k) => pvpSpell(SPELLS[k]));
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  // Count the pause down on screen.
+  // The screen opens fresh after every action, so the pause is read once when it opens.
+  const [until] = useState(() => Date.now() + c.pvpWait * 1000);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, Math.ceil((until - nowMs) / 1000));
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["place", placeId(c)] });
+
+  async function attack(spell: string | null) {
+    await act("/api/place", spell ? { action: "attack", id: foe.id, spell } : { action: "attack", id: foe.id });
+    await refresh();
+    onDone();
+  }
+
+  async function say() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await postJson("/api/place", { action: "say", text: `${foe.name}, ${text.trim()}` });
+      await refresh();
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 font-bold">
+        <Icon name="person" className="text-zinc-300" />
+        <span data-notr>{foe.name}</span>
+        <span className="font-normal text-zinc-500">
+          <span>level</span> {f.level}
+        </span>
+      </h2>
+      <p className="-mt-2 flex gap-4" data-notr>
+        <span className="text-rose-400">
+          <Icon name="health" className="mr-1" />
+          {f.hp}/{f.maxHp}
+        </span>
+        <span className="text-sky-400">
+          <Icon name="mana" className="mr-1" />
+          {f.mana}/{f.maxMana}
+        </span>
+      </p>
+      {!here && <p className="text-zinc-500">That hero is not here any more.</p>}
+
+      {here && pvp && (
+        <div className="flex flex-col gap-2">
+          <Btn onClick={() => attack(null)} disabled={busy || left > 0} tone="danger" className="w-full py-3">
+            <Icon name="arena" className="mr-1" />
+            {left > 0 ? <span>{`Strike (${left} s)`}</span> : "Strike"}
+          </Btn>
+          {spells.map((k) => {
+            const sp: SpellDef = SPELLS[k];
+            const pay = paysStamina(sp) ? c.stamina : c.mana;
+            return (
+              <Btn key={k} onClick={() => attack(k)} disabled={busy || left > 0 || pay < sp.cost} className="w-full py-2">
+                <span>{sp.name}</span>{" "}
+                <span className="text-zinc-500">
+                  ({sp.cost} {paysStamina(sp) ? <span>stamina</span> : <span>mana</span>})
+                </span>
+              </Btn>
+            );
+          })}
+          <p className="text-xs text-zinc-500">
+            {`One blow or one spell at a time, then ${PVP.cooldownSeconds} s to catch your breath. They do not strike back by themselves. Whoever brings the other to 0 health takes all the gold they carry (the bank is safe); the beaten hero wakes up in the capital and may not leave a city for ${PVP.cityLockMinutes} min.`}
+          </p>
+        </div>
+      )}
+      {here && !pvp && <p className="text-xs text-zinc-500">Heroes do not fight here. Go out into the wilds.</p>}
+
+      {here && (
+        <form
+          className="flex gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void say();
+          }}
+        >
+          <input
+            value={text}
+            onChange={(ev) => setText(ev.target.value)}
+            maxLength={PLACE.sayLength - foe.name.length - 2}
+            placeholder="Write a message…"
+            className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100"
+          />
+          <button type="submit" disabled={sending || !text.trim()} className="rounded border border-sky-700 px-3 text-sky-300 disabled:opacity-40">
+            Say
+          </button>
+        </form>
+      )}
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      <Divider />
+      <Act onClick={onDone}>« Back</Act>
+    </div>
+  );
+}
