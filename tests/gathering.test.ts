@@ -2,23 +2,16 @@ import { describe, expect, it } from "vitest";
 import { GATHERING, ORES } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
 import type { Rng } from "@/server/game/combat";
-import { emptyDigChance, mineChance, mineOre, prospect, skillUpChance, skillUpXp } from "@/server/game/gathering";
+import { mineChance, mineOre, prospect, skillUpChance, skillUpXp } from "@/server/game/gathering";
 
 const top: Rng = { int: (_min, max) => max, chance: () => true };
 const bottom: Rng = { int: (min) => min, chance: () => false };
 
 describe("prospecting", () => {
-  it("finds 1 to 100 gold", () => {
-    const lucky: Rng = { int: (_min, max) => max, chance: () => false };
-    expect(prospect(10, lucky)).toMatchObject({ found: true, gold: 100 });
-    expect(prospect(10, bottom)).toMatchObject({ found: true, gold: 1 });
-  });
-
-  it("can find nothing, less often with more skill", () => {
-    expect(prospect(10, top)).toEqual({ found: false, gold: 0, skillUp: false });
-    expect(emptyDigChance(10)).toBe(63);
-    expect(emptyDigChance(100)).toBe(45);
-    expect(emptyDigChance(300)).toBe(GATHERING.zeroMin);
+  it("finds 0 to skill gold", () => {
+    expect(prospect(10, top)).toMatchObject({ found: true, gold: 10 });
+    expect(prospect(250, top)).toMatchObject({ found: true, gold: 250 });
+    expect(prospect(10, bottom)).toEqual({ found: false, gold: 0, skillUp: false });
   });
 });
 

@@ -553,9 +553,8 @@ function Book({ book }: { book: BookKey }) {
             Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest but costs no stamina.
           </P>
           <P>
-            {SKILLS.prospecting.name}: a nugget of 1 to {GATHERING.goldMax} gold (more in the far gold mines), or nothing. Nothing comes up{" "}
-            {GATHERING.zeroStart - GATHERING.startSkill / GATHERING.zeroSkillDivisor}% of the time at the start and less as the skill grows, down to{" "}
-            {GATHERING.zeroMin}%. {SKILLS.mining.name}: success chance is{" "}
+            {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill (twice and three times that in the far gold mines), so a
+            skilled prospector digs far more. {SKILLS.mining.name}: success chance is{" "}
             {GATHERING.mineChanceBase}% + skill (at most {GATHERING.mineChanceMax}%).
           </P>
           <P>

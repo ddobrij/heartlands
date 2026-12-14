@@ -13,12 +13,7 @@ export const GATHERING = {
   /** Chance (%) that ore mining succeeds: base + skill, at most max. */
   mineChanceBase: 20,
   mineChanceMax: 90,
-  /** Gold diggings: a nugget of 1 to goldMax gold, or nothing.
-   *  Chance (%) of nothing = zeroStart − skill / zeroSkillDivisor, at least zeroMin. */
-  goldMax: 100,
-  zeroStart: 65,
-  zeroSkillDivisor: 5,
-  zeroMin: 10,
+  /** Gold diggings: a nugget of 0 to Prospecting gold (times the mine's factor), so it grows with the skill. */
 };
 
 export type SkillKey = "prospecting" | "mining" | "delving" | "herbalism" | "woodcutting" | "fishing";

@@ -16,14 +16,9 @@ export function skillUpXp(newSkill: number) {
 
 export type DigResult = { found: boolean; skillUp: boolean };
 
-/** Chance (%) that a dig at the gold diggings finds nothing: lower with more skill. */
-export function emptyDigChance(skill: number) {
-  return Math.max(GATHERING.zeroMin, GATHERING.zeroStart - skill / GATHERING.zeroSkillDivisor);
-}
-
-/** Gold diggings: nothing, or a random nugget from 1 to 100 gold. */
+/** Gold diggings: a random nugget from 0 to skill gold (0 is an empty dig). */
 export function prospect(skill: number, rng: Rng): DigResult & { gold: number } {
-  const gold = rng.chance(emptyDigChance(skill)) ? 0 : rng.int(1, GATHERING.goldMax);
+  const gold = rng.int(0, Math.max(1, skill));
   const found = gold > 0;
   return { found, gold, skillUp: found && rng.chance(skillUpChance(skill)) };
 }

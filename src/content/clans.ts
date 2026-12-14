@@ -3,7 +3,7 @@
 
 export const CLAN = {
   /** Founding a clan costs this much gold (paid in the Guild Hall). */
-  foundPrice: 1_000_000,
+  foundPrice: 150_000,
   /** A founder must be at least this level. */
   foundLevel: 10,
   maxMembers: 30,

@@ -67,7 +67,7 @@ export async function gather(request: Request) {
   let ore: ItemKey | null = null;
   let skillUp = false;
   if (def.kind === "gold") {
-    const r = prospect(skill, serverRng); // the first roll here is the chance of nothing, so luck stays out
+    const r = prospect(skill, serverRng); // the nugget size is not a success roll, so luck stays out
     // Greed: more gold from every nugget while it lasts.
     const greed = auraNow(character)?.gold ?? 0;
     [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
