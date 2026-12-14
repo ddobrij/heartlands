@@ -476,8 +476,8 @@ function Book({ book }: { book: BookKey }) {
         <>
           <P>
             Each round you strike, then the enemy strikes back. Your attack is rolled between strength and attack;
-            the defense between agility and defense. A blow can miss (about {COMBAT.missBase}%) or be critical
-            (about {COMBAT.critBase}%, ×{COMBAT.critMultiplier}).
+            the defense between agility and defense. A blow can miss: {COMBAT.missBase}% + √(foe&apos;s agility) − √(your agility), at most {COMBAT.missMax}%. It can be critical:
+            {COMBAT.critBase}% + √(your strength) − √(foe&apos;s strength), at most {COMBAT.critMax}% (×{COMBAT.critMultiplier}).
           </P>
           <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit. A tamed pet fights beside you, even against the Horned Champion.</P>
           <P>

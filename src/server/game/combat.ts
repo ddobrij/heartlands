@@ -34,14 +34,14 @@ export type Fighter = {
 
 /** Chance (%) that `def` dodges a blow of `att`. */
 export function missChance(att: Fighter, def: Fighter) {
-  const base = clamp(COMBAT.missBase + (def.agility - att.agility) / 2, COMBAT.missMin, COMBAT.missMax);
+  const base = clamp(COMBAT.missBase + root(def.agility) - root(att.agility), COMBAT.missMin, COMBAT.missMax);
   return Math.max(0, base - (att.accuracy ?? 0) * SPECIAL.accuracyMiss);
 }
 
 /** Chance (%) of a critical hit. */
 export function critChance(att: Fighter, def: Fighter) {
   const extra = (att.critBonus ?? 0) + (att.accuracy ?? 0) * SPECIAL.accuracyCrit;
-  return clamp(COMBAT.critBase + (att.strength - def.strength) / 4 + extra, 0, COMBAT.critMax + extra);
+  return clamp(COMBAT.critBase + root(att.strength) - root(def.strength) + extra, 0, COMBAT.critMax + extra);
 }
 
 /** Does the defender's block stop this blow? Rolls only when there is a block. */
@@ -54,6 +54,7 @@ export function blocks(def: Fighter, rng: Rng) {
 export const reflected = (def: Fighter, damage: number) => Math.floor((damage * Math.min(SPECIAL.reflectMax, def.reflect ?? 0)) / 100);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const root = (v: number) => Math.sqrt(Math.max(0, v));
 
 export function isMonsterKey(value: unknown): value is MonsterKey {
   return typeof value === "string" && Object.hasOwn(MONSTERS, value);

@@ -382,12 +382,12 @@ export const COMBAT = {
   encounterChance: 28,
   /** Stepping back onto the tile you just left: the encounter chance is multiplied by this (%). */
   backtrackChance: 20,
-  /** Chance to miss: base + (defender agility − attacker agility) / 2, within limits. */
-  missBase: 8,
-  missMin: 3,
-  missMax: 40,
-  /** Critical hit: base + (attacker strength − defender strength) / 4, within limits. */
-  critBase: 5,
+  /** Chance to miss (the foe dodges): base + √(defender agility) − √(attacker agility), within limits. */
+  missBase: 1,
+  missMin: 0,
+  missMax: 25,
+  /** Critical hit: base + √(attacker strength) − √(defender strength), within limits. */
+  critBase: 1,
   critMax: 25,
   critMultiplier: 1.5,
   /** Running away: base + (your agility − its agility) × 2, within limits. */

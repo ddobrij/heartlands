@@ -37,7 +37,12 @@ describe("rare gear bonuses", () => {
   it("accuracy lowers the foe's dodge and raises crits", async () => {
     const { missChance, critChance } = await import("@/server/game/combat");
     const a = { strength: 100, attack: 100, agility: 100, defense: 100 };
-    expect(missChance({ ...a, accuracy: 10 }, a)).toBe(missChance(a, a) - 5);
+    const quick = { ...a, agility: 400 };
+    expect(missChance(a, quick)).toBe(11); // 1 + √400 − √100
+    expect(missChance({ ...a, accuracy: 10 }, quick)).toBe(6);
+    expect(critChance({ ...a, strength: 400 }, a)).toBe(11); // 1 + √400 − √100
+    expect(critChance(a, { ...a, strength: 10_000 })).toBe(0);
+    expect(missChance(a, { ...a, agility: 10_000 })).toBe(25);
     expect(critChance({ ...a, accuracy: 20 }, a)).toBe(critChance(a, a) + 5);
   });
   it("block stops a blow, never above the cap", async () => {
