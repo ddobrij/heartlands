@@ -46,23 +46,30 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
 };
 
-export type Stone = "ruby" | "pearl" | "emerald" | "topaz" | "obsidian" | "diamond";
+export type Stone = "ruby" | "pearl" | "emerald" | "topaz" | "obsidian" | "diamond" | "opal" | "amethyst" | "sapphire" | "chrysolite" | "jasper" | "jet";
 
 /** What each stone adds when set into gear. */
-export const STONES: Record<Stone, { name: string; stat: BonusStat }> = {
+/** `sizes`: the bonus of each size for rare stones (their stats are worth more per point than life or attack). */
+export const STONES: Record<Stone, { name: string; stat: BonusStat; sizes?: readonly number[] }> = {
   ruby: { name: "Ruby", stat: "life" },
   pearl: { name: "Pearl", stat: "mana" },
   emerald: { name: "Emerald", stat: "strength" },
   topaz: { name: "Topaz", stat: "agility" },
   obsidian: { name: "Obsidian", stat: "attack" },
   diamond: { name: "Diamond", stat: "defense" },
+  opal: { name: "Opal", stat: "block", sizes: [2, 4, 7, 12] },
+  amethyst: { name: "Amethyst", stat: "accuracy", sizes: [2, 4, 8, 15] },
+  sapphire: { name: "Sapphire", stat: "reflect", sizes: [2, 4, 8, 15] },
+  chrysolite: { name: "Chrysolite", stat: "knowledge", sizes: [5, 10, 20, 40] },
+  jasper: { name: "Jasper", stat: "ripper", sizes: [3, 6, 12, 25] },
+  jet: { name: "Jet", stat: "poison", sizes: [5, 10, 20, 40] },
 };
 
 /** Sizes: 5 stones of one size make 1 of the next. Level is added to the gear's level. */
 export const SIZES = [
-  { label: "tiny", level: 8, bonus: 15 },
-  { label: "small", level: 18, bonus: 35 },
-  { label: "medium", level: 35, bonus: 75 },
+  { label: "tiny", level: 8, bonus: 20 },
+  { label: "small", level: 18, bonus: 40 },
+  { label: "medium", level: 35, bonus: 80 },
   { label: "great", level: 50, bonus: 150 },
 ] as const;
 

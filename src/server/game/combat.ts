@@ -225,8 +225,10 @@ export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFi
     const power = Math.max(1, rule === "root" ? Math.min(CRAFTING.rootMax, want) : rule === "boots" ? Math.min(CRAFTING.bootsMax, want) : want);
     return { gear: { kind, name: gearName(kind, power), power, level: gearLevel(power), durability: gearDurability(power) } };
   }
-  const list = LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= monsterLevel);
-  if (list.length === 0) return null;
+  const all = LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= monsterLevel);
+  if (all.length === 0) return null;
+  const near = all.filter((k) => itemLevel(k) >= monsterLevel - LOOT.nearLevels);
+  const list = near.length > 0 && rng.chance(LOOT.nearShare) ? near : all;
   return { item: list[rng.int(0, list.length - 1)] };
 }
 

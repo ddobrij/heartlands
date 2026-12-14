@@ -436,8 +436,11 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>Lucky finds</H>
       <Small>
         Besides its own loot, any wild monster may drop a gem, a rune, a ring, bracelet or amulet, or a ready piece of gear (herbs, fish, ore and wood are
-        only gathered). It is never above the monster&apos;s level: great gems (level 50) fall only from monsters of level 50 and up. The chance is √Ripper % a kill
-        (Ripper 100 gives 10%).
+        only gathered). It is never above the monster&apos;s level: great gems (level 50) fall only from monsters of level 50 and up. The chance is 2 × √Ripper % a kill
+        (Ripper 10 gives 6%, Ripper 100 gives 20%). Most finds are close to the monster&apos;s own level: at most 15 levels below it. There are
+        rings, bracelets and amulets for every five levels, each with its own beast: Bear (attack, strength), Tortoise (defense, life), Owl (mana,
+        knowledge), Fox (agility, accuracy), Wolf (agility, Ripper), Doe (life, mana), Viper (attack, poison), Stag (defense, block), Hedgehog (life,
+        reflect) and Lion (attack, defense, life).
       </Small>
       <H>Ripper</H>
       <Small>

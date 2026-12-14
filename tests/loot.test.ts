@@ -15,9 +15,9 @@ describe("wild loot", () => {
     expect(itemLevel("starsteel_band")).toBe(50);
   });
 
-  it("the chance is √Ripper %", () => {
-    expect(lootChance(100)).toBe(10);
-    expect(lootChance(10)).toBeCloseTo(3.16);
+  it("the chance is 2 × √Ripper %", () => {
+    expect(lootChance(100)).toBe(20);
+    expect(lootChance(10)).toBeCloseTo(6.32);
     expect(rollWildLoot(50, never, 100)).toBeNull();
   });
 
@@ -45,5 +45,20 @@ describe("wild loot", () => {
   it("a level-1 monster drops gear of level 1 at most", () => {
     const f = rollWildLoot(1, low, 100);
     expect(f && "gear" in f && f.gear.level).toBe(1);
+  });
+
+  it("mostly drops things close to the monster's level, from many kinds", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const rng = { int: (min: number, max: number) => min + ((i * 7919) % (max - min + 1)), chance: () => true };
+      const f = rollWildLoot(40, rng, 100);
+      if (f && "item" in f) {
+        expect(itemLevel(f.item)).toBeGreaterThanOrEqual(25);
+        seen.add(f.item);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(20);
+    const tier = LOOT_ARTIFACTS.filter((k) => (ITEMS[k] as ItemDef).wear?.level === 40);
+    expect(tier.length).toBeGreaterThanOrEqual(5);
   });
 });

@@ -15,7 +15,9 @@ describe("gems and artifacts", () => {
   });
 
   it("gem stats and chances", () => {
-    expect(gemStats("small_obsidian")).toEqual({ stat: "attack", bonus: 35, level: 18 });
+    expect(gemStats("small_obsidian")).toEqual({ stat: "attack", bonus: 40, level: 18 });
+    expect(gemStats("great_opal")).toEqual({ stat: "block", bonus: 12, level: 50 });
+    expect(gemStats("tiny_jasper")).toEqual({ stat: "ripper", bonus: 3, level: 8 });
     expect(combineChance(10)).toBe(50);
     expect(combineChance(100)).toBe(90);
     expect(setChance(10, 8)).toBe(35);
@@ -34,10 +36,10 @@ describe("gems and artifacts", () => {
       { kind: "weapon", power: 10, equipped: true, durability: 0, gems: ["tiny_ruby", "small_obsidian"] },
       { kind: "armor", power: 5, equipped: false, durability: 9, gems: ["great_diamond"] },
     ];
-    expect(gemBonus(gear)).toMatchObject({ life: 15, attack: 35, defense: 0 });
+    expect(gemBonus(gear)).toMatchObject({ life: 20, attack: 40, defense: 0 });
     expect(artifactBonus({ art1: "guards_ring", art3: "bone_amulet" })).toMatchObject({ attack: 25, defense: 25, mana: 15 });
     // A broken sword gives no attack itself, but its gems still work.
-    expect(gearBonus(gear, 1, { art1: "silver_ring" })).toMatchObject({ attack: 35, life: 35 });
+    expect(gearBonus(gear, 1, { art1: "silver_ring" })).toMatchObject({ attack: 40, life: 40 });
   });
 
   it("melting gives an artifact no higher than Jewelcraft / 2", () => {

@@ -86,7 +86,7 @@ import { attackRound } from "@/server/game/combat";
 
 describe("poisoned weapons", () => {
   it("strength, chance, level and damage", () => {
-    expect(checkPoisons({ hemlock: 2, henbane: 1 })).toMatchObject({ ok: true, strength: 30 });
+    expect(checkPoisons({ hemlock: 2, henbane: 1 })).toMatchObject({ ok: true, strength: 55 });
     expect(checkPoisons({ death_cap: 20 })).toMatchObject({ ok: true, strength: 500 });
     expect(checkPoisons({ yarrow: 1 })).toMatchObject({ ok: false });
     expect(poisonChance(10, 30)).toBe(10);

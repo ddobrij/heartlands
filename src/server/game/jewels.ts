@@ -27,7 +27,7 @@ export function nextGem(key: string): ItemKey | null {
 export function gemStats(key: string): { stat: BonusStat; bonus: number; level: number } | null {
   const g = gemOf(key);
   if (!g) return null;
-  return { stat: STONES[g.stone].stat, bonus: SIZES[g.size].bonus, level: SIZES[g.size].level };
+  return { stat: STONES[g.stone].stat, bonus: STONES[g.stone].sizes?.[g.size] ?? SIZES[g.size].bonus, level: SIZES[g.size].level };
 }
 
 export function combineChance(skill: number) {

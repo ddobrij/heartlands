@@ -22,11 +22,11 @@ describe("alchemy", () => {
 
   it("elixir = herb power × 2, poison is counted apart", () => {
     const r = brewResult({ yarrow: 2, sweet_flag: 1, wild_mint: 1 });
-    expect(r.stats).toEqual({ life: 88, mana: 40, attack: 0, defense: 0, stamina: 16 });
+    expect(r.stats).toEqual({ life: 308, mana: 200, attack: 0, defense: 0, stamina: 16 });
     expect(r.poison).toBe(0);
     expect(brewResult({ hemlock: 1, yarrow: 1 }).poison).toBe(5);
-    expect(elixirName(r.stats)).toBe("Elixir [Life 88 · Mana 40 · Stamina 16]");
-    expect(elixirPrice(r.stats)).toBe(72);
+    expect(elixirName(r.stats)).toBe("Elixir [Life 308 · Mana 200 · Stamina 16]");
+    expect(elixirPrice(r.stats)).toBe(262);
   });
 
   it("more ingredients: harder brew, faster skill", () => {

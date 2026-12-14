@@ -18,7 +18,7 @@ describe("nature", () => {
     expect(cutGem(10, never).item).toBeNull();
     expect(cutGem(10, always).item).toBe("rune_stone");
     expect(cutGem(10, top).item).toBe("crystal_shard"); // rubies need skill 15
-    expect(cutGem(100, top).item).toBe("shard_of_knowledge");
+    expect(cutGem(100, top).item).toBe("tiny_jasper");
   });
 
   it("far lands give better herbs and wood", () => {
@@ -26,9 +26,12 @@ describe("nature", () => {
     expect(herbChance(300)).toBe(95);
     expect(herbUpChance(10)).toBe(2); // 20 / skill
     expect(herbUpChance(100)).toBe(0.2);
-    expect(gatherHerb(100, 5, top).item).toBe("wild_mint");
-    expect(gatherHerb(100, 200, top).item).toBe("mandrake");
-    expect(gatherHerb(10, 200, top).item).toBe("wild_mint"); // low skill can't spot rare herbs
+    expect(gatherHerb(100, 5, top).item).toBe("ergot");
+    expect(gatherHerb(100, 200, top).item).toBe("male_fern");
+    for (let i = 1; i <= 2000; i += 7) {
+      const h = gatherHerb(10, 200, { int: (min: number, max: number) => Math.min(max, min + i), chance: () => true }).item;
+      expect(HERBS.find((x) => x.item === h)!.minSkill).toBeLessThanOrEqual(10); // low skill can't spot rare herbs
+    }
     expect(chopTree(10, 0, top).item).toBe("birch_log"); // no nuts from ordinary trees
     expect(chopTree(100, 200, top).item).toBe("ironwood_log");
     expect(chopTree(10, 280, top, true).item).toBe("hazelnut"); // the Nut Grove gives only nuts

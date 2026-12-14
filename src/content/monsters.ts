@@ -83,7 +83,7 @@ export const MONSTERS = {
   werewolf: wild("Werewolf", 21, "A traveller by day. Not by night.", [{ item: "wolf_pelt", chance: 40 }]),
   ice_troll: wild("Ice Troll", 26, "Its skin is frozen harder than iron.", [{ item: "troll_hide", chance: 35 }]),
   wyvern: wild("Wyvern", 29, "The hatchling, all grown up.", [{ item: "wyvern_hide", chance: 35 }]),
-  lich_acolyte: wild("Lich Acolyte", 33, "Studies death and wants a fresh subject.", [{ item: "amulet_of_the_wise", chance: 5 }]),
+  lich_acolyte: wild("Lich Acolyte", 33, "Studies death and wants a fresh subject.", [{ item: "coral_bracelet_of_the_owl", chance: 5 }]),
   storm_giant: wild("Storm Giant", 38, "Its footsteps sound like thunder.", [{ item: "bracelet_of_might", chance: 5 }]),
 
   // The far edges of the map: level 42–50.
