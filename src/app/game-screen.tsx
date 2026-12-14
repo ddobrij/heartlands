@@ -42,7 +42,7 @@ import { MINES, SKILLS, type MineKey } from "@/content/gathering";
 import { TraderStall } from "./quests";
 import { ClassTrainer } from "./classes";
 import { ArenaPanel } from "./arena";
-import { SpellBar, SpellPicker } from "./spells";
+import { SpellPicker } from "./spells";
 import { CLASSES, MASTERIES, UNBINDER } from "@/content/classes";
 import { ARENA } from "@/content/arena";
 import { CASTLES, SIEGE } from "@/content/castles";
@@ -309,7 +309,7 @@ export function GameScreen({
         <Here
           kit={
             <>
-              {c.hp < c.maxHp && <SpellBar c={c} busy={busy} act={act} />}
+              <SpellPicker c={c} busy={busy} act={act} outside />
               {!c.hiddenUi.includes("kit_here") && (
                 <Kit c={c} busy={busy} act={act} />
               )}

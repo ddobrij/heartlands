@@ -3280,4 +3280,9 @@ export const RU: Dict = {
   "attacked {0} and missed": "напал на {0} и промахнулся",
   "{0} does not work on another hero.": "{0} не действует на другого героя.",
   "cast {0} on {1}: {2} damage": "применил {0} на {1}: {2} урона",
+  "Spells:": "Заклинания:",
+  "Attack {0}–{1}, defense {2}–{3}, {4} experience.": "Атака {0}–{1}, защита {2}–{3}, {4} опыта.",
+  "Attack {0}–{1}, defense {2}–{3}.": "Атака {0}–{1}, защита {2}–{3}.",
+  "gold from mines +{0}%": "золото из шахт +{0}%",
+  "A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {0} and grows after wild kills that drop something, with a chance of {1} / skill % (at most {2}), so every next point is harder. Gear, the Hunter aura and the Pathfinder class add more.": "Навык, как Охота: каждое очко на 1% повышает шанс выпадения добычи и свитков с монстров. Начинается с {0} и растёт после убийства дикого монстра, если с него что-то выпало, с шансом {1} / навык % (максимум {2}), так что каждое следующее очко труднее. Ещё дают вещи, аура Охотника и класс Следопыт.",
 };

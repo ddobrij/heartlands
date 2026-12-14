@@ -21,6 +21,7 @@ import { TREASURE } from "@/content/treasure";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
+import { auraNow } from "./auras";
 import { BagFull, ensureRoom, newStacks } from "./inventory";
 import { harvestKey, regrowSeconds } from "@/content/nature";
 
@@ -67,7 +68,9 @@ export async function gather(request: Request) {
   let skillUp = false;
   if (def.kind === "gold") {
     const r = prospect(skill, serverRng); // the first roll here is the chance of nothing, so luck stays out
-    [gold, skillUp] = [r.gold * (def.goldFactor ?? 1), r.skillUp];
+    // Greed: more gold from every nugget while it lasts.
+    const greed = auraNow(character)?.gold ?? 0;
+    [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
   } else {
     const r =
       def.kind === "gem"

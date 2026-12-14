@@ -407,8 +407,8 @@ function MonsterRow({ k }: { k: MonsterKey }) {
         <span>{m.description}</span>{" "}
         <span>
           {m.xp > 0
-            ? `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}, ${m.xp} experience, gold ${m.gold[0]}–${m.gold[1]}.`
-            : `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}, gold ${m.gold[0]}–${m.gold[1]}.`}
+            ? `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}, ${m.xp} experience.`
+            : `Attack ${m.strength}–${m.attack}, defense ${m.agility}–${m.defense}.`}
         </span>
         {"drops" in m && m.drops && m.drops.length > 0 && (
           <>

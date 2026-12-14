@@ -19,7 +19,6 @@ import {
   fleeRound,
   isMonsterKey,
   rollDrops,
-  rollLoot,
   rollScroll,
   rollWildLoot,
   type WildFind,
@@ -235,7 +234,6 @@ async function settleRound(
   if (round.outcome === "won") {
     const def = MONSTERS[monster];
     const aura = auraNow(character, now) ?? {};
-    const gold = Math.round(rollLoot(monster, serverRng) * (1 + (aura.gold ?? 0) / 100));
     const ripper = character.ripper + gearBonus(character.gear, 1, character).ripper + (aura.ripper ?? 0);
     const drops = rollDrops(monster, serverRng, ripper);
     let found: WildFind | null = null;
@@ -256,13 +254,13 @@ async function settleRound(
     // Hunting grows after wild kills, like any other skill.
     const huntUp = !slot && serverRng.chance(skillUpChance(character.hunting)) ? character.hunting + 1 : null;
     const huntXp = huntUp ? skillUpXp(huntUp) : 0;
-    // Ripper grows slowly from wild kills; each next point is harder.
-    const ripUp = !slot && serverRng.chance(ripperUpChance(character.ripper)) ? character.ripper + 1 : null;
+    // Ripper grows slowly, only when something was cut from the kill; each next point is harder.
+    const dropped = drops.length > 0 || found !== null;
+    const ripUp = !slot && dropped && serverRng.chance(ripperUpChance(character.ripper)) ? character.ripper + 1 : null;
     const ripXp = ripUp ? skillUpXp(ripUp) : 0;
     const progress = addExperience(character, xp + huntXp + ripXp);
     const rewards = [
       xp > 0 ? `+${xp} experience` : null,
-      gold > 0 ? `+${gold} gold` : null,
       ...drops.map((d) => `${ITEMS[d].name} goes into your bag`),
     ].filter(Boolean);
     log.push(rewards.length ? `${rewards.join(", ")}.` : "Nothing useful this time.");
@@ -304,7 +302,6 @@ async function settleRound(
         xp: progress.xp,
         level: progress.level,
         statPoints: progress.statPoints,
-        gold: { increment: gold },
         ...(huntUp ? { hunting: huntUp } : {}),
         ...(ripUp ? { ripper: ripUp } : {}),
         ...(trial ? { trialPassed: trial } : {}),
@@ -317,7 +314,7 @@ async function settleRound(
     );
     if (failed) return failed;
     await placeNews(character, [
-      `defeats: ${def.name}${gold > 0 ? `, +${gold} gold` : ""}`,
+      `defeats: ${def.name}`,
       ...(found ? [`lucky find: ${"item" in found ? ITEMS[found.item].name : found.gear.name}`] : []),
       ...(huntUp ? [`Hunting grows to ${huntUp}`] : []),
       ...(ripUp ? [`Ripper grows to ${ripUp}`] : []),

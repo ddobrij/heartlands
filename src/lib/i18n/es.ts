@@ -3285,4 +3285,9 @@ export const ES: Dict = {
   "attacked {0} and missed": "atacó a {0} y falló",
   "{0} does not work on another hero.": "{0} no funciona contra otro héroe.",
   "cast {0} on {1}: {2} damage": "lanzó {0} sobre {1}: {2} de daño",
+  "Spells:": "Hechizos:",
+  "Attack {0}–{1}, defense {2}–{3}, {4} experience.": "Ataque {0}–{1}, defensa {2}–{3}, {4} de experiencia.",
+  "Attack {0}–{1}, defense {2}–{3}.": "Ataque {0}–{1}, defensa {2}–{3}.",
+  "gold from mines +{0}%": "oro de las minas +{0}%",
+  "A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {0} and grows after wild kills that drop something, with a chance of {1} / skill % (at most {2}), so every next point is harder. Gear, the Hunter aura and the Pathfinder class add more.": "Una habilidad como la Caza: cada punto hace que los monstruos suelten botín y pergaminos un 1% más a menudo. Empieza en {0} y crece tras matar monstruos salvajes que sueltan algo, con una probabilidad de {1} / habilidad % (como máximo {2}), así que cada punto cuesta más. El equipo, el aura del Cazador y la clase Rastreador dan más.",
 };

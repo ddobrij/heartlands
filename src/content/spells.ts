@@ -7,7 +7,7 @@ import { CLASSES, MASTERIES, isClassKey, isMasteryKey, type ClassKey, type Maste
 
 export type SpellKind = "damage" | "heal" | "drain" | "stun" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon";
 
-/** What an aura gives while it lasts. Percent for attack, defense, xp, gold, magic; points for ripper, block, reflect. */
+/** What an aura gives while it lasts. Percent for attack, defense, xp, gold (from mines), magic; points for ripper, block, reflect. */
 export type AuraEffect = { attack?: number; defense?: number; xp?: number; gold?: number; magic?: number; ripper?: number; block?: number; reflect?: number; regen?: number };
 export type SpellDef = {
   name: string;
@@ -177,7 +177,7 @@ export function auraText(a: AuraEffect) {
     a.attack ? `attack +${a.attack}%` : "",
     a.defense ? `defense +${a.defense}%` : "",
     a.xp ? `experience +${a.xp}%` : "",
-    a.gold ? `gold +${a.gold}%` : "",
+    a.gold ? `gold from mines +${a.gold}%` : "",
     a.magic ? `magic power +${a.magic}%` : "",
     a.ripper ? `Ripper +${a.ripper}` : "",
     a.block ? `Block +${a.block}%` : "",

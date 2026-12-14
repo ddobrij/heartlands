@@ -438,7 +438,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>Ripper</H>
       <Small>
         A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {RIPPER.startSkill} and grows after wild kills
-        with a chance of {RIPPER.upPerSkill} / skill % (at most {RIPPER.maxSkill}), so every next point is harder. Gear, the Hunter aura and the
+        that drop something, with a chance of {RIPPER.upPerSkill} / skill % (at most {RIPPER.maxSkill}), so every next point is harder. Gear, the Hunter aura and the
         Pathfinder class add more.
       </Small>
       <H>Clans</H>

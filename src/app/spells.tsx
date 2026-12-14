@@ -1,6 +1,6 @@
 "use client";
 
-// Spell buttons in a fight (and heals outside it), and the spellbook.
+// The spell picker (in a fight, and heals and auras outside it), and the spellbook.
 
 import { CLASSES } from "@/content/classes";
 import {
@@ -17,86 +17,38 @@ import { Btn } from "./ui";
 
 type Act = (url: string, body?: unknown) => Promise<boolean>;
 
-export function SpellBar({
-  c,
-  busy,
-  act,
-  inFight,
-}: {
-  c: CharacterView;
-  busy: boolean;
-  act: Act;
-  inFight?: boolean;
-}) {
-  const list = c.spells.filter(
-    (k) => inFight || SPELLS[k].kind === "heal" || SPELLS[k].kind === "aura",
-  );
-  if (list.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-xs text-zinc-500">
-        ✨ Spells · mana {c.mana}/{c.maxMana} · stamina {c.stamina}/
-        {c.maxStamina} · spell power ×{c.spellPower}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {list.map((k) => {
-          const s: SpellDef = SPELLS[k];
-          const pay = paysStamina(s) ? c.stamina : c.mana;
-          return (
-            <Btn
-              key={k}
-              onClick={() => act("/api/fight/cast", { spell: k })}
-              disabled={
-                busy ||
-                pay < s.cost ||
-                (!inFight && s.kind === "heal" && c.hp >= c.maxHp)
-              }
-              tone={
-                s.kind === "heal"
-                  ? "go"
-                  : s.kind === "strike"
-                    ? "gold"
-                    : "normal"
-              }
-              className="px-2 py-1 text-xs"
-            >
-              {s.name}{" "}
-              <span className="opacity-60">
-                {s.cost}
-                {paysStamina(s) ? " st" : " mp"}
-              </span>
-            </Btn>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** In a fight: one box to choose a spell or strike, and a button to use it. */
+/**
+ * One box to choose a spell and a button to cast it. In a fight: every spell.
+ * Outside a fight: heals and auras, always shown (a heal waits while health is full).
+ */
 export function SpellPicker({
   c,
   busy,
   act,
+  outside = false,
 }: {
   c: CharacterView;
   busy: boolean;
   act: Act;
+  outside?: boolean;
 }) {
   const [chosen, setChosen] = useState<SpellKey | "">("");
-  if (c.spells.length === 0) return null;
-  const key = chosen && c.spells.includes(chosen) ? chosen : c.spells[0];
+  const list = outside ? c.spells.filter((k) => SPELLS[k].kind === "heal" || SPELLS[k].kind === "aura") : c.spells;
+  if (list.length === 0) return null;
+  const key = chosen && list.includes(chosen) ? chosen : list[0];
   const s: SpellDef = SPELLS[key];
   const pay = paysStamina(s) ? c.stamina : c.mana;
+  const full = outside && s.kind === "heal" && c.hp >= c.maxHp;
   return (
     <div className="flex flex-col gap-1">
+      {outside && <p className="text-sm text-zinc-500">Spells:</p>}
       <div className="flex gap-2">
         <select
           value={key}
           onChange={(e) => setChosen(e.target.value as SpellKey)}
           className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-2 text-sm"
         >
-          {c.spells.map((k) => {
+          {list.map((k) => {
             const sp: SpellDef = SPELLS[k];
             return (
               <option key={k} value={k}>
@@ -107,7 +59,7 @@ export function SpellPicker({
         </select>
         <Btn
           onClick={() => act("/api/fight/cast", { spell: key })}
-          disabled={busy || pay < s.cost}
+          disabled={busy || pay < s.cost || full}
           className="px-4 py-2"
         >
           ✨ Cast
