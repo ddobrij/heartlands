@@ -4008,4 +4008,5 @@ export const RU: Dict = {
   "({0} of {1})": "({0} из {1})",
   "— {0} {1}": "— {0} {1}",
   "A travel map from the Cartographer shows the way.": "Дорогу покажет карта путешествий от Картографа.",
+  "🚪 Leave the field": "🚪 Уйти с поля",
 };

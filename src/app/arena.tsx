@@ -57,15 +57,21 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   if (c.ring) {
     const me = c.ring;
     const b = d?.boss;
+    // Diagonal steps only for heroes who keep them on in their display settings.
+    const diagonal = !c.hiddenUi.includes("diagonal");
     return (
       <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
         <p className="font-bold text-red-300">
           🏟 {ARENA.name} · field [{me.x}, {me.y}]
         </p>
-        <RingMap at={me} boss={!!b?.here} />
+        <Btn onClick={() => doAct({ action: "leave_ring" })} disabled={busy} tone="go" className="w-full py-3">
+          🚪 Leave the field
+        </Btn>
         <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
           {PAD.map((w, i) =>
-            w ? (
+            w && !diagonal && w.length === 2 ? (
+              <span key={w} className="h-11 w-11" />
+            ) : w ? (
               <Btn
                 key={w}
                 onClick={() => doAct({ action: "ring_step", direction: w })}
@@ -81,6 +87,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
             ),
           )}
         </div>
+        <RingMap at={me} boss={!!b?.here} />
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (
@@ -128,9 +135,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           {b && b.best.length > 0 && <p className="text-xs text-zinc-500">Most damage: {b.best.map((x) => `${x.name} ${x.damage}`).join(", ")}</p>}
           {rewards}
         </div>
-        <Act onClick={() => doAct({ action: "leave_ring" })} disabled={busy}>
-          » Leave the field
-        </Act>
       </div>
     );
   }
