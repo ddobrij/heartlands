@@ -4,7 +4,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ARENA, BOSS, DUEL, TOURNAMENT, winnings } from "@/content/arena";
+import { ARENA, BOSS, DUEL, RING, RING_WAYS, TOURNAMENT, inRing, winnings, type RingWay } from "@/content/arena";
 import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { getJson } from "./lib/api";
@@ -14,7 +14,7 @@ type ArenaData = {
   me: { rating: number; wins: number; losses: number; cooldown: number };
   challenges: { id: string; mine: boolean; name: string; tag?: string | null; level: number; title: string; rating: number; stake: number }[];
   top: { name: string; tag?: string | null; level: number; title: string; rating: number; wins: number; losses: number }[];
-  boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[] };
+  boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[]; here: boolean; tracks: string | null };
   rewards: { count: number; xp: number; gold: number; items: string[] };
   tournament: {
     startsAt: string;
@@ -35,7 +35,7 @@ function untilText(iso: string) {
 export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
   const here = !c.inCity && !c.insideMine && c.x === ARENA.x && c.y === ARENA.y;
   const queryClient = useQueryClient();
-  const data = useQuery({ queryKey: ["arena"], queryFn: () => getJson<ArenaData>("/api/arena"), refetchInterval: 15_000, enabled: here });
+  const data = useQuery({ queryKey: ["arena"], queryFn: () => getJson<ArenaData>("/api/arena"), refetchInterval: c.ring ? 4_000 : 15_000, enabled: here });
   const [stake, setStake] = useState("");
   if (!here) return null;
   const doAct = async (body: unknown) => {
@@ -48,8 +48,98 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   const attackSpells = c.spells.filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
   const t = d?.tournament;
 
+  const rewards = d && d.rewards.count > 0 && (
+    <Btn onClick={() => doAct({ action: "claim" })} disabled={busy} tone="gold" className="mt-1 w-full py-2">
+      Collect your share: {d.rewards.xp} experience, {d.rewards.gold} gold{d.rewards.items.length > 0 && ` and ${d.rewards.items.length} prize${d.rewards.items.length > 1 ? "s" : ""}`}
+    </Btn>
+  );
+
+  if (c.ring) {
+    const me = c.ring;
+    const b = d?.boss;
+    return (
+      <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
+        <p className="font-bold text-red-300">
+          🏟 {ARENA.name} · field [{me.x}, {me.y}]
+        </p>
+        <RingMap at={me} boss={!!b?.here} />
+        <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
+          {PAD.map((w, i) =>
+            w ? (
+              <Btn
+                key={w}
+                onClick={() => doAct({ action: "ring_step", direction: w })}
+                disabled={busy || !inRing(me.x + RING_WAYS[w].dx, me.y + RING_WAYS[w].dy)}
+                className="h-11 w-11 px-0 py-0"
+              >
+                {w.toUpperCase()}
+              </Btn>
+            ) : (
+              <span key={i} className="flex h-11 w-11 items-center justify-center text-zinc-600">
+                {busy ? "…" : "+"}
+              </span>
+            ),
+          )}
+        </div>
+        <div>
+          <p className="font-bold">{BOSS.name}</p>
+          {!b ? null : b.respawnAt ? (
+            <p className="text-zinc-500">Slain! Comes back in about {untilText(b.respawnAt)}, where it fell.</p>
+          ) : b.here ? (
+            <>
+              <p className="text-red-300">The Horned Champion is here!</p>
+              <div className="h-2 w-full rounded bg-zinc-800">
+                <div className="h-2 rounded bg-red-600" style={{ width: `${(100 * b.hp) / b.maxHp}%` }} />
+              </div>
+              <p className="text-xs text-zinc-500">
+                {b.hp} / {b.maxHp} health · your damage {b.myDamage}. One life for everyone: {BOSS.rewardXp.toLocaleString("en")} experience and{" "}
+                {BOSS.rewardGold.toLocaleString("en")} gold are shared by damage, and the killing blow wins the Champion&apos;s Horn. It hits back for real,
+                then walks off: follow its tracks.
+              </p>
+            </>
+          ) : b.tracks ? (
+            <p className="text-amber-300">Fresh tracks: the Horned Champion went {b.tracks}.</p>
+          ) : (
+            <p className="text-zinc-500">
+              It is somewhere on the field ({b.hp} / {b.maxHp} health). Walk around and look for it; where it has just stood you will see which way it
+              went.
+            </p>
+          )}
+          {b && !b.respawnAt && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Btn onClick={() => doAct({ action: "boss" })} disabled={busy || c.hp <= 1} tone="danger" className="px-3 py-1">
+                ⚔ Attack
+              </Btn>
+              {b.here &&
+                attackSpells.map((k) => {
+                  const s: SpellDef = SPELLS[k];
+                  const pay = paysStamina(s) ? c.stamina : c.mana;
+                  return (
+                    <Btn key={k} onClick={() => doAct({ action: "boss", spell: k })} disabled={busy || pay < s.cost} className="px-2 py-1 text-xs">
+                      {s.name}
+                    </Btn>
+                  );
+                })}
+            </div>
+          )}
+          <p className="text-xs text-zinc-500">
+            Health {c.hp}/{c.maxHp} · mana {c.mana} · stamina {c.stamina}
+          </p>
+          {b && b.best.length > 0 && <p className="text-xs text-zinc-500">Most damage: {b.best.map((x) => `${x.name} ${x.damage}`).join(", ")}</p>}
+          {rewards}
+        </div>
+        <Act onClick={() => doAct({ action: "leave_ring" })} disabled={busy}>
+          » Leave the field
+        </Act>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
+      <Btn onClick={() => doAct({ action: "enter_ring" })} disabled={busy} tone="go" className="w-full py-3">
+        🚪 Walk onto the field ({RING.size}×{RING.size})
+      </Btn>
       <p className="font-bold text-red-300">🏟 {ARENA.name}</p>
       {d && (
         <p className="text-zinc-400">
@@ -157,43 +247,15 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
       <div>
         <p className="font-bold">{BOSS.name}</p>
         {d?.boss.respawnAt ? (
-          <p className="text-zinc-500">Slain! Comes back in about {untilText(d.boss.respawnAt)}.</p>
+          <p className="text-zinc-500">Slain! Comes back in about {untilText(d.boss.respawnAt)}, where it fell.</p>
         ) : (
           d && (
-            <>
-              <div className="h-2 w-full rounded bg-zinc-800">
-                <div className="h-2 rounded bg-red-600" style={{ width: `${(100 * d.boss.hp) / d.boss.maxHp}%` }} />
-              </div>
-              <p className="text-xs text-zinc-500">
-                {d.boss.hp} / {d.boss.maxHp} health · your damage {d.boss.myDamage}. One life for everyone: {BOSS.rewardXp.toLocaleString("en")} experience and{" "}
-                {BOSS.rewardGold.toLocaleString("en")} gold are shared by damage, and the killing blow wins the Champion&apos;s Horn. It hits back for real.
-              </p>
-              <div className="mt-1 flex flex-wrap gap-2">
-                <Btn onClick={() => doAct({ action: "boss" })} disabled={busy || c.hp <= 1} tone="danger" className="px-3 py-1">
-                  Attack
-                </Btn>
-                {attackSpells.map((k) => {
-                  const s: SpellDef = SPELLS[k];
-                  const pay = paysStamina(s) ? c.stamina : c.mana;
-                  return (
-                    <Btn key={k} onClick={() => doAct({ action: "boss", spell: k })} disabled={busy || pay < s.cost} className="px-2 py-1 text-xs">
-                      {s.name}
-                    </Btn>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-zinc-500">
-                Health {c.hp}/{c.maxHp} · mana {c.mana} · stamina {c.stamina}
-              </p>
-              {d.boss.best.length > 0 && <p className="text-xs text-zinc-500">Most damage: {d.boss.best.map((b) => `${b.name} ${b.damage}`).join(", ")}</p>}
-            </>
+            <p className="text-xs text-zinc-500">
+              It roams the field of the Proving Grounds ({RING.size}×{RING.size}) · {d.boss.hp} / {d.boss.maxHp} health · your damage {d.boss.myDamage}.
+            </p>
           )
         )}
-        {d && d.rewards.count > 0 && (
-          <Btn onClick={() => doAct({ action: "claim" })} disabled={busy} tone="gold" className="mt-1 w-full py-2">
-            Collect your share: {d.rewards.xp} experience, {d.rewards.gold} gold{d.rewards.items.length > 0 && ` and ${d.rewards.items.length} prize${d.rewards.items.length > 1 ? "s" : ""}`}
-          </Btn>
-        )}
+        {rewards}
       </div>
 
       <Divider />
@@ -210,6 +272,35 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           <p className="text-zinc-600">Nobody has fought here yet.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+const PAD: (RingWay | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
+
+/** The field, north at the top: @ is you (red when the Champion stands with you), ▲ the gate. */
+function RingMap({ at, boss }: { at: { x: number; y: number }; boss: boolean }) {
+  const rows = [];
+  for (let y = RING.size; y >= 1; y--) {
+    const cells = [];
+    for (let x = 1; x <= RING.size; x++) {
+      const me = x === at.x && y === at.y;
+      const gate = x === RING.gate.x && y === RING.gate.y;
+      cells.push(
+        <span key={x} className={me ? (boss ? "font-bold text-red-400" : "font-bold text-emerald-400") : gate ? "text-amber-500" : "text-zinc-700"}>
+          {me ? "@" : gate ? "▲" : "·"}
+        </span>,
+      );
+    }
+    rows.push(
+      <div key={y} className="flex justify-center gap-[0.35rem] leading-none">
+        {cells}
+      </div>,
+    );
+  }
+  return (
+    <div data-notr translate="no" className="font-mono text-xs">
+      {rows}
     </div>
   );
 }

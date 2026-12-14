@@ -1,3 +1,4 @@
+import { ARENA } from "@/content/arena";
 import { MONSTERS } from "@/content/monsters";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
 
   if (character.fight) return jsonError("You are in a fight! Attack or run.", 400);
   if (character.insideMine) return jsonError("You are inside the mine. Leave it first.", 400);
+  if (character.ringX != null && !character.inCity && character.x === ARENA.x && character.y === ARENA.y)
+    return jsonError("Leave the field of the Proving Grounds first.", 400);
   if (!isDirection(body.direction)) return jsonError("Unknown direction.", 400);
 
   const now = new Date();
@@ -35,6 +38,8 @@ export async function POST(request: Request) {
           y: result.y,
           prevX: character.x,
           prevY: character.y,
+          ringX: null,
+          ringY: null,
           stamina: result.stamina,
           staminaUpdatedAt: result.staminaUpdatedAt,
           version: { increment: 1 },

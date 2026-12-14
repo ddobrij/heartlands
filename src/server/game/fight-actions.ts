@@ -216,7 +216,7 @@ export function deathData(character: Character, now: Date, log: string[]): Chara
       : "You wake up in the Town Square.",
   );
   if (activePet(character.pet, character.petUntil, now)) log.push("Your pet runs off into the wild.");
-  return { xp: death.xp, hp: death.hp, hpUpdatedAt: now, x: death.x, y: death.y, inCity: true, city: CAPITAL, insideMine: null, pet: null, petUntil: null };
+  return { xp: death.xp, hp: death.hp, hpUpdatedAt: now, x: death.x, y: death.y, inCity: true, city: CAPITAL, insideMine: null, ringX: null, ringY: null, pet: null, petUntil: null };
 }
 
 /** Saves the result of one attack round: win, death or the fight goes on. */

@@ -141,6 +141,9 @@ model Character {
   trading       Int               @default(10)
   /// Gold kept in the Bank of Hearthmere.
   bankGold      Int               @default(0)
+  /// Inside the Proving Grounds field: your cell (1..size), null when outside.
+  ringX         Int?
+  ringY         Int?
   /// Newcomer's guide: index of the current task (past the end = done).
   tutorialStep  Int               @default(0)
   /// Taming skill and the current pet (a monster key) until petUntil.
@@ -522,6 +525,13 @@ model Boss {
   key       String    @id
   hp        Int
   respawnAt DateTime?
+  /// Where it stands on the Proving Grounds field (1..size); it comes back where it fell.
+  x         Int       @default(10)
+  y         Int       @default(10)
+  /// The cell it just left and the way it went, for those who follow its tracks.
+  fromX     Int?
+  fromY     Int?
+  wentDir   String?
 }
 
 /// Damage a hero did to a boss in its current life.

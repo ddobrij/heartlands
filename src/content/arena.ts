@@ -32,6 +32,41 @@ export const BOSS = {
   killerItem: "champions_horn" as const,
 };
 
+/**
+ * The field of the Proving Grounds: size × size cells, (1, 1) in the south-west
+ * corner. Heroes come in at the gate. The Champion stands on one cell; after it
+ * strikes back it walks off one cell (chance in %), and whoever stands where it
+ * was sees which way it went. It comes back where it fell.
+ */
+export const RING = {
+  size: 20,
+  gate: { x: 10, y: 1 },
+  moveChance: 100,
+};
+
+export const inRing = (x: number, y: number) => x >= 1 && y >= 1 && x <= RING.size && y <= RING.size;
+
+/** Ways the Champion can walk, with the words for its tracks. */
+export const RING_WAYS = {
+  n: { dx: 0, dy: 1, word: "north" },
+  ne: { dx: 1, dy: 1, word: "north-east" },
+  e: { dx: 1, dy: 0, word: "east" },
+  se: { dx: 1, dy: -1, word: "south-east" },
+  s: { dx: 0, dy: -1, word: "south" },
+  sw: { dx: -1, dy: -1, word: "south-west" },
+  w: { dx: -1, dy: 0, word: "west" },
+  nw: { dx: -1, dy: 1, word: "north-west" },
+} as const;
+export type RingWay = keyof typeof RING_WAYS;
+export const isRingWay = (v: unknown): v is RingWay => typeof v === "string" && Object.hasOwn(RING_WAYS, v);
+
+/** One step of the Champion from (x, y) in a random way that stays on the field. */
+export function bossStep(x: number, y: number, pick: (n: number) => number) {
+  const ways = (Object.keys(RING_WAYS) as RingWay[]).filter((w) => inRing(x + RING_WAYS[w].dx, y + RING_WAYS[w].dy));
+  const way = ways[pick(ways.length)];
+  return { x: x + RING_WAYS[way].dx, y: y + RING_WAYS[way].dy, way };
+}
+
 /** New ratings after a duel. */
 export function elo(winner: number, loser: number) {
   const expected = 1 / (1 + 10 ** ((loser - winner) / 400));

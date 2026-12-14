@@ -1,0 +1,10 @@
+-- AlterTable
+ALTER TABLE "Boss" ADD COLUMN     "x" INTEGER NOT NULL DEFAULT 10,
+ADD COLUMN     "y" INTEGER NOT NULL DEFAULT 10,
+ADD COLUMN     "fromX" INTEGER,
+ADD COLUMN     "fromY" INTEGER,
+ADD COLUMN     "wentDir" TEXT;
+
+-- AlterTable
+ALTER TABLE "Character" ADD COLUMN     "ringX" INTEGER,
+ADD COLUMN     "ringY" INTEGER;

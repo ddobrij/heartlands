@@ -764,6 +764,22 @@ function Here({
     </>
   );
 
+  // On the field of the Proving Grounds: only the field, until you walk out.
+  if (c.ring) {
+    return (
+      <>
+        {c.tutorial && (
+          <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
+        )}
+        {messages}
+        {stall}
+        {kit}
+        <Divider />
+        <Menu>{common}</Menu>
+      </>
+    );
+  }
+
   if (inHouse) {
     return (
       <>

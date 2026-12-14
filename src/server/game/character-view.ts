@@ -1,6 +1,6 @@
 import { bagSize } from "@/content/bag";
 import { PVP, cityLockLeft } from "@/content/place";
-import { DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
+import { ARENA, DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
 import { heroMagic, setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
@@ -150,6 +150,11 @@ export function characterView(
     gold: c.gold,
     inCity: c.inCity,
     insideMine: c.insideMine,
+    /** Your cell on the Proving Grounds field, or null when you are not inside it. */
+    ring:
+      c.ringX != null && c.ringY != null && !c.inCity && !c.insideMine && c.x === ARENA.x && c.y === ARENA.y
+        ? { x: c.ringX, y: c.ringY }
+        : null,
     quests: c.quests,
     sets: setBonus(c.gear ?? [], c.heroClass).active,
     shopBought: boughtToday(c.shopBought, guildDay(now)),
