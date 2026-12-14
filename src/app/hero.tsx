@@ -7,11 +7,12 @@ import { withClass } from "@/content/classes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DISPLAY_GROUPS, type DisplayKey } from "@/content/display";
 import { useState, type ReactNode } from "react";
+import { HeroLink, HeroPage as OtherHero } from "./hero-page";
 import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { TUTORIAL } from "@/content/tutorial";
 import type { CharacterView } from "@/server/game/character-view";
 import { blowOdds } from "@/server/game/combat";
-import { totalXpForLevel } from "@/server/game/leveling";
+import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { Top } from "./ahead";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
 import { getJson, postJson } from "./lib/api";
@@ -33,6 +34,9 @@ export function HeroMenu({
   back: ReactNode;
 }) {
   const [page, setPage] = useState<HeroPage | "bag" | "equip">("menu");
+  // Another hero's page, opened from Online or Top heroes.
+  const [other, setOther] = useState<string | null>(null);
+  if (other) return <OtherHero name={other} c={c} onBack={() => setOther(null)} />;
   const toMenu = (
     <Menu>
       <Act onClick={() => setPage("menu")}>« Hero</Act>
@@ -48,12 +52,12 @@ export function HeroMenu({
         {page === "quests" && <Quests c={c} />}
         {page === "xp" && <XpTable level={c.level} />}
         {page === "lots" && <MyLots />}
-        {page === "online" && <Online />}
+        {page === "online" && <Online onOpen={setOther} />}
         {page === "display" && <DisplaySettings c={c} />}
         {page === "top" && (
           <>
             <h2 className="font-bold">Top heroes</h2>
-            <Top />
+            <Top onOpen={setOther} />
           </>
         )}
         <Divider />
@@ -150,18 +154,42 @@ function Quests({ c }: { c: CharacterView }) {
   );
 }
 
+const XP_PAGE = 50;
+
 function XpTable({ level }: { level: number }) {
-  const rows = Array.from({ length: 30 }, (_, i) => i + 1);
+  // Pages of 50 levels; it opens on the page with your level.
+  const pages = Math.ceil(MAX_LEVEL / XP_PAGE);
+  const [page, setPage] = useState(() => Math.floor((level - 1) / XP_PAGE));
+  const from = page * XP_PAGE + 1;
+  const rows = Array.from({ length: Math.min(XP_PAGE, MAX_LEVEL - from + 1) }, (_, i) => from + i);
+  const nav = (
+    <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+      {Array.from({ length: pages }, (_, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => setPage(i)}
+          className={i === page ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
+        >
+          {`${i * XP_PAGE + 1}–${Math.min(MAX_LEVEL, (i + 1) * XP_PAGE)}`}
+        </button>
+      ))}
+    </p>
+  );
   return (
     <div className="flex flex-col">
       <h2 className="mb-1 font-bold">Experience table</h2>
       <p className="mb-1 text-xs text-zinc-500">Level L needs about L³ experience, 1.5% less; the table shows the total from the start.</p>
-      {rows.map((l) => (
-        <p key={l} className={l === level ? "font-bold text-amber-200" : l < level ? "text-zinc-500" : ""}>
-          <span className="inline-block w-20">level {l}</span>
-          {totalXpForLevel(l).toLocaleString("en")}
-        </p>
-      ))}
+      {nav}
+      <div className="my-2">
+        {rows.map((l) => (
+          <p key={l} className={l === level ? "font-bold text-amber-200" : l < level ? "text-zinc-500" : ""}>
+            <span className="inline-block w-20">level {l}</span>
+            {totalXpForLevel(l).toLocaleString("en")}
+          </p>
+        ))}
+      </div>
+      {nav}
     </div>
   );
 }
@@ -187,7 +215,7 @@ function MyLots() {
   );
 }
 
-function Online() {
+function Online({ onOpen }: { onOpen: (name: string) => void }) {
   const q = useQuery({
     queryKey: ["online"],
     queryFn: () => getJson<{ online: { name: string; level: number; tag?: string | null }[]; minutes: number }>("/api/online"),
@@ -200,7 +228,7 @@ function Online() {
       {q.data.online.map((h) => (
         <p key={h.name}>
           <ClanTag tag={h.tag} />
-          {h.name} <span className="text-zinc-500">[{h.level}]</span>
+          <HeroLink name={h.name} onOpen={onOpen} /> <span className="text-zinc-500">[{h.level}]</span>
         </p>
       ))}
       <p className="text-xs text-zinc-500">Heroes who did something in the last {q.data.minutes} minutes.</p>

@@ -328,12 +328,21 @@ async function settleRound(
     return respond(character.id, now, log, loot);
   }
 
+  // Everyone on this place sees the blows, not only the kill.
+  const foeName = MONSTERS[monster].name;
+  const dealt = character.fight && !isNewFight ? character.fight.monsterHp - round.monsterHp : null;
   if (round.outcome === "lost") {
+    await placeNews(character, [`falls to the ${foeName}`]);
     if (character.fight?.trial) log.push("The trial is lost.");
     const failed = await commit(character, { ...(spend as object), ...(deathData(character, now, log) as object) }, "delete", [], street);
     return failed ?? respond(character.id, now, log);
   }
 
+  await placeNews(character, [
+    dealt !== null && dealt > 0
+      ? `strikes the ${foeName}: ${dealt} damage (${round.monsterHp} left)`
+      : `fights the ${foeName} (${round.monsterHp} left)`,
+  ]);
   const fight: FightChange = isNewFight
     ? { create: monster, monsterHp: round.monsterHp, tile: slot ?? undefined }
     : { monsterHp: round.monsterHp, ...guards };

@@ -52,7 +52,7 @@ import { HousePanel, useHouses } from "./house";
 import { GuildLine } from "./guild";
 import { TRADER_GROUPS } from "@/content/quests";
 import { Inventory } from "./inventory";
-import { PlacePanel, PvpScreen, type Foe } from "./place";
+import { PlaceFeed, PlayersHere, PvpScreen, type Foe } from "./place";
 import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
 import { Talk } from "./talk";
@@ -298,6 +298,8 @@ export function GameScreen({
           onFlee={() => act("/api/fight/flee")}
           onTame={() => act("/api/fight/tame")}
           pet={c.pet?.name ?? null}
+          players={<PlayersHere c={c} />}
+          feed={<PlaceFeed c={c} />}
           spells={<SpellPicker c={c} busy={busy} act={act} />}
           kit={
             !c.hiddenUi.includes(
@@ -332,7 +334,8 @@ export function GameScreen({
               <CastlePanel c={c} busy={busy} act={act} />
             </>
           }
-          place={<PlacePanel c={c} onPick={setFoe} />}
+          players={<PlayersHere c={c} onPick={setFoe} />}
+          place={<PlaceFeed c={c} />}
           house={(inside) => (
             <HousePanel
               c={c}
@@ -689,6 +692,7 @@ function Here({
   onView,
   kit,
   place,
+  players,
   stall,
   house,
   inHouse,
@@ -711,6 +715,8 @@ function Here({
   onView: (v: View) => void;
   kit?: ReactNode;
   place?: ReactNode;
+  /** Who is here; shown above your own log. */
+  players?: ReactNode;
   stall?: ReactNode;
   house: (inside: boolean) => ReactNode;
   inHouse: boolean;
@@ -799,6 +805,7 @@ function Here({
         {c.tutorial && (
           <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
         )}
+        {players}
         {messages}
         <Divider />
         <Menu>
@@ -889,6 +896,7 @@ function Here({
         diagonal={show("diagonal")}
       />
       {show("map") && <MiniMap pos={c} />}
+      {players}
       {messages}
       {kit}
 
@@ -1026,9 +1034,13 @@ function FightView({
   pet,
   kit,
   spells,
+  players,
+  feed,
 }: {
   kit?: ReactNode;
   spells?: ReactNode;
+  players?: ReactNode;
+  feed?: ReactNode;
   fight: FightInfo;
   busy: boolean;
   messages: ReactNode;
@@ -1083,6 +1095,7 @@ function FightView({
           </div>
         )}
       </div>
+      {players}
       {messages}
       <Divider />
       <Menu>
@@ -1102,6 +1115,7 @@ function FightView({
           » {study ? "Hide" : "Study the monster"}
         </Act>
       </Menu>
+      {feed}
     </>
   );
 }

@@ -8,7 +8,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES } from "@/content/jewels";
 import { bonusText, canSet, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
 import type { Props } from "./city";
-import { Act, Divider } from "./ui";
+import { Act, Divider, GearChooser } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
 import { canSign, carveChance, runesFor, signChance, signatureBonus, sigFor } from "@/server/game/runes";
 
@@ -117,13 +117,15 @@ export function Jeweller({ c, busy, act, messages }: Props) {
         gem.
       </p>
       {pieces.length === 0 && <p className="text-zinc-500">No gear. Make some at the forge, the tanner&apos;s or the bowyer&apos;s.</p>}
-      {!piece &&
-        pieces.map((g) => (
-          <Act key={g.id} onClick={() => setGearId(g.id)} disabled={g.gems.length >= JEWELS.gemsPerGear}>
-            » {g.name} <span className="text-zinc-500">level {g.level}</span>
-            {g.gems.length > 0 && <span className="text-violet-400"> ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
-          </Act>
-        ))}
+      {!piece && (
+        <GearChooser
+          pieces={pieces
+            .filter((g) => g.gems.length < JEWELS.gemsPerGear)
+            .map((g) => ({ id: g.id, text: `${g.name} · level ${g.level}${g.gems.length ? ` ◆ ${g.gems.map((x) => x.name).join(", ")}` : ""}` }))}
+          label="Choose"
+          onPick={setGearId}
+        />
+      )}
       {piece && (
         <>
           <p>
@@ -205,11 +207,7 @@ function Runes({ c, busy, act }: Pick<Props, "c" | "busy" | "act">) {
         (pieces.length === 0 ? (
           <p className="text-zinc-500">No clean unsigned gear.</p>
         ) : (
-          pieces.map((g) => (
-            <Act key={g.id} onClick={() => setGearId(g.id)}>
-              » {g.name} <span className="text-zinc-500">power {g.power}, level {g.level}</span>
-            </Act>
-          ))
+          <GearChooser pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · power ${g.power}, level ${g.level}` }))} label="Choose" onPick={setGearId} />
         ))}
       {piece && (
         <>

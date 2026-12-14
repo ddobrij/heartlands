@@ -752,9 +752,11 @@ export function ParcelForm({
   act,
   messages,
   goldOnly = false,
-}: Props & { goldOnly?: boolean }) {
+  fixedTo,
+}: Props & { goldOnly?: boolean; fixedTo?: string }) {
   const queryClient = useQueryClient();
-  const [to, setTo] = useState("");
+  const [typedTo, setTo] = useState("");
+  const to = fixedTo ?? typedTo;
   const [text, setText] = useState("");
   const [gold, setGold] = useState("");
   const [items, setItems] = useState<Record<string, number>>({});
@@ -788,12 +790,14 @@ export function ParcelForm({
           : "Send gold, things and gear to another hero."}{" "}
         It arrives at once with a letter.
       </p>
-      <Field
-        value={to}
-        onChange={setTo}
-        placeholder="To: hero's name"
-        max={20}
-      />
+      {fixedTo === undefined && (
+        <Field
+          value={to}
+          onChange={setTo}
+          placeholder="To: hero's name"
+          max={20}
+        />
+      )}
       <Field
         value={text}
         onChange={setText}

@@ -41,14 +41,12 @@ function useFeed(c: CharacterView) {
   });
 }
 
-/** Who is here (tap one to open the hero screen) and what happened here. */
-export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe) => void }) {
+/** Who is here: at the top of the place, above your own log. Tap one to face them (not during a fight). */
+export function PlayersHere({ c, onPick }: { c: CharacterView; onPick?: (foe: Foe) => void }) {
   const q = useFeed(c);
   const nearby = q.data?.nearby ?? c.nearby;
-  const feed = q.data?.feed ?? [];
-
   return (
-    <div className="flex flex-col gap-2">
+    <>
       {nearby.length > 0 && (
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-zinc-400">
           <span className="text-zinc-500">Players here:</span>
@@ -56,8 +54,9 @@ export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe)
             <button
               key={p.id}
               type="button"
-              onClick={() => onPick(p)}
-              className="rounded border border-zinc-700 px-1.5 text-zinc-200 hover:border-sky-500"
+              onClick={() => onPick?.(p)}
+              disabled={!onPick}
+              className="rounded border border-zinc-700 px-1.5 text-zinc-200 enabled:hover:border-sky-500"
             >
               <span data-notr>{p.name}</span>{" "}
               <span data-notr className="text-zinc-500">
@@ -67,42 +66,60 @@ export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe)
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+/** What happened here lately: other heroes' blows, kills and words, below your actions. */
+export function PlaceFeed({ c }: { c: CharacterView }) {
+  const q = useFeed(c);
+  const feed = q.data?.feed ?? [];
+  return (
       <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
-        <p className="text-xs text-zinc-500">
-          Here and now (last {PLACE.feedMinutes} min)
+      <p className="text-xs text-zinc-500">
+        Here and now (last {PLACE.feedMinutes} min)
+      </p>
+      {feed.length === 0 && (
+        <p className="text-xs text-zinc-600">
+          Quiet. Nothing has happened here lately.
         </p>
-        {feed.length === 0 && (
-          <p className="text-xs text-zinc-600">
-            Quiet. Nothing has happened here lately.
-          </p>
-        )}
-        {feed.map((e) => (
-          <p key={e.id} className={e.mine ? "opacity-80" : ""}>
-            <span className="text-xs text-zinc-600" data-notr>
-              {time(e.at)}{" "}
-            </span>
-            <span
-              data-notr
-              className={e.mine ? "text-emerald-300" : "text-sky-300"}
-            >
-              {e.name}
-            </span>
-            {e.kind === "say" ? (
-              <>
-                <span className="text-zinc-500">: </span>
-                <span data-notr className="text-zinc-100">
-                  {e.text}
-                </span>
-              </>
-            ) : (
-              <>
-                {" "}
-                <span className="text-amber-200/80">{e.text}</span>
-              </>
-            )}
-          </p>
-        ))}
-      </div>
+      )}
+      {feed.map((e) => (
+        <p key={e.id} className={e.mine ? "opacity-80" : ""}>
+          <span className="text-xs text-zinc-600" data-notr>
+            {time(e.at)}{" "}
+          </span>
+          <span
+            data-notr
+            className={e.mine ? "text-emerald-300" : "text-sky-300"}
+          >
+            {e.name}
+          </span>
+          {e.kind === "say" ? (
+            <>
+              <span className="text-zinc-500">: </span>
+              <span data-notr className="text-zinc-100">
+                {e.text}
+              </span>
+            </>
+          ) : (
+            <>
+              {" "}
+              <span className="text-amber-200/80">{e.text}</span>
+            </>
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Both: players on top, the feed below. */
+export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <PlayersHere c={c} onPick={onPick} />
+      <PlaceFeed c={c} />
     </div>
   );
 }

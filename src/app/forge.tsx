@@ -9,7 +9,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
 import { arrowsFrom, forgeChance, gearLevel, gearName, gearPower, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
-import { Act, Divider, Menu } from "./ui";
+import { Act, AmountPicker, Divider, GearChooser, Menu } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
 type Mode = { kind: GearKind | "arrows" } | { repair: GearPiece } | { upgrade: GearPiece };
@@ -125,22 +125,11 @@ export function Forge({
           {metalKind === "hide" ? "Animals and monsters drop them." : metalKind === "wood" ? "Chop trees in forests and woods." : "Mine ore in the Fivecoin Mine, The Pit, Irondeep or the Starfall Mine."}
         </p>
       )}
-      {metals.map((m) => (
-        <div key={m.key} className="flex items-center justify-between gap-2">
-          <span>
-            {m.name} <span className="text-zinc-500">(power {m.power}, you have {m.quantity})</span>
-          </span>
-          <span className="flex items-center gap-3">
-            <Act onClick={() => change(m.key, -1, m.quantity)} label={`fewer ${m.name}`}>
-              −
-            </Act>
-            <span className="w-6 text-center">{chosen[m.key] ?? 0}</span>
-            <Act onClick={() => change(m.key, 1, m.quantity)} label={`more ${m.name}`}>
-              +
-            </Act>
-          </span>
-        </div>
-      ))}
+      <AmountPicker
+        options={metals.map((m) => ({ key: m.key, label: `${m.name} (power ${m.power}, you have ${m.quantity})`, max: m.quantity }))}
+        chosen={chosen}
+        onChange={(key, n) => change(key, n - (chosen[key] ?? 0), metals.find((m) => m.key === key)?.quantity ?? 0)}
+      />
 
       {count > 0 && making === "arrows" && (
         <p className="text-zinc-300">
@@ -193,12 +182,14 @@ export function Forge({
         <>
           <Divider />
           <p className="text-zinc-500">Upgrade gear (add more {MATERIAL_NAME[GEAR[upgradable[0].kind as GearKind].metal]}, up to {IMPROVE.maxGrades} times):</p>
-          {upgradable.map((g) => (
-            <Act key={g.id} onClick={() => pick({ upgrade: g })}>
-              » {g.name}
-              {g.grade > 0 && ` +${g.grade}`} <span className="text-zinc-500">power {g.power}</span>
-            </Act>
-          ))}
+          <GearChooser
+            pieces={upgradable.map((g) => ({ id: g.id, text: `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade > 0 ? ` +${g.grade}` : ""} · power ${g.power}` }))}
+            label="Upgrade"
+            onPick={(id) => {
+              const g = upgradable.find((x) => x.id === id);
+              if (g) pick({ upgrade: g });
+            }}
+          />
         </>
       )}
       <p className="text-xs text-zinc-600">

@@ -3,6 +3,7 @@
 // What's ahead: the roadmap, places that open later, the class tree,
 // raid bosses and the top heroes. All of it is visible from day one.
 
+import { HeroLink } from "./hero-page";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { CLASSES, CLASS_RULES, LANDMARKS, RAID_BOSSES, STAGES } from "@/content/ahead";
@@ -137,7 +138,7 @@ function Bosses() {
   );
 }
 
-export function Top() {
+export function Top({ onOpen }: { onOpen?: (name: string) => void }) {
   const top = useQuery({ queryKey: ["top"], queryFn: () => getJson<{ top: { name: string; level: number; xp: number; tag?: string | null }[] }>("/api/top") });
   if (top.isPending) return <p className="text-zinc-500">Loading…</p>;
   if (top.isError) return <p className="text-red-400">{top.error.message}</p>;
@@ -147,7 +148,7 @@ export function Top() {
         <p key={h.name}>
           <span className="inline-block w-7 text-zinc-500">{i + 1}.</span>
           <ClanTag tag={h.tag} />
-          {h.name} <span className="text-zinc-500">
+          {onOpen ? <HeroLink name={h.name} onOpen={onOpen} /> : h.name} <span className="text-zinc-500">
             level {h.level} · {h.xp.toLocaleString("en")} xp
           </span>
         </p>

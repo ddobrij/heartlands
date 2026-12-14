@@ -2,6 +2,7 @@
 
 // Communication: mail (private messages), forum and the library.
 
+import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
@@ -32,7 +33,9 @@ type Page =
   | { kind: "ignore" }
   | { kind: "bath" }
   | { kind: "chat" }
-  | { kind: "clan" };
+  | { kind: "clan" }
+  | { kind: "ratings" }
+  | { kind: "hero"; name: string };
 
 export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
   const unreadMail = props.c.unreadMail;
@@ -67,10 +70,17 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
               » Tavern chat <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>
             </Act>
             <Act onClick={() => setPage({ kind: "clan" })}>» Clan</Act>
+            <Act onClick={() => setPage({ kind: "ratings" })}>» Ratings: crafters and classes</Act>
           </Menu>
           <MailStatus />
         </>
       )}
+      {page.kind === "ratings" && (
+        <>
+          <RatingsPage onOpen={(name) => setPage({ kind: "hero", name })} />
+        </>
+      )}
+      {page.kind === "hero" && <HeroPage name={page.name} c={props.c} onBack={() => setPage({ kind: "ratings" })} />}
       {page.kind === "parcel" && (
         <>
           <h2 className="font-bold">Send a parcel</h2>

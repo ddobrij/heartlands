@@ -12,7 +12,7 @@ import {
   isIngredient,
 } from "@/server/game/alchemy";
 import type { Props } from "./city";
-import { Act, Btn, Divider } from "./ui";
+import { Act, AmountPicker, Btn, Divider, GearChooser } from "./ui";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
 import {
   isGearKind,
@@ -69,33 +69,16 @@ export function Alchemist({ c, busy, act, messages }: Props) {
           Brightwater.
         </p>
       )}
-      {ingredients.map((i) => (
-        <div key={i.key} className="flex items-center justify-between gap-2">
-          <span>
-            {i.name}{" "}
-            <span className={KIND_COLOR[i.herb.kind]}>
-              {i.herb.kind}{" "}
-              {i.herb.power > 0 ? `+${i.herb.power}` : i.herb.power}
-            </span>{" "}
-            <span className="text-zinc-500">×{i.quantity}</span>
-          </span>
-          <span className="flex items-center gap-3">
-            <Act
-              onClick={() => change(i.key, -1, i.quantity)}
-              label={`fewer ${i.name}`}
-            >
-              −
-            </Act>
-            <span className="w-6 text-center">{chosen[i.key] ?? 0}</span>
-            <Act
-              onClick={() => change(i.key, 1, i.quantity)}
-              label={`more ${i.name}`}
-            >
-              +
-            </Act>
-          </span>
-        </div>
-      ))}
+      <AmountPicker
+        options={ingredients.map((i) => ({
+          key: i.key,
+          label: `${i.name} (${i.herb.kind} ${i.herb.power > 0 ? `+${i.herb.power}` : i.herb.power}, ×${i.quantity})`,
+          max: i.quantity,
+          className: KIND_COLOR[i.herb.kind],
+        }))}
+        chosen={chosen as Record<string, number>}
+        onChange={(key, n) => change(key as ItemKey, n - (chosen[key as ItemKey] ?? 0), ingredients.find((i) => i.key === key)?.quantity ?? 0)}
+      />
       {count > 0 &&
         (poison > 0 ? (
           <p className="text-lime-400">
@@ -159,63 +142,22 @@ function Temper({ c, busy, act }: Omit<Props, "messages">) {
       )}
       {owned.length > 0 &&
         !piece &&
-        pieces.map((g) => (
-          <Act key={g.id} onClick={() => setGearId(g.id)}>
-            » {g.name}{" "}
-            <span className="text-zinc-500">
-              power {g.power}, tempered {g.tempered}/{IMPROVE.maxTempers}
-            </span>
-          </Act>
-        ))}
+        <GearChooser
+          pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · power ${g.power}, tempered ${g.tempered}/${IMPROVE.maxTempers}` }))}
+          label="Choose"
+          onPick={setGearId}
+        />}
       {piece && (
         <>
           <p>
             Temper: <span className="font-bold">{piece.name}</span>{" "}
             <Act onClick={() => setGearId(null)}>change</Act>
           </p>
-          {owned.map((i) => (
-            <div
-              key={i.key}
-              className="flex items-center justify-between gap-2"
-            >
-              <span>
-                {i.name}{" "}
-                <span className="text-zinc-500">
-                  (oil {(ITEMS[i.key as ItemKey] as ItemDef).nut}, you have{" "}
-                  {i.quantity})
-                </span>
-              </span>
-              <span className="flex items-center gap-3">
-                <Act
-                  onClick={() =>
-                    setNuts((p) => ({
-                      ...p,
-                      [i.key]: Math.max(0, (p[i.key] ?? 0) - 1),
-                    }))
-                  }
-                  label={`fewer ${i.name}`}
-                >
-                  −
-                </Act>
-                <span className="w-6 text-center">{nuts[i.key] ?? 0}</span>
-                <Act
-                  onClick={() =>
-                    setNuts((p) =>
-                      count >= IMPROVE.maxNuts
-                        ? p
-                        : {
-                            ...p,
-                            [i.key]: Math.min(i.quantity, (p[i.key] ?? 0) + 1),
-                          },
-                    )
-                  }
-                  label={`more ${i.name}`}
-                >
-                  +
-                </Act>
-              </span>
-            </div>
-          ))}
+          <AmountPicker
+            options={owned.map((i) => ({ key: i.key, label: `${i.name} (oil ${(ITEMS[i.key as ItemKey] as ItemDef).nut}, ×${i.quantity})`, max: i.quantity }))}
+            chosen={nuts}
+            onChange={(key, n) => setNuts((p) => (n > (p[key] ?? 0) && count >= IMPROVE.maxNuts ? p : { ...p, [key]: n }))}
+          />
           {count > 0 && (
             <p className="text-zinc-300">
               Oil strength {oil} → power {piece.power} →{" "}
@@ -326,11 +268,7 @@ function Poison({ c, busy, act }: Omit<Props, "messages">) {
         (pieces.length === 0 ? (
           <p className="text-zinc-500">No clean weapons or gloves.</p>
         ) : (
-          pieces.map((g) => (
-            <Act key={g.id} onClick={() => setGearId(g.id)}>
-              » {g.name} <span className="text-zinc-500">level {g.level}</span>
-            </Act>
-          ))
+          <GearChooser pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · level ${g.level}` }))} label="Choose" onPick={setGearId} />
         ))}
       {piece && (
         <>
@@ -338,50 +276,16 @@ function Poison({ c, busy, act }: Omit<Props, "messages">) {
             Poison: <span className="font-bold">{piece.name}</span>{" "}
             <Act onClick={() => setGearId(null)}>change</Act>
           </p>
-          {owned.map((i) => (
-            <div
-              key={i.key}
-              className="flex items-center justify-between gap-2"
-            >
-              <span>
-                <span className="text-lime-400">{i.name}</span>{" "}
-                <span className="text-zinc-500">
-                  (poison{" "}
-                  {Math.abs((ITEMS[i.key as ItemKey] as ItemDef).herb!.power)},
-                  you have {i.quantity})
-                </span>
-              </span>
-              <span className="flex items-center gap-3">
-                <Act
-                  onClick={() =>
-                    setHerbs((p) => ({
-                      ...p,
-                      [i.key]: Math.max(0, (p[i.key] ?? 0) - 1),
-                    }))
-                  }
-                  label={`fewer ${i.name}`}
-                >
-                  −
-                </Act>
-                <span className="w-6 text-center">{herbs[i.key] ?? 0}</span>
-                <Act
-                  onClick={() =>
-                    setHerbs((p) =>
-                      count >= POISONING.maxHerbs
-                        ? p
-                        : {
-                            ...p,
-                            [i.key]: Math.min(i.quantity, (p[i.key] ?? 0) + 1),
-                          },
-                    )
-                  }
-                  label={`more ${i.name}`}
-                >
-                  +
-                </Act>
-              </span>
-            </div>
-          ))}
+          <AmountPicker
+            options={owned.map((i) => ({
+              key: i.key,
+              label: `${i.name} (poison ${Math.abs((ITEMS[i.key as ItemKey] as ItemDef).herb!.power)}, ×${i.quantity})`,
+              max: i.quantity,
+              className: "text-lime-400",
+            }))}
+            chosen={herbs}
+            onChange={(key, n) => setHerbs((p) => (n > (p[key] ?? 0) && count >= POISONING.maxHerbs ? p : { ...p, [key]: n }))}
+          />
           {count > 0 && (
             <p className="text-zinc-300">
               Strength {strength} → +{poisonDamage(strength)} damage per blow,

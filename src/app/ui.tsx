@@ -132,3 +132,93 @@ export function Icon({ name, className = "", size = "1.15em" }: { name: string; 
     />
   );
 }
+
+/**
+ * Pick amounts from a long list without a long screen: one dropdown, − / + for the picked line,
+ * and the chosen things as chips below (tap a chip to drop it).
+ */
+export function AmountPicker({
+  options,
+  chosen,
+  onChange,
+  empty,
+}: {
+  options: { key: string; label: string; max: number; className?: string }[];
+  chosen: Record<string, number>;
+  onChange: (key: string, n: number) => void;
+  empty?: string;
+}) {
+  const [key, setKey] = useState("");
+  if (options.length === 0) return empty ? <p className="text-zinc-500">{empty}</p> : null;
+  const cur = options.find((o) => o.key === key) ?? options[0];
+  const n = chosen[cur.key] ?? 0;
+  const picked = options.filter((o) => (chosen[o.key] ?? 0) > 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <select
+          value={cur.key}
+          onChange={(e) => setKey(e.target.value)}
+          className={`min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-2 ${cur.className ?? ""}`}
+        >
+          {options.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <Btn onClick={() => onChange(cur.key, Math.max(0, n - 1))} disabled={n === 0} className="px-3 py-1">
+          −
+        </Btn>
+        <span className="w-6 text-center">{n}</span>
+        <Btn onClick={() => onChange(cur.key, Math.min(cur.max, n + 1))} disabled={n >= cur.max} className="px-3 py-1">
+          +
+        </Btn>
+      </div>
+      {picked.length > 0 && (
+        <p className="flex flex-wrap gap-1.5 text-sm">
+          {picked.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              onClick={() => onChange(o.key, 0)}
+              className="rounded border border-zinc-700 px-1.5 text-zinc-300 hover:border-red-500"
+              title="Remove"
+            >
+              {`${o.label.split(" (")[0]} ×${chosen[o.key]} ✕`}
+            </button>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Choose one piece of gear from a dropdown instead of a long list of links. */
+export function GearChooser({
+  pieces,
+  label,
+  onPick,
+}: {
+  pieces: { id: string; text: string }[];
+  label: string;
+  onPick: (id: string) => void;
+}) {
+  const [id, setId] = useState("");
+  if (pieces.length === 0) return null;
+  const cur = pieces.find((p) => p.id === id) ?? pieces[0];
+  return (
+    <div className="flex items-center gap-2">
+      <select value={cur.id} onChange={(e) => setId(e.target.value)} className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-2">
+        {pieces.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.text}
+          </option>
+        ))}
+      </select>
+      <Btn onClick={() => onPick(cur.id)} className="px-3 py-1">
+        {label}
+      </Btn>
+    </div>
+  );
+}
