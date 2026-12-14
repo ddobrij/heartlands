@@ -12,7 +12,11 @@ datasource db {
 /// A player is a wallet that signed in.
 model Player {
   id            String     @id @default(cuid())
-  walletAddress String     @unique // lowercase 0x… address
+  walletAddress String     @unique // lowercase 0x… address: the wallet they signed in with, or their game address
+  /// Privy user id (did:privy:…) when they sign in through Privy (wallet, email or social).
+  privyId       String?    @unique
+  /// Their own in-game EVM address (Privy embedded wallet on Base), lowercase.
+  gameAddress   String?    @unique
   createdAt     DateTime   @default(now())
   lastSeenAt    DateTime   @default(now())
   character     Character?

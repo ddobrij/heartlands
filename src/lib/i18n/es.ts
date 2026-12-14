@@ -3290,4 +3290,12 @@ export const ES: Dict = {
   "Attack {0}–{1}, defense {2}–{3}.": "Ataque {0}–{1}, defensa {2}–{3}.",
   "gold from mines +{0}%": "oro de las minas +{0}%",
   "A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {0} and grows after wild kills that drop something, with a chance of {1} / skill % (at most {2}), so every next point is harder. Gear, the Hunter aura and the Pathfinder class add more.": "Una habilidad como la Caza: cada punto hace que los monstruos suelten botín y pergaminos un 1% más a menudo. Empieza en {0} y crece tras matar monstruos salvajes que sueltan algo, con una probabilidad de {1} / habilidad % (como máximo {2}), así que cada punto cuesta más. El equipo, el aura del Cazador y la clase Rastreador dan más.",
+  "Sign in": "Entrar",
+  "Signing in…": "Entrando…",
+  "With a wallet, email, Google, Apple or X. Every hero gets their own game wallet on Base: no seed phrase, no fees.": "Con una billetera, correo, Google, Apple o X. Cada héroe recibe su propia billetera de juego en Base: sin frase semilla y sin comisiones.",
+  "Your game wallet is not ready yet. Reload the page and try again.": "Tu billetera de juego aún no está lista. Recarga la página e inténtalo de nuevo.",
+  "Your game wallet on Base": "Tu billetera de juego en Base",
+  "The wallet you signed in with": "La billetera con la que entraste",
+  "sign-in check failed, try again": "la verificación falló, inténtalo de nuevo",
+  "Sign-in is not finished: no identity token from Privy. Reload the page and try again.": "El acceso no terminó: Privy no envió el token. Recarga la página e inténtalo de nuevo.",
 };

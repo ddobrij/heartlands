@@ -3285,4 +3285,12 @@ export const RU: Dict = {
   "Attack {0}–{1}, defense {2}–{3}.": "Атака {0}–{1}, защита {2}–{3}.",
   "gold from mines +{0}%": "золото из шахт +{0}%",
   "A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {0} and grows after wild kills that drop something, with a chance of {1} / skill % (at most {2}), so every next point is harder. Gear, the Hunter aura and the Pathfinder class add more.": "Навык, как Охота: каждое очко на 1% повышает шанс выпадения добычи и свитков с монстров. Начинается с {0} и растёт после убийства дикого монстра, если с него что-то выпало, с шансом {1} / навык % (максимум {2}), так что каждое следующее очко труднее. Ещё дают вещи, аура Охотника и класс Следопыт.",
+  "Sign in": "Войти",
+  "Signing in…": "Входим…",
+  "With a wallet, email, Google, Apple or X. Every hero gets their own game wallet on Base: no seed phrase, no fees.": "Через кошелёк, почту, Google, Apple или X. У каждого героя свой игровой кошелёк на Base: без сид-фразы и без комиссий.",
+  "Your game wallet is not ready yet. Reload the page and try again.": "Игровой кошелёк ещё не готов. Обновите страницу и попробуйте снова.",
+  "Your game wallet on Base": "Ваш игровой кошелёк на Base",
+  "The wallet you signed in with": "Кошелёк, которым вы вошли",
+  "sign-in check failed, try again": "проверка входа не прошла, попробуйте снова",
+  "Sign-in is not finished: no identity token from Privy. Reload the page and try again.": "Вход не завершён: Privy не прислал токен. Обновите страницу и попробуйте снова.",
 };

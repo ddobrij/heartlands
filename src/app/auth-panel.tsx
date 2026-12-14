@@ -1,20 +1,14 @@
 "use client";
 
+import { useIdentityToken, usePrivy, useUser } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import {
-  useConnect,
-  useConnection,
-  useDisconnect,
-  useSignMessage,
-} from "wagmi";
-import { createSiweMessage } from "viem/siwe";
+import { useEffect, useState } from "react";
 import { CharacterPanel } from "./character-panel";
 import { getJson, postJson } from "./lib/api";
 
 type Me =
   | { loggedIn: false; players: number }
-  | { loggedIn: true; address: string; players: number };
+  | { loggedIn: true; address: string; gameAddress: string | null; players: number };
 
 function shortAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -25,58 +19,42 @@ export function AuthPanel() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => getJson<Me>("/api/auth/me") });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [noWallet, setNoWallet] = useState(false);
+  const { ready, authenticated, login, logout } = usePrivy();
+  const loggedIn = me.data?.loggedIn;
 
-  const connection = useConnection();
-  const { connectors, mutateAsync: connect } = useConnect();
-  const { mutateAsync: signMessage } = useSignMessage();
-  const { mutateAsync: disconnect } = useDisconnect();
-
-  async function signIn() {
-    setBusy(true);
-    setError(null);
-    try {
-      let address: `0x${string}`;
-      let chainId: number;
-
-      if (connection.status === "connected") {
-        // The wallet app may reconnect to the page on its own.
-        address = connection.address;
-        chainId = connection.chainId;
-      } else {
-        if (!("ethereum" in window)) {
-          setNoWallet(true);
-          throw new Error("No wallet in this browser. Open the game in your wallet app:");
-        }
-        const connector = connectors.find((c) => c.type === "injected");
-        if (!connector) throw new Error("No wallet found.");
-        const result = await connect({ connector });
-        address = result.accounts[0];
-        chainId = result.chainId;
-      }
-
-      const { nonce } = await postJson<{ nonce: string }>("/api/auth/nonce");
-      const message = createSiweMessage({
-        domain: window.location.host,
-        uri: window.location.origin,
-        address,
-        chainId,
-        nonce,
-        version: "1",
-        issuedAt: new Date(),
-        statement:
-          "Sign in to Heartlands. This is free and does not send a transaction.",
+  // After a Privy login, hand the signed identity token to our server. The token updates by
+  // itself (no extra requests to Privy); the game wallet is made right after the first login,
+  // so a "wallet pending" answer just waits for the next token, with one nudge to Privy.
+  const { identityToken } = useIdentityToken();
+  const { refreshUser } = useUser();
+  useEffect(() => {
+    if (!authenticated || loggedIn !== false || !identityToken) return;
+    let stop = false;
+    let nudge: ReturnType<typeof setTimeout> | undefined;
+    postJson("/api/auth/privy", { idToken: identityToken })
+      .then(() => (stop ? undefined : queryClient.invalidateQueries({ queryKey: ["me"] })))
+      .catch((e: unknown) => {
+        if (stop) return;
+        const text = e instanceof Error ? e.message : String(e);
+        if (/wallet pending/.test(text)) nudge = setTimeout(() => void refreshUser().catch(() => {}), 3000);
+        else setError(text);
       });
-      const signature = await signMessage({ message, account: address });
+    return () => {
+      stop = true;
+      if (nudge) clearTimeout(nudge);
+    };
+  }, [authenticated, loggedIn, identityToken, queryClient, refreshUser]);
 
-      await postJson("/api/auth/verify", { message, signature });
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
-    } catch (e) {
-      const text = e instanceof Error ? e.message : String(e);
-      setError(/reject|denied|cancel/i.test(text) ? "Sign-in cancelled." : text);
-    } finally {
-      setBusy(false);
-    }
+  // Signed in to Privy but no identity token for a long time: the dashboard setting is off.
+  useEffect(() => {
+    if (!authenticated || loggedIn !== false || identityToken) return;
+    const t = setTimeout(() => setError("Sign-in is not finished: no identity token from Privy. Reload the page and try again."), 10_000);
+    return () => clearTimeout(t);
+  }, [authenticated, loggedIn, identityToken]);
+
+  function signIn() {
+    setError(null);
+    login();
   }
 
   async function signOut() {
@@ -84,7 +62,7 @@ export function AuthPanel() {
     setError(null);
     try {
       await postJson("/api/auth/logout");
-      await disconnect().catch(() => {});
+      await logout().catch(() => {});
       queryClient.removeQueries({ queryKey: ["character"] });
       await queryClient.invalidateQueries({ queryKey: ["me"] });
     } catch (e) {
@@ -112,20 +90,25 @@ export function AuthPanel() {
           <button
             type="button"
             onClick={signIn}
-            disabled={busy}
+            disabled={busy || !ready || authenticated}
             className="rounded bg-zinc-100 px-4 py-3 font-bold text-black disabled:opacity-50"
           >
-            {busy ? "Waiting for wallet…" : "Sign in with wallet"}
+            {authenticated ? "Signing in…" : "Sign in"}
           </button>
+          <p className="text-xs text-zinc-500">
+            With a wallet, email, Google, Apple or X. Every hero gets their own game wallet on Base: no seed phrase, no fees.
+          </p>
         </>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
-      {noWallet && !me.data.loggedIn && <OpenInWallet />}
       <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-zinc-800 pt-2 text-xs text-zinc-600">
         <span>Players: {me.data.players}</span>
         {me.data.loggedIn && (
           <span>
-            {shortAddress(me.data.address)} ·{" "}
+            <span data-notr title={me.data.gameAddress ? "Your game wallet on Base" : "The wallet you signed in with"}>
+              {shortAddress(me.data.gameAddress ?? me.data.address)}
+            </span>{" "}
+            ·{" "}
             <button type="button" onClick={signOut} disabled={busy} className="underline">
               sign out
             </button>
@@ -133,25 +116,5 @@ export function AuthPanel() {
         )}
       </footer>
     </section>
-  );
-}
-
-/** Deep links that open this page inside a wallet app's own browser. */
-function OpenInWallet() {
-  const url = window.location.href;
-  const hostAndPath = url.replace(/^https?:\/\//, "");
-  const links = [
-    { name: "Base App / Coinbase Wallet", href: `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(url)}` },
-    { name: "MetaMask", href: `https://metamask.app.link/dapp/${hostAndPath}` },
-  ];
-  return (
-    <div className="flex flex-col gap-2">
-      {links.map((l) => (
-        <a key={l.name} href={l.href} className="rounded border border-sky-600 bg-sky-950 px-4 py-3 text-center font-bold text-sky-100">
-          Open in {l.name}
-        </a>
-      ))}
-      <p className="text-xs text-zinc-500">On a computer, install a wallet browser extension instead.</p>
-    </div>
   );
 }

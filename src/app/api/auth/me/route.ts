@@ -11,6 +11,7 @@ export async function GET() {
   return Response.json({
     loggedIn: true,
     address: player.walletAddress,
+    gameAddress: player.gameAddress,
     players,
   });
 }
