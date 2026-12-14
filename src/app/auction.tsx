@@ -2,6 +2,8 @@
 
 // The auction house, inside Market Row: bid, buy out, open your own auctions.
 
+import { KindChips, useKindFilter } from "./kind-filter";
+import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CITY } from "@/content/city";
@@ -61,6 +63,10 @@ export function Auction({ c, busy, act }: Omit<Props, "messages">) {
   const mine = all.filter((l) => l.mine);
   const others = all.filter((l) => !l.mine);
   const gear = c.gear.filter((g) => !g.equipped && !g.listed);
+  const filter = useKindFilter();
+  const pickKeys = [...c.items.map((i) => i.key), ...gear.map(() => GEAR_KEY)];
+  const shownItems = filter.kind === "gear" ? [] : filter.keep(c.items, (i) => i.key);
+  const shownGear = filter.kind === "all" || filter.kind === "gear" || !pickKeys.some((k) => k !== GEAR_KEY && filter.kind === itemKind(k)) ? gear : [];
   const item = c.items.find((i) => `i:${i.key}` === pick);
   const piece = gear.find((g) => `g:${g.id}` === pick);
   const fee = Math.max(1, Math.floor((Number(start || 0) * CITY.auctionFeePercent) / 100));
@@ -137,14 +143,15 @@ export function Auction({ c, busy, act }: Omit<Props, "messages">) {
         </div>
       ))}
       <p className="text-zinc-500">Open an auction. Fee: {CITY.auctionFeePercent}% of the start price, at least 1 gold, never returned.</p>
+      <KindChips keys={pickKeys} value={filter.kind} onChange={filter.setKind} />
       <select value={pick} onChange={(e) => setPick(e.target.value)} className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1">
         <option value="">— choose what to sell —</option>
-        {c.items.map((i) => (
+        {shownItems.map((i) => (
           <option key={i.key} value={`i:${i.key}`}>
             {i.name} ×{i.quantity}
           </option>
         ))}
-        {gear.map((g) => (
+        {shownGear.map((g) => (
           <option key={g.id} value={`g:${g.id}`}>
             {g.name} +{g.power}
           </option>

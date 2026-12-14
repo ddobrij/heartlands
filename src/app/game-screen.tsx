@@ -752,7 +752,7 @@ function Here({
       {show("talk") && (
         <Act onClick={() => onView("talk")}>
           <Icon name={UI_ICON.talk} className="mr-1 text-sky-300" />»
-          Communication
+          Info
           {c.unreadMail > 0 && (
             <span className="text-amber-400">
               {" "}

@@ -452,7 +452,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <Small>
         Found a clan in any Guild Hall: {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. A clan has a name, a tag of{" "}
         {CLAN.tagMin}–{CLAN.tagMax} Latin letters or digits shown before every member&apos;s name, up to {CLAN.maxMembers} heroes, a treasury and its own
-        chat (Communication → Clan).
+        chat (Info → Clan).
       </Small>
       <Small>
         The leader names officers, takes gold from the treasury, hands the clan over or disbands it. The leader and officers invite heroes (an invitation

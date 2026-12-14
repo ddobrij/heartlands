@@ -55,7 +55,7 @@ export const DISPLAY_GROUPS: {
     options: [
       { key: "map", label: "Mini map" },
       { key: "teleport", label: "Teleport" },
-      { key: "talk", label: "Communication" },
+      { key: "talk", label: "Info" },
       { key: "bag", label: "Inventory" },
       { key: "hero", label: "Hero" },
       { key: "dig", label: "Dig for treasure" },

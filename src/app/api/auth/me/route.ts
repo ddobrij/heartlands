@@ -12,6 +12,8 @@ export async function GET() {
     loggedIn: true,
     address: player.walletAddress,
     gameAddress: player.gameAddress,
+    // Which Privy user this hero belongs to, so the browser can tell it is the same one before adding sign-in ways.
+    privyId: player.privyId,
     players,
   });
 }

@@ -7,18 +7,18 @@ import { withClass } from "@/content/classes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DISPLAY_GROUPS, type DisplayKey } from "@/content/display";
 import { useState, type ReactNode } from "react";
-import { HeroLink, HeroPage as OtherHero } from "./hero-page";
+import { HeroLink } from "./hero-page";
+import { LoginWays } from "./login-ways";
 import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { TUTORIAL } from "@/content/tutorial";
 import type { CharacterView } from "@/server/game/character-view";
 import { blowOdds } from "@/server/game/combat";
 import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
-import { Top } from "./ahead";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
 import { getJson, postJson } from "./lib/api";
 import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
 
-export type HeroPage = "menu" | "stats" | "calc" | "quests" | "xp" | "lots" | "online" | "top" | "display";
+export type HeroPage = "menu" | "stats" | "calc" | "quests" | "xp" | "lots" | "display" | "logins";
 
 export function HeroMenu({
   c,
@@ -34,9 +34,6 @@ export function HeroMenu({
   back: ReactNode;
 }) {
   const [page, setPage] = useState<HeroPage | "bag" | "equip">("menu");
-  // Another hero's page, opened from Online or Top heroes.
-  const [other, setOther] = useState<string | null>(null);
-  if (other) return <OtherHero name={other} c={c} onBack={() => setOther(null)} />;
   const toMenu = (
     <Menu>
       <Act onClick={() => setPage("menu")}>« Hero</Act>
@@ -52,14 +49,8 @@ export function HeroMenu({
         {page === "quests" && <Quests c={c} />}
         {page === "xp" && <XpTable level={c.level} />}
         {page === "lots" && <MyLots />}
-        {page === "online" && <Online onOpen={setOther} />}
         {page === "display" && <DisplaySettings c={c} />}
-        {page === "top" && (
-          <>
-            <h2 className="font-bold">Top heroes</h2>
-            <Top onOpen={setOther} />
-          </>
-        )}
+        {page === "logins" && <LoginWays />}
         <Divider />
         {toMenu}
       </div>
@@ -80,9 +71,8 @@ export function HeroMenu({
         <Act onClick={() => setPage("quests")}>» Quest journal</Act>
         <Act onClick={() => setPage("xp")}>» Experience table</Act>
         <Act onClick={() => setPage("lots")}>» My goods on the market</Act>
-        <Act onClick={() => setPage("online")}>» Online</Act>
-        <Act onClick={() => setPage("top")}>» Top heroes</Act>
         <Act onClick={() => setPage("display")}>» Display settings</Act>
+        <Act onClick={() => setPage("logins")}>» Ways to sign in</Act>
       </Menu>
       <Divider />
       {back}
@@ -215,7 +205,7 @@ function MyLots() {
   );
 }
 
-function Online({ onOpen }: { onOpen: (name: string) => void }) {
+export function Online({ onOpen }: { onOpen: (name: string) => void }) {
   const q = useQuery({
     queryKey: ["online"],
     queryFn: () => getJson<{ online: { name: string; level: number; tag?: string | null }[]; minutes: number }>("/api/online"),

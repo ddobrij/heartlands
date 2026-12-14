@@ -174,7 +174,7 @@ export async function clanAction(request: Request) {
         data: {
           fromId: me.id,
           toId: target.id,
-          text: `I invite you to the clan [${clan.tag}] ${clan.name}. Answer under Communication → Clan.`,
+          text: `I invite you to the clan [${clan.tag}] ${clan.name}. Answer under Info → Clan.`,
         },
       });
       return [`You invite ${target.name} to the clan. A letter goes out.`];

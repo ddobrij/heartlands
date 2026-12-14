@@ -46,7 +46,7 @@ function useClan() {
   return { data, refresh };
 }
 
-/** Communication → Clan. */
+/** Info → Clan. */
 export function ClanPage({ c, busy, act, messages }: Props) {
   const { data, refresh } = useClan();
   const castles = useQuery({ queryKey: ["castles"], queryFn: () => getJson<CastlesData>("/api/castle"), refetchInterval: 60_000 });
@@ -233,7 +233,7 @@ export function FoundClan({ c, busy, act }: Omit<Props, "messages">) {
     return (
       <p className="text-sm text-zinc-500">
         <span>Your clan:</span> <ClanTag tag={data.data.clan.tag} />
-        <span data-notr>{data.data.clan.name}</span> <span>(see Communication → Clan).</span>
+        <span data-notr>{data.data.clan.name}</span> <span>(see Info → Clan).</span>
       </p>
     );
   }

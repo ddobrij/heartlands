@@ -404,7 +404,7 @@ export async function market(request: Request) {
 
 /** POST /api/post — send a parcel: { to, text?, gold?, items? }. Delivered at once. */
 export async function sendParcel(request: Request) {
-  // Parcels and gold go out from anywhere (Communication).
+  // Parcels and gold go out from anywhere (Info).
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
   const { character, body } = loaded;

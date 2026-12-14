@@ -1,6 +1,6 @@
 "use client";
 
-// Communication: mail (private messages), forum and the library.
+// Info: mail (private messages), forum and the library.
 
 import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +18,8 @@ import { monsterIcon } from "@/content/icons";
 import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
 import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
 import { ClanPage } from "./clan";
+import { Online } from "./hero";
+import { Top } from "./ahead";
 
 type Page =
   | { kind: "menu" }
@@ -35,19 +37,21 @@ type Page =
   | { kind: "chat" }
   | { kind: "clan" }
   | { kind: "ratings" }
-  | { kind: "hero"; name: string };
+  | { kind: "online" }
+  | { kind: "top" }
+  | { kind: "hero"; name: string; from: "ratings" | "online" | "top" };
 
 export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
   const unreadMail = props.c.unreadMail;
   const [page, setPage] = useState<Page>({ kind: "menu" });
-  const toMenu = <Act onClick={() => setPage({ kind: "menu" })}>« Communication</Act>;
+  const toMenu = <Act onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
 
   return (
     <>
       {page.kind === "menu" && (
         <>
-          <h2 className="font-bold">Communication</h2>
+          <h2 className="font-bold">Info</h2>
           <Menu>
             <Act onClick={() => setPage({ kind: "forum" })}>» Forum</Act>
             <Act onClick={() => setPage({ kind: "mail" })}>
@@ -70,6 +74,8 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
               » Tavern chat <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>
             </Act>
             <Act onClick={() => setPage({ kind: "clan" })}>» Clan</Act>
+            <Act onClick={() => setPage({ kind: "online" })}>» Online</Act>
+            <Act onClick={() => setPage({ kind: "top" })}>» Top heroes</Act>
             <Act onClick={() => setPage({ kind: "ratings" })}>» Ratings: crafters and classes</Act>
           </Menu>
           <MailStatus />
@@ -77,10 +83,17 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
       )}
       {page.kind === "ratings" && (
         <>
-          <RatingsPage onOpen={(name) => setPage({ kind: "hero", name })} />
+          <RatingsPage onOpen={(name) => setPage({ kind: "hero", name, from: "ratings" })} />
         </>
       )}
-      {page.kind === "hero" && <HeroPage name={page.name} c={props.c} onBack={() => setPage({ kind: "ratings" })} />}
+      {page.kind === "online" && <Online onOpen={(name) => setPage({ kind: "hero", name, from: "online" })} />}
+      {page.kind === "top" && (
+        <div className="flex flex-col gap-2">
+          <h2 className="font-bold">Top heroes</h2>
+          <Top onOpen={(name) => setPage({ kind: "hero", name, from: "top" })} />
+        </div>
+      )}
+      {page.kind === "hero" && <HeroPage name={page.name} c={props.c} onBack={() => setPage({ kind: page.from })} />}
       {page.kind === "parcel" && (
         <>
           <h2 className="font-bold">Send a parcel</h2>

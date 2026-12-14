@@ -13,16 +13,10 @@ import { SPELLS, scrollSpell } from "@/content/spells";
 import { ARTIFACT_SLOTS } from "@/content/jewels";
 import { bonusText, isUnique, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
+import { GEAR_KEY, itemKind } from "@/content/item-kinds";
+import { KindChips, type KindChoice } from "./kind-filter";
 
-type Group = "all" | "gear" | "artifact" | "ingredient" | "potion" | "scroll";
-const GROUPS: [Group, string][] = [
-  ["all", "All"],
-  ["gear", "Gear"],
-  ["artifact", "Artifacts"],
-  ["ingredient", "Ingredients"],
-  ["potion", "Potions"],
-  ["scroll", "Scrolls"],
-];
+type Group = KindChoice;
 type Action = "wear" | "takeoff" | "drop";
 
 type Row = { id: string; group: Exclude<Group, "all">; name: string; line: ReactNode; note: string; gear: boolean; color?: string; icon: IconRef };
@@ -83,7 +77,7 @@ export function Inventory({
     ...c.items.map((i) => ({
       id: `i:${i.key}`,
       icon: itemIcon(i.key),
-      group: i.group as Row["group"],
+      group: itemKind(i.key),
       name: i.name,
       gear: false,
       color: materialColor(i.key),
@@ -156,18 +150,12 @@ export function Inventory({
         Bag: {c.bag.used} / {c.bag.size} places
       </p>
       <Worn c={c} busy={busy} act={act} />
-      <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {GROUPS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setGroup(key)}
-            className={key === group ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <KindChips
+        keys={rows.map((r) => (r.gear ? GEAR_KEY : r.id.slice(2)))}
+        extra={c.elixirs.length > 0 ? ["potion"] : []}
+        value={group}
+        onChange={setGroup}
+      />
 
       {(group === "potion" || group === "all") && c.elixirs.length > 0 && (
         <div className="flex flex-col gap-1">

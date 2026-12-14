@@ -8,7 +8,7 @@ import { getJson, postJson } from "./lib/api";
 
 type Me =
   | { loggedIn: false; players: number }
-  | { loggedIn: true; address: string; gameAddress: string | null; players: number };
+  | { loggedIn: true; address: string; gameAddress: string | null; privyId: string | null; players: number };
 
 function shortAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -84,7 +84,7 @@ export function AuthPanel() {
           <div className="flex flex-col gap-2 text-zinc-400">
             <p>A text RPG in the spirit of the old browser classics. Fight, dig, forge your own blade and trade with other heroes.</p>
             <p className="text-sm text-amber-300/80">
-              Open test: the realm is young, things may change or break. Found a bug? Tell us in Communication → Report a problem.
+              Open test: the realm is young, things may change or break. Found a bug? Tell us in Info → Report a problem.
             </p>
           </div>
           <button

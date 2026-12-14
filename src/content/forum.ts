@@ -1,4 +1,4 @@
-// Communication settings: forum sections and limits. Our own names.
+// Info settings: forum sections and limits. Our own names.
 
 export const FORUM_SECTIONS = {
   news: { name: "Town Crier", description: "News and announcements of the realm." },

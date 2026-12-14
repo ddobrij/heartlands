@@ -2,6 +2,8 @@
 
 // Screens of the city buildings: tavern, bank, pawnshop, market, post, shelter.
 
+import { KindChips, useKindFilter } from "./kind-filter";
+import { GEAR_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { CITY, DRINKS, type DrinkKey } from "@/content/city";
@@ -87,10 +89,12 @@ export function StackList({
   extra?: (key: string) => ReactNode;
 }) {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const filter = useKindFilter();
   if (stacks.length === 0) return <p className="text-zinc-500">{empty}</p>;
   return (
     <div className="flex flex-col gap-2">
-      {stacks.map((s) => {
+      <KindChips keys={stacks.map((s) => s.key)} value={filter.kind} onChange={filter.setKind} />
+      {filter.keep(stacks, (s) => s.key).map((s) => {
         const n = Number(amounts[s.key] || 1);
         return (
           <div
@@ -135,11 +139,22 @@ export function StackPicker({
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const filter = useKindFilter();
   if (stacks.length === 0) return <p className="text-zinc-500">{empty}</p>;
+  const all = stacks;
+  stacks = filter.keep(all, (s) => s.key);
   const chosen = stacks.find((s) => s.key === picked) ?? stacks[0];
   const n = Number(amount || 1);
   return (
     <div className="flex flex-col gap-1.5">
+      <KindChips
+        keys={all.map((s) => s.key)}
+        value={filter.kind}
+        onChange={(k) => {
+          filter.setKind(k);
+          setAmount("");
+        }}
+      />
       <div className="flex items-center gap-2">
         <select
           value={chosen.key}
@@ -525,6 +540,8 @@ function Market({ c, busy, act, messages }: Props) {
   const myLots = lots.data?.lots.filter((l) => l.mine) ?? [];
   const forSale = lots.data?.lots.filter((l) => !l.mine) ?? [];
   const sellableGear = c.gear.filter((g) => !g.equipped && !g.listed);
+  const sellFilter = useKindFilter();
+  const buyFilter = useKindFilter();
 
   return (
     <div className="flex flex-col gap-3">
@@ -553,7 +570,8 @@ function Market({ c, busy, act, messages }: Props) {
           {lots.data && forSale.length === 0 && (
             <p className="text-zinc-500">Nobody is selling anything yet.</p>
           )}
-          {forSale.map((l) => {
+          <KindChips keys={forSale.map((l) => l.item ?? GEAR_KEY)} value={buyFilter.kind} onChange={buyFilter.setKind} />
+          {buyFilter.keep(forSale, (l) => l.item ?? GEAR_KEY).map((l) => {
             const n = l.gear ? 1 : Number(amounts[l.id] || 1);
             return (
               <div key={l.id}>
@@ -613,7 +631,8 @@ function Market({ c, busy, act, messages }: Props) {
           <p className="text-zinc-500">
             Put on sale (price per piece). The gold goes to your bank account.
           </p>
-          {c.items.map((i) => {
+          <KindChips keys={c.items.map((i) => i.key)} value={sellFilter.kind} onChange={sellFilter.setKind} />
+          {sellFilter.keep(c.items, (i) => i.key).map((i) => {
             const price = Number(prices[i.key] || 0);
             const n = Number(amounts[i.key] || i.quantity);
             return (
@@ -693,7 +712,7 @@ function Engraver({ c, busy, act, messages }: Props) {
       <h2 className="font-bold">Engraver&apos;s Workshop</h2>
       <p className="text-sm text-zinc-400">
         The engraver cuts a name into your gear for {CITY.nameGold.toLocaleString("en")} gold. A piece gets a name only once, and the name stays
-        through upgrades. Parcels and gold now go out from Communication.
+        through upgrades. Parcels and gold now go out from Info.
       </p>
       {free.length === 0 ? (
         <p className="text-zinc-500">No gear without a name in your bag.</p>
@@ -760,6 +779,7 @@ export function ParcelForm({
   const [text, setText] = useState("");
   const [gold, setGold] = useState("");
   const [items, setItems] = useState<Record<string, number>>({});
+  const parcelFilter = useKindFilter();
   const [gear, setGear] = useState<string[]>([]);
   const loose = c.gear.filter((g) => !g.equipped && !g.listed);
   const total = Number(gold || 0) + CITY.parcelFee;
@@ -809,8 +829,9 @@ export function ParcelForm({
         <Amount value={gold} onChange={setGold} placeholder="0" />
         <span className="text-zinc-500">of {c.gold}</span>
       </div>
+      {!goldOnly && <KindChips keys={c.items.map((i) => i.key)} value={parcelFilter.kind} onChange={parcelFilter.setKind} />}
       {!goldOnly &&
-        c.items.map((i) => (
+        parcelFilter.keep(c.items, (i) => i.key).map((i) => (
           <div key={i.key} className="flex items-center justify-between gap-2">
             <span>
               {i.name}{" "}

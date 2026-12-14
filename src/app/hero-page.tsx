@@ -169,7 +169,7 @@ type Ratings = {
   leaders: { title: string; name: string; level: number }[];
 };
 
-/** Ratings in Communication: the best crafters of each craft and the class paths. */
+/** Ratings in Info: the best crafters of each craft and the class paths. */
 export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
   const q = useQuery({ queryKey: ["ratings"], queryFn: () => getJson<Ratings>("/api/ratings") });
   const [tab, setTab] = useState<"crafts" | "classes">("crafts");
