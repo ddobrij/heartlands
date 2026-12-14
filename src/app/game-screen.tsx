@@ -56,7 +56,7 @@ import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
 import { Talk } from "./talk";
 import { WorldMap } from "./world-map";
-import { Act, Btn, Divider, Icon, Menu } from "./ui";
+import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
 import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
 
 type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[] };
@@ -157,6 +157,12 @@ export function GameScreen({
     </>
   );
 
+  const goHome = () => {
+    setView("here");
+    setFoe(null);
+    window.scrollTo({ top: 0 });
+  };
+
   const back = (
     <Menu>
       <Act onClick={() => setView("here")}>« Back</Act>
@@ -164,22 +170,10 @@ export function GameScreen({
   );
 
   return (
+    <GoHome.Provider value={!c.fight && view !== "here" ? goHome : null}>
     <section className="flex flex-col gap-3">
       <StatusLine c={c} />
       <Divider />
-      {!c.fight && (view !== "here" || foe) && (
-        <button
-          type="button"
-          onClick={() => {
-            setView("here");
-            setFoe(null);
-            window.scrollTo({ top: 0 });
-          }}
-          className="fixed right-3 bottom-4 z-40 rounded-full border border-amber-500 bg-zinc-900 px-4 py-2 font-bold text-amber-300 shadow-lg shadow-black/50 hover:bg-zinc-800"
-        >
-          ⌂ To the game
-        </button>
-      )}
 
       {!c.fight && view === "hero" && (
         <HeroMenu
@@ -379,6 +373,7 @@ export function GameScreen({
         />
       )}
     </section>
+    </GoHome.Provider>
   );
 }
 

@@ -44,7 +44,7 @@ type Page =
 export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
   const unreadMail = props.c.unreadMail;
   const [page, setPage] = useState<Page>({ kind: "menu" });
-  const toMenu = <Act onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
+  const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
 
   return (
@@ -123,13 +123,13 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
 
       <Divider />
       <Menu>
-        {page.kind === "section" && <Act onClick={() => setPage({ kind: "forum" })}>« Forum</Act>}
+        {page.kind === "section" && <Act home={false} onClick={() => setPage({ kind: "forum" })}>« Forum</Act>}
         {page.kind === "topic" && (
-          <Act onClick={() => setPage({ kind: "section", section: page.section })}>
+          <Act home={false} onClick={() => setPage({ kind: "section", section: page.section })}>
             « {FORUM_SECTIONS[page.section].name}
           </Act>
         )}
-        {page.kind === "book" && <Act onClick={() => setPage({ kind: "library" })}>« Library</Act>}
+        {page.kind === "book" && <Act home={false} onClick={() => setPage({ kind: "library" })}>« Library</Act>}
         {page.kind !== "menu" && toMenu}
         {back}
       </Menu>

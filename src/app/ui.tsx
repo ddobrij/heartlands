@@ -2,7 +2,15 @@
 
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+
+/** Takes you straight back to the main game screen; null on the main screen itself. */
+export const GoHome = createContext<(() => void) | null>(null);
+
+const isBack = (children: ReactNode) => {
+  const first = Array.isArray(children) ? children[0] : children;
+  return typeof first === "string" && first.startsWith("«");
+};
 
 /** A clan tag before a hero's name, e.g. [DRG]. Never translated. */
 export function ClanTag({ tag }: { tag?: string | null }) {
@@ -20,13 +28,17 @@ export function Act({
   disabled,
   children,
   label,
+  home = true,
 }: {
   onClick: () => void;
   disabled?: boolean;
   children: ReactNode;
   label?: string;
+  /** false: no "⌂ To the game" beside this back link (another one below already has it). */
+  home?: boolean;
 }) {
-  return (
+  const goHome = useContext(GoHome);
+  const link = (
     <button
       type="button"
       onClick={onClick}
@@ -36,6 +48,16 @@ export function Act({
     >
       {children}
     </button>
+  );
+  // Every "« Back" link gets a "⌂ To the game" link beside it, so no one has to step back screen by screen.
+  if (!goHome || !home || !isBack(children)) return link;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+      {link}
+      <button type="button" onClick={goHome} className="text-left font-bold text-amber-300 hover:underline">
+        ⌂ To the game
+      </button>
+    </span>
   );
 }
 
