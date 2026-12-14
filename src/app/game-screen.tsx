@@ -7,7 +7,6 @@ import {
   CAPITAL_NAME,
   CITIES,
   CITY_DEFS,
-  INN_PER_DAY,
   INN_PRICE,
   OPEN_RADIUS,
   PLACES,
@@ -168,6 +167,19 @@ export function GameScreen({
     <section className="flex flex-col gap-3">
       <StatusLine c={c} />
       <Divider />
+      {!c.fight && (view !== "here" || foe) && (
+        <button
+          type="button"
+          onClick={() => {
+            setView("here");
+            setFoe(null);
+            window.scrollTo({ top: 0 });
+          }}
+          className="fixed right-3 bottom-4 z-40 rounded-full border border-amber-500 bg-zinc-900 px-4 py-2 font-bold text-amber-300 shadow-lg shadow-black/50 hover:bg-zinc-800"
+        >
+          ⌂ To the game
+        </button>
+      )}
 
       {!c.fight && view === "hero" && (
         <HeroMenu
@@ -894,7 +906,7 @@ function Here({
       )}
       {tile.building === "inn" && (
         <Btn onClick={onInn} disabled={busy} tone="go" className="w-full py-3">
-          🛏 Rent a room, full rest ({INN_PRICE} gold, {c.innLeft} of {INN_PER_DAY} left today)
+          🛏 Rent a room, full rest ({INN_PRICE} gold)
         </Btn>
       )}
       {(tile.building === "smithy" || tile.building === "tailor" || tile.building === "carpenter") && (

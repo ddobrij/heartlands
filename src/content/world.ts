@@ -23,14 +23,6 @@ export const STEP_COST = 1;
 export const STAMINA_REGEN_SECONDS = 30;
 
 export const INN_PRICE = 50; // gold for a full rest at the inn
-/** At most this many inn rests in any 24 hours. */
-export const INN_PER_DAY = 3;
-/** Inn rests still allowed now, from the times of the past ones. */
-export function innLeft(rests: Date[], now: Date) {
-  const recent = rests.filter((t) => now.getTime() - t.getTime() < 24 * 3600_000);
-  return { left: Math.max(0, INN_PER_DAY - recent.length), recent, nextAt: recent.length >= INN_PER_DAY ? new Date(Math.min(...recent.map((t) => t.getTime())) + 24 * 3600_000) : null };
-}
-
 export type BuildingKey =
   | "square"
   | "gate"

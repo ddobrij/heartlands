@@ -11,10 +11,15 @@ import { HeroLink } from "./hero-page";
 import { LoginWays } from "./login-ways";
 import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { TUTORIAL } from "@/content/tutorial";
+import { GUILD } from "@/content/guild";
+import { formatCoords } from "@/server/game/world";
+import { ITEMS } from "@/content/items";
+import { TRADERS, TRADER_GROUPS, type TraderGroup } from "@/content/quests";
 import type { CharacterView } from "@/server/game/character-view";
 import { blowOdds } from "@/server/game/combat";
 import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
+import { THEMES, currentTheme, setTheme, type Theme } from "./theme";
 import { getJson, postJson } from "./lib/api";
 import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
 
@@ -129,17 +134,58 @@ function AttackCalc({ c }: { c: CharacterView }) {
 
 function Quests({ c }: { c: CharacterView }) {
   const current = c.tutorial ? c.tutorial.number - 1 : TUTORIAL.length;
+  const done = (k: string) => c.quests.includes(k);
   return (
     <div className="flex flex-col gap-1">
       <h2 className="font-bold">Quest journal</h2>
-      <p className="text-zinc-400">The newcomer&apos;s guide</p>
+      <p className="text-zinc-400">1. The newcomer&apos;s guide</p>
       {TUTORIAL.map((t, i) => (
         <p key={t.event} className={i < current ? "text-zinc-500 line-through" : i === current ? "text-amber-200" : "text-zinc-600"}>
           {i < current ? "✓" : i === current ? "▸" : "·"} {t.title} <span className="text-xs no-underline">({t.reward.gold} gold)</span>
         </p>
       ))}
       {c.tutorial && <p className="mt-1 text-sm text-zinc-400">{c.tutorial.hint}</p>}
-      <p className="mt-2 text-xs text-zinc-500">Quests from merchants and guilds come in stage 2.</p>
+
+      <p className="mt-3 text-zinc-400">2. The Guild Hall</p>
+      <p className="text-sm text-zinc-300">
+        Every city has a Guild Hall with {GUILD.tasksPerDay} new tasks every day: hunt monsters around the city or bring goods. Experience, gold and
+        prizes.
+      </p>
+
+      <p className="mt-3 text-zinc-400">3. Merchant quests</p>
+      <p className="text-xs text-zinc-500">
+        Traders wait out in the wilds around three cities. Each wants one thing once. Help every trader of a ring, then visit its Trademaster for a bonus.
+      </p>
+      {(Object.keys(TRADER_GROUPS) as TraderGroup[]).map((g) => {
+        const ring = TRADERS.filter((t) => t.group === g);
+        const m = TRADER_GROUPS[g].master;
+        const helped = ring.filter((t) => done(t.key)).length;
+        return (
+          <div key={g} className="mt-1 flex flex-col">
+            <p className="font-bold text-amber-300">
+              {TRADER_GROUPS[g].name} <span className="font-normal text-zinc-500">({helped} of {ring.length})</span>
+            </p>
+            {ring.map((t) => (
+              <p key={t.key} className={done(t.key) ? "text-zinc-500 line-through" : "text-zinc-300"}>
+                {done(t.key) ? "✓" : "·"} <span>{t.name}</span>{" "}
+                <span className="text-zinc-500" data-notr>
+                  {formatCoords(t.x, t.y)}
+                </span>{" "}
+                <span className="text-xs">
+                  — {t.quantity} {ITEMS[t.wants].name}
+                </span>
+              </p>
+            ))}
+            <p className={done(m.key) ? "text-zinc-500 line-through" : "text-sky-300"}>
+              {done(m.key) ? "✓" : "★"} <span>{m.name}</span>{" "}
+              <span className="text-zinc-500" data-notr>
+                {formatCoords(m.x, m.y)}
+              </span>
+            </p>
+          </div>
+        );
+      })}
+      <p className="mt-2 text-xs text-zinc-500">A travel map from the Cartographer shows the way.</p>
     </div>
   );
 }
@@ -250,6 +296,47 @@ function LanguagePicker() {
   );
 }
 
+function ThemePicker() {
+  const [theme, pick] = useState<Theme>(() => currentTheme());
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="font-bold">Theme</span>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {(Object.keys(THEMES) as Theme[]).map((k) => {
+          const t = THEMES[k];
+          const on = k === theme;
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setTheme(k);
+                pick(k);
+              }}
+              className={`flex items-center gap-3 rounded border px-2 py-2 text-left ${on ? "border-amber-400" : "border-zinc-700 hover:border-zinc-500"}`}
+            >
+              <span className="flex shrink-0 overflow-hidden rounded border border-zinc-600" aria-hidden>
+                {t.swatch.map((col) => (
+                  <span key={col} className="h-7 w-4" style={{ background: col }} />
+                ))}
+              </span>
+              <span className="flex flex-col">
+                <span className={on ? "font-bold text-amber-300" : "text-zinc-200"}>
+                  {on ? "✓ " : ""}
+                  {t.name}
+                </span>
+                <span className="text-xs text-zinc-500">{t.note}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <span className="text-xs text-zinc-500">The theme changes at once and is kept on this device.</span>
+    </div>
+  );
+}
+
 function DisplaySettings({ c }: { c: CharacterView }) {
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState<Set<string>>(new Set(c.hiddenUi));
@@ -278,6 +365,7 @@ function DisplaySettings({ c }: { c: CharacterView }) {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">Display settings</h2>
+      <ThemePicker />
       <LanguagePicker />
       <p className="text-zinc-500">Choose what the game shows. Hide what you rarely use.</p>
       {DISPLAY_GROUPS.map((g, i) => (

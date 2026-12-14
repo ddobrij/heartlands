@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes.css";
 
 :root {
   /* The game is drawn for a dark screen: keep it dark even when the phone is in light mode. */

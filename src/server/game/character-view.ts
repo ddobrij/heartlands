@@ -21,7 +21,6 @@ import { auraNow, formAttack, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
-import { innLeft } from "@/content/world";
 
 /** Seconds per health point: the Wildborn line heals faster. */
 export const hpPeriod = (c: Pick<Character, "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>) =>
@@ -139,7 +138,6 @@ export function characterView(
     maxMana: c.maxMana,
     stamina: currentStamina(c, now),
     maxStamina: c.maxStamina,
-    innLeft: innLeft(c.innRests ?? [], now).left,
     secondsToNextStamina: secondsToNextStamina(c, now),
     strength: c.strength,
     agility: c.agility,
