@@ -11,6 +11,7 @@ import { getJson } from "./lib/api";
 import { ChatRoom, type Props } from "./city";
 import { Act, Btn, ClanTag, Divider } from "./ui";
 import { ClanCastles, type CastlesData } from "./castle";
+import { HeroPage } from "./hero-page";
 
 export type ClanData = {
   clan: {
@@ -143,7 +144,15 @@ function TextsEditor({ description, rules, busy, run }: { description: string | 
 }
 
 /** Leader and deputies on top, everyone else below. */
-function Roster({ members, extra }: { members: ClanView["members"]; extra?: (m: ClanView["members"][number]) => ReactNode }) {
+function Roster({
+  members,
+  extra,
+  onHero,
+}: {
+  members: ClanView["members"];
+  extra?: (m: ClanView["members"][number]) => ReactNode;
+  onHero?: (name: string) => void;
+}) {
   const heads = members.filter((m) => m.rank !== "member");
   const rest = members.filter((m) => m.rank === "member");
   const row = (m: ClanView["members"][number]) => (
@@ -152,9 +161,15 @@ function Roster({ members, extra }: { members: ClanView["members"]; extra?: (m: 
       <span className="w-5 text-center" aria-hidden>
         {RANK_ICON[m.rank]}
       </span>
-      <span data-notr className={m.rank === "leader" ? "font-bold text-amber-200" : "text-sky-300"}>
+      <button
+        type="button"
+        data-notr
+        onClick={() => onHero?.(m.name)}
+        disabled={!onHero}
+        className={`${m.rank === "leader" ? "font-bold text-amber-200" : "text-sky-300"} enabled:hover:underline`}
+      >
         {m.name}
-      </span>
+      </button>
       <span className="text-zinc-500" data-notr>
         [{m.level}]
       </span>
@@ -206,6 +221,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
   const [confirm, setConfirm] = useState("");
   const [leadTo, setLeadTo] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [hero, setHero] = useState<string | null>(null);
   const [manage, setManage] = useState(false);
   const run = async (body: Record<string, unknown>) => {
     const ok = await act("/api/clan", body);
@@ -217,7 +233,8 @@ export function ClanPage({ c, busy, act, messages }: Props) {
 
   if (data.error) return <p className="text-red-400">{data.error.message}</p>;
   if (!d) return <p className="text-zinc-500">…</p>;
-  if (open) return <OtherClan tag={open} busy={busy} act={act} messages={messages} onBack={() => setOpen(null)} />;
+  if (hero) return <HeroPage name={hero} c={c} onBack={() => setHero(null)} />;
+  if (open) return <OtherClan tag={open} busy={busy} act={act} messages={messages} onBack={() => setOpen(null)} onHero={setHero} />;
   const requests = d.clan?.requests ?? [];
 
   return (
@@ -269,6 +286,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
           <ClanTexts description={d.clan.description} rules={d.clan.rules} />
           <Roster
             members={d.clan.members}
+            onHero={setHero}
             extra={(m) => {
               const full = d.clan!.members.find((x) => x.name === m.name)!;
               return (
@@ -456,7 +474,14 @@ export function ClanRating({ top, asked = [], onOpen }: { top: ClanData["top"]; 
 }
 
 /** Another clan as everyone sees it: leader, deputies, members, and a button to ask to join. */
-function OtherClan({ tag, busy, act, messages, onBack }: Pick<Props, "busy" | "act" | "messages"> & { tag: string; onBack: () => void }) {
+function OtherClan({
+  tag,
+  busy,
+  act,
+  messages,
+  onBack,
+  onHero,
+}: Pick<Props, "busy" | "act" | "messages"> & { tag: string; onBack: () => void; onHero: (name: string) => void }) {
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["clan", "view", tag], queryFn: () => getJson<{ view: ClanView }>(`/api/clan?tag=${encodeURIComponent(tag)}`) });
   const { data: mine } = useQuery({ queryKey: ["clan"], queryFn: () => getJson<ClanData>("/api/clan") });
@@ -487,7 +512,7 @@ function OtherClan({ tag, busy, act, messages, onBack }: Pick<Props, "busy" | "a
             ]}
           />
           <ClanTexts description={v.description} rules={v.rules} />
-          <Roster members={v.members} />
+          <Roster members={v.members} onHero={onHero} />
           {v.mine ? (
             <p className="text-sm text-emerald-400">This is your clan.</p>
           ) : mine?.clan ? (

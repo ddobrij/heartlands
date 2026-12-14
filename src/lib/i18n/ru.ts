@@ -4073,4 +4073,5 @@ export const RU: Dict = {
   "Rules: {0}": "Правила: {0}",
   "{0} gold, from level {1}. Any number of heroes; the tag ({2}–{3} Latin letters or digits) stands before every member's name.": "{0} золота, с {1} уровня. Бойцов сколько угодно; тег ({2}–{3} латинские буквы или цифры) стоит перед именем каждого бойца.",
   "Found a clan in any Guild Hall: {0} gold, from level {1}. A clan has a name, a tag of {2}–{3} Latin letters or digits shown before every member's name, any number of heroes, a description and rules, a treasury and its own chat (Info → Clan).": "Клан основывают в любой Гильдии: {0} золота, с {1} уровня. У клана есть название, тег из {2}–{3} латинских букв или цифр перед именем каждого бойца, сколько угодно героев, описание и правила, казна и свой чат (Инфо → Клан).",
+  "Clan:": "Клан:",
 };

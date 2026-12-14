@@ -4078,4 +4078,5 @@ export const ES: Dict = {
   "Rules: {0}": "Reglas: {0}",
   "{0} gold, from level {1}. Any number of heroes; the tag ({2}–{3} Latin letters or digits) stands before every member's name.": "{0} de oro, desde el nivel {1}. Cualquier número de héroes; la etiqueta ({2}–{3} letras latinas o cifras) va delante del nombre de cada miembro.",
   "Found a clan in any Guild Hall: {0} gold, from level {1}. A clan has a name, a tag of {2}–{3} Latin letters or digits shown before every member's name, any number of heroes, a description and rules, a treasury and its own chat (Info → Clan).": "Un clan se funda en cualquier Sala del Gremio: {0} de oro, desde el nivel {1}. Un clan tiene nombre, una etiqueta de {2}–{3} letras latinas o cifras delante del nombre de cada miembro, cualquier número de héroes, descripción y reglas, un tesoro y su propio chat (Info → Clan).",
+  "Clan:": "Clan:",
 };

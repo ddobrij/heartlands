@@ -104,8 +104,15 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
       </h2>
       <p className="text-zinc-400">
         {h.title} · {ALIGN[h.alignment] ?? h.alignment} · arena rating {h.arena.rating}
-        {h.clan && ` · clan ${h.clan.name}`}
       </p>
+      {h.clan && (
+        <p className="-mt-2 text-zinc-400">
+          <span>Clan:</span>{" "}
+          <span data-notr className="text-zinc-200">
+            {h.clan.name}
+          </span>
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-x-4 text-sm">
         {(Object.keys(STAT_LABEL) as (keyof Hero["stats"])[]).map((k) => (
           <p key={k}>
