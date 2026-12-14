@@ -11,13 +11,13 @@ export const CLAN = {
   nameMax: 24,
   tagMin: 2,
   tagMax: 4,
-  /** An invitation waits this many days, then it is gone. */
+  /** An invitation or a request to join waits this many days, then it is gone. */
   inviteDays: 7,
 };
 
 export type ClanRank = "leader" | "officer" | "member";
 export const CLAN_RANKS: ClanRank[] = ["leader", "officer", "member"];
-export const RANK_LABEL: Record<ClanRank, string> = { leader: "Leader", officer: "Officer", member: "Member" };
+export const RANK_LABEL: Record<ClanRank, string> = { leader: "Leader", officer: "Deputy", member: "Member" };
 
 export const isClanRank = (v: unknown): v is ClanRank => typeof v === "string" && (CLAN_RANKS as string[]).includes(v);
 export const rankOf = (v: string): ClanRank => (isClanRank(v) ? v : "member");

@@ -1,4 +1,5 @@
 import "server-only";
+import { CLAN } from "@/content/clans";
 import { db } from "@/server/db/client";
 import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./character-view";
 import { MINES } from "@/content/gathering";
@@ -45,6 +46,10 @@ export async function loadView(characterId: string, now = new Date()) {
     take: 20,
   });
   const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null } });
+  const clanRequests =
+    fresh.clanId && (fresh.clanRank === "leader" || fresh.clanRank === "officer")
+      ? await db.clanRequest.count({ where: { clanId: fresh.clanId, createdAt: { gte: new Date(now.getTime() - CLAN.inviteDays * 86_400_000) } } })
+      : 0;
   const regrow = { herbs: 0, wood: 0 };
   const tile = fresh.inCity || fresh.insideMine ? null : worldTile(fresh.x, fresh.y);
   if (tile && (tile.herbs || tile.trees)) {
@@ -52,7 +57,7 @@ export async function loadView(characterId: string, now = new Date()) {
     for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
   }
   const bankGear = await db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } });
-  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow);
+  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

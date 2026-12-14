@@ -98,6 +98,7 @@ export function characterView(
   nearby: Nearby[] = [],
   unreadMail = 0,
   regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
+  clanRequests = 0,
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
@@ -174,6 +175,8 @@ export function characterView(
     cityLock: cityLockLeft(c.cityLockUntil, now),
     pvpWait: c.lastPvpAt ? Math.max(0, Math.ceil((c.lastPvpAt.getTime() + PVP.cooldownSeconds * 1000 - now.getTime()) / 1000)) : 0,
     unreadMail,
+    /** Heroes asking to join your clan (only for its leader and deputies). */
+    clanRequests,
     skills: {
       prospecting: c.prospecting,
       mining: c.mining,

@@ -73,7 +73,9 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
             <Act onClick={() => setPage({ kind: "chat" })}>
               » Tavern chat <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>
             </Act>
-            <Act onClick={() => setPage({ kind: "clan" })}>» Clan</Act>
+            <Act onClick={() => setPage({ kind: "clan" })}>
+              » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}
+            </Act>
             <Act onClick={() => setPage({ kind: "online" })}>» Online</Act>
             <Act onClick={() => setPage({ kind: "top" })}>» Top heroes</Act>
             <Act onClick={() => setPage({ kind: "ratings" })}>» Ratings: crafters and classes</Act>

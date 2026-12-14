@@ -766,6 +766,12 @@ function Here({
               ({c.unreadMail} new {c.unreadMail === 1 ? "letter" : "letters"})
             </span>
           )}
+          {c.clanRequests > 0 && (
+            <span className="text-amber-400">
+              {" "}
+              (🛡 {c.clanRequests} {c.clanRequests === 1 ? "request" : "requests"} to your clan)
+            </span>
+          )}
         </Act>
       )}
     </>

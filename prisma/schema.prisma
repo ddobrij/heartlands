@@ -207,6 +207,7 @@ model Character {
   bossHits         BossHit[]
   bossRewards      BossReward[]
   clanInvites      ClanInvite[]
+  clanRequests     ClanRequest[]
   houses           House[]
   houseKeys        HouseKey[]
 
@@ -223,6 +224,7 @@ model Clan {
   createdAt DateTime     @default(now())
   members   Character[]
   invites   ClanInvite[]
+  requests  ClanRequest[]
   castles   Castle[]
 }
 
@@ -248,6 +250,19 @@ model Castle {
 
 /// An invitation to join a clan, waiting for the hero's answer.
 model ClanInvite {
+  id          String    @id @default(cuid())
+  clanId      String
+  clan        Clan      @relation(fields: [clanId], references: [id], onDelete: Cascade)
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([clanId, characterId])
+  @@index([characterId])
+}
+
+/// A hero asks to join a clan; the leader or a deputy approves or declines.
+model ClanRequest {
   id          String    @id @default(cuid())
   clanId      String
   clan        Clan      @relation(fields: [clanId], references: [id], onDelete: Cascade)
