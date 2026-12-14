@@ -1,6 +1,6 @@
 // Wild loot: besides its own drops, any wild monster may drop a gem, a rune,
 // an artifact or a forged piece of gear — but never above its own level.
-// Herbs, fish, ore and wood are never dropped: they are gathered. The chance grows with Ripper (2 × √Ripper %).
+// Herbs, fish, ore and wood are never dropped: they are gathered. The chance grows with Ripper (√Ripper %, as in the old game).
 
 import { ITEMS, type ItemDef, type ItemKey } from "./items";
 import { SIZES } from "./jewels";
@@ -13,9 +13,6 @@ export const LOOT = {
   levelPerRootPrice: 2.5,
   /** Gear power per level (a piece of level L has power about L × this). */
   gearPowerPerLevel: 5,
-  /** Most finds (nearShare %) come from things at most nearLevels below the monster's level, so strong monsters rarely drop trinkets. */
-  nearLevels: 15,
-  nearShare: 75,
 };
 
 /** Never dropped at random: scrolls have their own rule; trophies and boss prizes stay special. */
@@ -34,5 +31,5 @@ export const LOOT_ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter(
   (k) => !NEVER.includes(k) && ((ITEMS[k] as ItemDef).group === "artifact" || k === "rune_stone"),
 );
 
-/** Chance (%) of a random find after a wild kill: 2 × √Ripper (20% at 100, about 35% at 300). */
-export const lootChance = (ripper: number) => Math.round(2 * Math.sqrt(Math.max(0, ripper)) * 100) / 100;
+/** Chance (%) of a random find after a wild kill: √Ripper (10% at 100, about 17% at 300). */
+export const lootChance = (ripper: number) => Math.round(Math.sqrt(Math.max(0, ripper)) * 100) / 100;

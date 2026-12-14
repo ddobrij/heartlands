@@ -243,7 +243,7 @@ async function settleRound(
     if (!slot) {
       const scroll = rollScroll(def.level, serverRng, ripper);
       if (scroll) drops.push(scroll as (typeof drops)[number]);
-      // Anything at most the monster's level may drop too: 2 × √Ripper % a kill.
+      // Anything at most the monster's level may drop too: √Ripper % a kill.
       found = rollWildLoot(def.level, serverRng, ripper);
       if (found && "item" in found) drops.push(found.item as (typeof drops)[number]);
     }
