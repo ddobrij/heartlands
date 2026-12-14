@@ -8,7 +8,7 @@ import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { addExperience } from "./character";
-import { hpPeriod, hpRegen } from "./character-view";
+import { hpPeriod, hpRegen, storedGearView } from "./character-view";
 import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
 import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
 import { loadAction } from "./load";
@@ -453,24 +453,38 @@ export async function sendParcel(request: Request) {
 
 // ---------- Shelter ----------
 
+/** Gear left in the shared chest of the shelter (Gear.stored). */
+const SHELTER_SHELF = "shelter";
+
+/** Pieces of gear and things taken from the shared chest in the last hour. */
+async function takenThisHour(characterId: string, now: Date) {
+  const taken = await db.chestTake.aggregate({
+    where: { characterId, createdAt: { gte: new Date(now.getTime() - 3600_000) } },
+    _sum: { quantity: true },
+  });
+  return taken._sum.quantity ?? 0;
+}
+
 /** GET /api/shelter — what lies in the shared chest. */
 export async function getChest() {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
-  const [items, taken] = await Promise.all([
+  const [items, taken, gear] = await Promise.all([
     db.chestItem.findMany({ where: { quantity: { gt: 0 } }, orderBy: { item: "asc" } }),
     db.chestTake.aggregate({
       where: { characterId: me.id, createdAt: { gte: new Date(Date.now() - 3600_000) } },
       _sum: { quantity: true },
     }),
+    db.gear.findMany({ where: { stored: SHELTER_SHELF }, orderBy: [{ level: "asc" }, { power: "desc" }] }),
   ]);
   return Response.json({
     items: items.filter((i) => Object.hasOwn(ITEMS, i.item)).map((i) => ({ key: i.item, name: ITEMS[i.item as ItemKey].name, quantity: i.quantity })),
+    gear: gear.map(storedGearView),
     canTake: Math.max(0, CITY.chestTakePerHour - (taken._sum.quantity ?? 0)),
   });
 }
 
-/** POST /api/shelter — { action: "rest" } or { action: "put" | "take", item, quantity }. */
+/** POST /api/shelter — { action: "rest" }, { action: "put" | "take", item, quantity } or { action: "put_gear" | "take_gear", gearId }. */
 export async function shelter(request: Request) {
   const e = await enter(request, "shelter");
   if (e.error) return e.error;
@@ -493,6 +507,40 @@ export async function shelter(request: Request) {
     });
   }
 
+  // Gear: leave a loose piece for newcomers, or take one (it counts as one thing this hour).
+  if (body.action === "put_gear" || body.action === "take_gear") {
+    if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
+    const gearId = body.gearId;
+    if (body.action === "put_gear") {
+      const piece = character.gear.find((g) => g.id === gearId);
+      if (!piece) return jsonError("It is not in your bag.", 404);
+      if (piece.equipped) return jsonError("Take it off first.", 400);
+      if (piece.listed) return jsonError("It is on sale at the market.", 400);
+      return run(character, async (tx) => {
+        await saveCharacter(tx, character, {});
+        const moved = await tx.gear.updateMany({
+          where: { id: gearId, ownerId: character.id, equipped: false, listed: false, stored: null },
+          data: { stored: SHELTER_SHELF },
+        });
+        if (moved.count !== 1) throw new Conflict();
+        return [`You leave ${piece.name} in the chest for the newcomers. Kind of you!`];
+      });
+    }
+    if ((await takenThisHour(character.id, now)) >= CITY.chestTakePerHour) {
+      return jsonError(`You can take ${CITY.chestTakePerHour} things an hour from the chest. Come back later.`, 400);
+    }
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      await ensureRoom(tx, character.id, 1);
+      const piece = await tx.gear.findFirst({ where: { id: gearId, stored: SHELTER_SHELF } });
+      if (!piece) throw new Refuse("Someone has already taken it.");
+      const moved = await tx.gear.updateMany({ where: { id: gearId, stored: SHELTER_SHELF }, data: { stored: null, ownerId: character.id, equipped: false } });
+      if (moved.count !== 1) throw new Refuse("Someone has already taken it.");
+      await tx.chestTake.create({ data: { characterId: character.id, quantity: 1 } });
+      return [`You take ${piece.name} from the chest.`];
+    });
+  }
+
   const quantity = positiveInt(body.quantity);
   if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
   const item = body.item as ItemKey;
@@ -506,11 +554,7 @@ export async function shelter(request: Request) {
     });
   }
   if (body.action === "take") {
-    const taken = await db.chestTake.aggregate({
-      where: { characterId: character.id, createdAt: { gte: new Date(now.getTime() - 3600_000) } },
-      _sum: { quantity: true },
-    });
-    const left = CITY.chestTakePerHour - (taken._sum.quantity ?? 0);
+    const left = CITY.chestTakePerHour - (await takenThisHour(character.id, now));
     if (quantity > left) return jsonError(`You can take ${Math.max(0, left)} more things this hour.`, 400);
     return run(character, async (tx) => {
       await saveCharacter(tx, character, {});

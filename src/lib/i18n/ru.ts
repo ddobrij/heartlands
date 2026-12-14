@@ -3982,4 +3982,7 @@ export const RU: Dict = {
   "» Leave the field": "» Уйти с поля",
   "🚪 Walk onto the field ({0}×{1})": "🚪 Выйти на поле ({0}×{1})",
   "{0}: duels from level {1} with stakes (the arena keeps {2}%) and a rating table. {3}: {4} health shared by everyone, comes back after {5}–{6} hours; {7} experience and {8} gold are shared by damage. It roams a field of {9} × {10} cells: walk onto it, find the Champion and strike. After it strikes back it walks off one cell; where it stood you see which way it went. It comes back where it fell.": "{0}: дуэли с уровня {1} со ставками (арена оставляет себе {2}%) и таблица рейтинга. {3}: {4} здоровья на всех, возвращается через {5}–{6} ч; {7} опыта и {8} золота делятся по урону. Бродит по полю {9} × {10} клеток: выйдите на поле, найдите чемпиона и бейте. Ответив на удар, он уходит на клетку дальше; там, где он стоял, видно, куда он ушёл. Возвращается там, где пал.",
+  "You leave {0} in the chest for the newcomers. Kind of you!": "Вы оставляете {0} в сундуке для новичков. Как мило!",
+  "You can take {0} things an hour from the chest. Come back later.": "Из сундука можно брать {0} вещей в час. Загляните позже.",
+  "Someone has already taken it.": "Кто-то уже забрал это.",
 };

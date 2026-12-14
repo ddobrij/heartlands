@@ -3987,4 +3987,7 @@ export const ES: Dict = {
   "» Leave the field": "» Salir del campo",
   "🚪 Walk onto the field ({0}×{1})": "🚪 Entrar en el campo ({0}×{1})",
   "{0}: duels from level {1} with stakes (the arena keeps {2}%) and a rating table. {3}: {4} health shared by everyone, comes back after {5}–{6} hours; {7} experience and {8} gold are shared by damage. It roams a field of {9} × {10} cells: walk onto it, find the Champion and strike. After it strikes back it walks off one cell; where it stood you see which way it went. It comes back where it fell.": "{0}: duelos desde el nivel {1} con apuestas (la arena se queda el {2}%) y una tabla de clasificación. {3}: {4} de salud compartida por todos, vuelve tras {5}–{6} horas; {7} de experiencia y {8} de oro se reparten según el daño. Recorre un campo de {9} × {10} casillas: entra, encuentra al Campeón y golpea. Tras devolver el golpe se aleja una casilla; donde estuvo ves hacia dónde se fue. Vuelve donde cayó.",
+  "You leave {0} in the chest for the newcomers. Kind of you!": "Dejas {0} en el cofre para los novatos. ¡Qué amable!",
+  "You can take {0} things an hour from the chest. Come back later.": "Puedes sacar {0} cosas por hora del cofre. Vuelve más tarde.",
+  "Someone has already taken it.": "Alguien ya se lo ha llevado.",
 };

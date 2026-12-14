@@ -390,7 +390,7 @@ export function GearShelf({
   c: CharacterView;
   stored: StoredGear[];
   busy: boolean;
-  place: "vault" | "chest";
+  place: "vault" | "chest" | "shelter";
   onTake: (id: string) => unknown;
   onPut: (id: string) => unknown;
 }) {
@@ -431,7 +431,7 @@ export function GearShelf({
             ))}
           </select>
           <Btn onClick={() => put && onPut(put.id)} disabled={busy || !put} className="px-3 py-1">
-            Put away
+            {place === "shelter" ? "Leave" : "Put away"}
           </Btn>
         </div>
       )}
@@ -893,6 +893,7 @@ export function ParcelForm({
 
 type ChestData = {
   items: { key: string; name: string; quantity: number }[];
+  gear: StoredGear[];
   canTake: number;
 };
 
@@ -946,6 +947,17 @@ function Shelter({ c, busy, act, messages }: Props) {
         empty="Your bag is empty."
         onDo={(item, quantity) => doAct({ action: "put", item, quantity })}
       />
+      <Divider />
+      {chest.data && (
+        <GearShelf
+          c={c}
+          stored={chest.data.gear}
+          busy={busy}
+          place="shelter"
+          onTake={(gearId) => doAct({ action: "take_gear", gearId })}
+          onPut={(gearId) => doAct({ action: "put_gear", gearId })}
+        />
+      )}
     </div>
   );
 }
