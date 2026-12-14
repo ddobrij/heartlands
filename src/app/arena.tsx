@@ -93,6 +93,30 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
             The way out is the gate ▲ at [{RING.gate.x}, {RING.gate.y}].
           </p>
         )}
+        {b?.here && (
+          <button
+            type="button"
+            onClick={() => setFacing(true)}
+            disabled={busy}
+            className="flex flex-col gap-1 rounded border-2 border-red-500 bg-red-950/60 px-3 py-2 text-left shadow-lg shadow-red-900/40 enabled:hover:border-red-300"
+          >
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-base font-bold text-red-200">
+                🐂 <span>{BOSS.name}</span>
+              </span>
+              <span data-notr className="text-sm text-rose-300">
+                {b.hp}/{b.maxHp}
+              </span>
+            </span>
+            <span className="h-2 w-full rounded bg-zinc-800">
+              <span className="block h-2 rounded bg-red-600" style={{ width: `${(100 * b.hp) / b.maxHp}%` }} />
+            </span>
+            <span className="text-xs font-bold text-amber-300">
+              ⚔ Tap to fight
+              {b.moveIn > 0 && <span className="font-normal text-zinc-400"> {`· walks off in ${b.moveIn} s`}</span>}
+            </span>
+          </button>
+        )}
         <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
           {PAD.map((w, i) =>
             w && !diagonal && w.length === 2 ? (
@@ -114,22 +138,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           )}
         </div>
         <RingMap at={me} boss={!!b?.here} />
-        {b?.here && (
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-zinc-400">
-            <span className="text-zinc-500">Here:</span>
-            <button
-              type="button"
-              onClick={() => setFacing(true)}
-              disabled={busy}
-              className="rounded border border-red-700 px-1.5 text-red-200 enabled:hover:border-red-400"
-            >
-              🐂 <span>{BOSS.name}</span>{" "}
-              <span data-notr className="text-zinc-500">
-                [<span className="text-rose-400">{b.hp}/{b.maxHp}</span>]
-              </span>
-            </button>
-          </div>
-        )}
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (

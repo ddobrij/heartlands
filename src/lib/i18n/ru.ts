@@ -4089,4 +4089,6 @@ export const RU: Dict = {
   "Catch your breath: {0} s before the next blow.": "Переведите дух: {0} с до следующего удара.",
   "The Horned Champion shakes its horns: in {0} s it will walk off.": "Рогатый чемпион трясёт рогами: через {0} с он уйдёт.",
   "The Horned Champion is about to walk off.": "Рогатый чемпион вот-вот уйдёт.",
+  "⚔ Tap to fight": "⚔ Нажмите, чтобы сразиться",
+  "· walks off in {0} s": "· уйдёт через {0} с",
 };

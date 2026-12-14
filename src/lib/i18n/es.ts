@@ -4094,4 +4094,6 @@ export const ES: Dict = {
   "Catch your breath: {0} s before the next blow.": "Recupera el aliento: {0} s hasta el próximo golpe.",
   "The Horned Champion shakes its horns: in {0} s it will walk off.": "El Campeón Astado sacude los cuernos: en {0} s se irá.",
   "The Horned Champion is about to walk off.": "El Campeón Astado está a punto de irse.",
+  "⚔ Tap to fight": "⚔ Toca para luchar",
+  "· walks off in {0} s": "· se irá en {0} s",
 };
