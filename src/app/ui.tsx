@@ -54,7 +54,7 @@ export function Act({
   return (
     <span className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
       {link}
-      <button type="button" onClick={goHome} className="text-left font-bold text-amber-300 hover:underline">
+      <button type="button" onClick={goHome} className="text-left text-sky-400 hover:underline active:text-sky-200">
         ⌂ To the game
       </button>
     </span>
