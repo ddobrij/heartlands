@@ -876,6 +876,21 @@ function Here({
           )}
         </Btn>
       )}
+      {tile.building === "inn" && (
+        <Btn onClick={onInn} disabled={busy} tone="go" className="w-full py-3">
+          🛏 Rent a room, full rest ({INN_PRICE} gold, {c.innLeft} of {INN_PER_DAY} left today)
+        </Btn>
+      )}
+      {(tile.building === "smithy" || tile.building === "tailor" || tile.building === "carpenter") && (
+        <Btn onClick={() => onView("forge")} disabled={busy} tone="go" className="w-full py-3">
+          🚪 Enter {tile.title}
+        </Btn>
+      )}
+      {BUILDING_SCREENS.some((b) => b === tile.building) && (
+        <Btn onClick={() => onView("building")} disabled={busy} tone="go" className="w-full py-3">
+          🚪 Enter {tile.title}
+        </Btn>
+      )}
       {tile.mine && (
         <Btn
           onClick={() => onPlace("enter_mine")}
@@ -902,27 +917,6 @@ function Here({
 
       <Divider />
       <Menu>
-        {tile.building === "inn" && (
-          <Act onClick={onInn} disabled={busy}>
-            » Rent a room, full rest ({INN_PRICE} gold, {c.innLeft} of {INN_PER_DAY} left today)
-          </Act>
-        )}
-        {tile.building === "smithy" && (
-          <Act onClick={() => onView("forge")}>» Forge and upgrade gear</Act>
-        )}
-        {tile.building === "tailor" && (
-          <Act onClick={() => onView("forge")}>
-            » Sew hats, gloves, cloaks, boots
-          </Act>
-        )}
-        {tile.building === "carpenter" && (
-          <Act onClick={() => onView("forge")}>
-            » Carve bows, staves and arrows
-          </Act>
-        )}
-        {BUILDING_SCREENS.some((b) => b === tile.building) && (
-          <Act onClick={() => onView("building")}>» Go inside</Act>
-        )}
         {tile.river && (
           <WildAction
             key={`f${c.digReadyAt}`}

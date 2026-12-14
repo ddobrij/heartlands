@@ -3952,4 +3952,6 @@ export const RU: Dict = {
   "Mud Turtle": "Илистая черепаха",
   "Gloom Shade": "Сумрачная тень",
   "Each round you strike, then the enemy strikes back. Your attack is rolled between strength and attack; the defense between agility and defense. A blow can miss: {0}% + √(foe's agility) − √(your agility), at most {1}%. It can be critical: {2}% + √(your strength) − √(foe's strength), at most {3}% (×{4}).": "Каждый раунд вы бьёте, потом враг бьёт в ответ. Ваша атака выпадает между силой и атакой; защита — между ловкостью и защитой. Удар может промахнуться: {0}% + √(ловкость врага) − √(ваша ловкость), не больше {1}%. Удар может быть критическим: {2}% + √(ваша сила) − √(сила врага), не больше {3}% (×{4}).",
+  "🚪 Enter {0}": "🚪 Войти: {0}",
+  "🛏 Rent a room, full rest ({0} gold, {1} of {2} left today)": "🛏 Снять комнату, полный отдых ({0} золота, осталось {1} из {2} на сегодня)",
 };

@@ -3957,4 +3957,6 @@ export const ES: Dict = {
   "Mud Turtle": "Tortuga del lodo",
   "Gloom Shade": "Sombra lúgubre",
   "Each round you strike, then the enemy strikes back. Your attack is rolled between strength and attack; the defense between agility and defense. A blow can miss: {0}% + √(foe's agility) − √(your agility), at most {1}%. It can be critical: {2}% + √(your strength) − √(foe's strength), at most {3}% (×{4}).": "Cada ronda golpeas y luego el enemigo responde. Tu ataque sale entre fuerza y ataque; la defensa, entre agilidad y defensa. Un golpe puede fallar: {0}% + √(agilidad del enemigo) − √(tu agilidad), como mucho {1}%. Puede ser crítico: {2}% + √(tu fuerza) − √(fuerza del enemigo), como mucho {3}% (×{4}).",
+  "🚪 Enter {0}": "🚪 Entrar: {0}",
+  "🛏 Rent a room, full rest ({0} gold, {1} of {2} left today)": "🛏 Alquilar una habitación, descanso completo ({0} de oro, quedan {1} de {2} hoy)",
 };
