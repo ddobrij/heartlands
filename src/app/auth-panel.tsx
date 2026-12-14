@@ -95,9 +95,6 @@ export function AuthPanel() {
           >
             {authenticated ? "Signing in…" : "Sign in"}
           </button>
-          <p className="text-xs text-zinc-500">
-            With a wallet, email, Google, Apple or X. Every hero gets their own game wallet on Base: no seed phrase, no fees.
-          </p>
         </>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
