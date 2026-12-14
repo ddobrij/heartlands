@@ -415,7 +415,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         {at(ARENA.x, ARENA.y)}: duels from level {DUEL.minLevel} with stakes (the arena keeps {DUEL.feePercent}%) and a rating table. {BOSS.name}:{" "}
         {n(BOSS.maxHp)} health shared by everyone, comes back after {BOSS.respawnHours[0]}–{BOSS.respawnHours[1]} hours; {n(BOSS.rewardXp)}{" "}
         experience and {n(BOSS.rewardGold)} gold are shared by damage. It roams a field of {RING.size} × {RING.size} cells: walk onto it, find the
-        Champion and strike. After it strikes back it walks off one cell; where it stood you see which way it went. It comes back where it fell.
+        Champion, tap it and strike. You strike once every {RING.strikeSeconds} s; after a blow it stays {RING.moveSeconds} s, then walks off one cell, and
+        where it stood you see which way it went. Leave the field at its gate. It comes back where it fell.
       </Small>
       <Small>
         {`Tournaments twice a day at ${TOURNAMENT.hoursUtc.map((h) => `${h}:00`).join(" and ")} UTC: see «Scrolls, auras and tournaments».`}

@@ -34,15 +34,19 @@ export const BOSS = {
 
 /**
  * The field of the Proving Grounds: size × size cells, (1, 1) in the south-west
- * corner. Heroes come in at the gate. The Champion stands on one cell; after it
- * strikes back it walks off one cell (chance in %), and whoever stands where it
- * was sees which way it went. It comes back where it fell.
+ * corner. Heroes come in and leave at the gate. The Champion stands on one cell;
+ * after a blow it stays moveSeconds, then walks off one cell, and whoever stands
+ * where it was sees which way it went. A hero strikes it once every
+ * strikeSeconds, so one alone must follow its tracks. It comes back where it fell.
  */
 export const RING = {
   size: 20,
   gate: { x: 10, y: 1 },
-  moveChance: 100,
+  moveSeconds: 10,
+  strikeSeconds: 10,
 };
+
+export const atGate = (x: number, y: number) => x === RING.gate.x && y === RING.gate.y;
 
 export const inRing = (x: number, y: number) => x >= 1 && y >= 1 && x <= RING.size && y <= RING.size;
 

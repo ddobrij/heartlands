@@ -107,6 +107,8 @@ model Character {
   cityLockUntil DateTime?
   /// When this hero last attacked another hero in the wilds.
   lastPvpAt     DateTime?
+  /// When this hero last struck the Horned Champion.
+  lastBossAt    DateTime?
   /// Portrait from src/content/avatars.ts.
   avatar        String?
   /// What was bought at the Herbalist's Stall today: { day, n: { key: count } }.
@@ -550,6 +552,8 @@ model Boss {
   fromX     Int?
   fromY     Int?
   wentDir   String?
+  /// After a blow it stays this long, then walks off one cell.
+  moveAt    DateTime?
 }
 
 /// Damage a hero did to a boss in its current life.

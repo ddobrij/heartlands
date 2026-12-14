@@ -3,7 +3,7 @@
 // The Proving Grounds: open duel challenges, the rating table and the Horned Champion.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, TOURNAMENT, inRing, winnings, type RingWay } from "@/content/arena";
 import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
@@ -14,7 +14,7 @@ type ArenaData = {
   me: { rating: number; wins: number; losses: number; cooldown: number };
   challenges: { id: string; mine: boolean; name: string; tag?: string | null; level: number; title: string; rating: number; stake: number }[];
   top: { name: string; tag?: string | null; level: number; title: string; rating: number; wins: number; losses: number }[];
-  boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[]; here: boolean; tracks: string | null };
+  boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[]; here: boolean; tracks: string | null; moveIn: number; wait: number; atGate: boolean };
   rewards: { count: number; xp: number; gold: number; items: string[] };
   tournament: {
     startsAt: string;
@@ -37,6 +37,8 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   const queryClient = useQueryClient();
   const data = useQuery({ queryKey: ["arena"], queryFn: () => getJson<ArenaData>("/api/arena"), refetchInterval: c.ring ? 4_000 : 15_000, enabled: here });
   const [stake, setStake] = useState("");
+  // The Champion's own screen, like a hero's in the wilds: open while you face it.
+  const [facing, setFacing] = useState(false);
   if (!here) return null;
   const doAct = async (body: unknown) => {
     const ok = await act("/api/arena", body);
@@ -59,14 +61,38 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
     const b = d?.boss;
     // Diagonal steps only for heroes who keep them on in their display settings.
     const diagonal = !c.hiddenUi.includes("diagonal");
+    const gate = me.x === RING.gate.x && me.y === RING.gate.y;
+
+    if (facing && b) {
+      return (
+        <BossScreen
+          c={c}
+          boss={b}
+          busy={busy}
+          spells={attackSpells}
+          onStrike={async (spell) => {
+            await doAct(spell ? { action: "boss", spell } : { action: "boss" });
+            setFacing(false);
+          }}
+          onBack={() => setFacing(false)}
+        />
+      );
+    }
+
     return (
       <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
         <p className="font-bold text-red-300">
           🏟 {ARENA.name} · field [{me.x}, {me.y}]
         </p>
-        <Btn onClick={() => doAct({ action: "leave_ring" })} disabled={busy} tone="go" className="w-full py-3">
-          🚪 Leave the field
-        </Btn>
+        {gate ? (
+          <Btn onClick={() => doAct({ action: "leave_ring" })} disabled={busy} tone="go" className="w-full py-3">
+            🚪 Leave the field
+          </Btn>
+        ) : (
+          <p className="text-xs text-zinc-500">
+            The way out is the gate ▲ at [{RING.gate.x}, {RING.gate.y}].
+          </p>
+        )}
         <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
           {PAD.map((w, i) =>
             w && !diagonal && w.length === 2 ? (
@@ -88,22 +114,31 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           )}
         </div>
         <RingMap at={me} boss={!!b?.here} />
+        {b?.here && (
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-zinc-400">
+            <span className="text-zinc-500">Here:</span>
+            <button
+              type="button"
+              onClick={() => setFacing(true)}
+              disabled={busy}
+              className="rounded border border-red-700 px-1.5 text-red-200 enabled:hover:border-red-400"
+            >
+              🐂 <span>{BOSS.name}</span>{" "}
+              <span data-notr className="text-zinc-500">
+                [<span className="text-rose-400">{b.hp}/{b.maxHp}</span>]
+              </span>
+            </button>
+          </div>
+        )}
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (
             <p className="text-zinc-500">Slain! Comes back in about {untilText(b.respawnAt)}, where it fell.</p>
           ) : b.here ? (
-            <>
-              <p className="text-red-300">The Horned Champion is here!</p>
-              <div className="h-2 w-full rounded bg-zinc-800">
-                <div className="h-2 rounded bg-red-600" style={{ width: `${(100 * b.hp) / b.maxHp}%` }} />
-              </div>
-              <p className="text-xs text-zinc-500">
-                {b.hp} / {b.maxHp} health · your damage {b.myDamage}. One life for everyone: {BOSS.rewardXp.toLocaleString("en")} experience and{" "}
-                {BOSS.rewardGold.toLocaleString("en")} gold are shared by damage, and the killing blow wins the Champion&apos;s Horn. It hits back for real,
-                then walks off: follow its tracks.
-              </p>
-            </>
+            <p className="text-red-300">
+              The Horned Champion is here! Tap it to fight.
+              {b.moveIn > 0 && <span className="text-amber-300"> {`It walks off in ${b.moveIn} s.`}</span>}
+            </p>
           ) : b.tracks ? (
             <p className="text-amber-300">Fresh tracks: the Horned Champion went {b.tracks}.</p>
           ) : (
@@ -111,23 +146,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
               It is somewhere on the field ({b.hp} / {b.maxHp} health). Walk around and look for it; where it has just stood you will see which way it
               went.
             </p>
-          )}
-          {b && !b.respawnAt && (
-            <div className="mt-1 flex flex-wrap gap-2">
-              <Btn onClick={() => doAct({ action: "boss" })} disabled={busy || c.hp <= 1} tone="danger" className="px-3 py-1">
-                ⚔ Attack
-              </Btn>
-              {b.here &&
-                attackSpells.map((k) => {
-                  const s: SpellDef = SPELLS[k];
-                  const pay = paysStamina(s) ? c.stamina : c.mana;
-                  return (
-                    <Btn key={k} onClick={() => doAct({ action: "boss", spell: k })} disabled={busy || pay < s.cost} className="px-2 py-1 text-xs">
-                      {s.name}
-                    </Btn>
-                  );
-                })}
-            </div>
           )}
           <p className="text-xs text-zinc-500">
             Health {c.hp}/{c.maxHp} · mana {c.mana} · stamina {c.stamina}
@@ -276,6 +294,70 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           <p className="text-zinc-600">Nobody has fought here yet.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Facing the Champion: one blow or one spell, then back to the field. Like facing a hero in the wilds. */
+function BossScreen({
+  c,
+  boss,
+  busy,
+  spells,
+  onStrike,
+  onBack,
+}: {
+  c: CharacterView;
+  boss: ArenaData["boss"];
+  busy: boolean;
+  spells: string[];
+  onStrike: (spell: string | null) => Promise<void>;
+  onBack: () => void;
+}) {
+  // Count both pauses down on screen, from when the screen opened.
+  const [opened] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const gone = Math.floor((nowMs - opened) / 1000);
+  const wait = Math.max(0, boss.wait - gone);
+  const leaves = boss.moveIn > 0 ? Math.max(0, boss.moveIn - gone) : 0;
+  return (
+    <div className="flex flex-col gap-3 rounded border border-red-900 p-2">
+      <h2 className="flex items-center gap-2 font-bold text-red-200">
+        🐂 <span>{BOSS.name}</span>
+      </h2>
+      <div className="h-2 w-full rounded bg-zinc-800">
+        <div className="h-2 rounded bg-red-600" style={{ width: `${(100 * boss.hp) / boss.maxHp}%` }} />
+      </div>
+      <p className="-mt-2 text-xs text-zinc-500">
+        {boss.hp} / {boss.maxHp} health · your damage {boss.myDamage}
+      </p>
+      {boss.moveIn > 0 && (
+        <p className="text-amber-300">{leaves > 0 ? `It walks off in ${leaves} s.` : "It is walking off…"}</p>
+      )}
+      <Btn onClick={() => onStrike(null)} disabled={busy || wait > 0 || c.hp <= 1} tone="danger" className="w-full py-3">
+        {wait > 0 ? <span>{`⚔ Strike (${wait} s)`}</span> : "⚔ Strike"}
+      </Btn>
+      {spells.map((k) => {
+        const sp: SpellDef = SPELLS[k as keyof typeof SPELLS];
+        const pay = paysStamina(sp) ? c.stamina : c.mana;
+        return (
+          <Btn key={k} onClick={() => onStrike(k)} disabled={busy || wait > 0 || pay < sp.cost} className="w-full py-2">
+            <span>{sp.name}</span>{" "}
+            <span className="text-zinc-500">
+              ({sp.cost} {paysStamina(sp) ? <span>stamina</span> : <span>mana</span>})
+            </span>
+          </Btn>
+        );
+      })}
+      <p className="text-xs text-zinc-500">
+        {`One blow or one spell, then ${RING.strikeSeconds} s to catch your breath. It strikes back for real, stays ${RING.moveSeconds} s and walks off: follow its tracks. One life for everyone: ${BOSS.rewardXp.toLocaleString("en")} experience and ${BOSS.rewardGold.toLocaleString("en")} gold are shared by damage, and the killing blow wins the Champion's Horn.`}
+      </p>
+      <Divider />
+      <Act onClick={onBack}>« Back to the field</Act>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RING, RING_WAYS, bossStep, inRing } from "@/content/arena";
+import { atGate as gateCheck } from "@/content/arena";
 
 describe("the Proving Grounds field", () => {
   it("is size × size with the gate inside", () => {
@@ -24,5 +25,16 @@ describe("the Proving Grounds field", () => {
       ways.add(s.way);
     }
     expect([...ways].sort()).toEqual(["e", "n", "ne"]);
+  });
+});
+
+describe("leaving and the pauses", () => {
+  it("only the gate lets you out", () => {
+    expect(gateCheck(RING.gate.x, RING.gate.y)).toBe(true);
+    expect(gateCheck(RING.gate.x, RING.gate.y + 1)).toBe(false);
+  });
+  it("the Champion waits as long as a hero catches breath", () => {
+    expect(RING.moveSeconds).toBe(10);
+    expect(RING.strikeSeconds).toBe(10);
   });
 });

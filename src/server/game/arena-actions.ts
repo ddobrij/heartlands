@@ -1,6 +1,6 @@
 import { heroMagic } from "./sets";
 import "server-only";
-import { ARENA, BOSS, DUEL, RING, RING_WAYS, bossStep, elo, inRing, isRingWay, winnings, type RingWay } from "@/content/arena";
+import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
 import { classTitle } from "@/content/classes";
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, spellPower, type SpellDef, paysStamina } from "@/content/spells";
@@ -45,6 +45,10 @@ export function duelist(c: Character): Duelist {
   };
 }
 
+/** Seconds until this hero may strike the Champion again. */
+const strikeWait = (c: { lastBossAt: Date | null }, now: Date) =>
+  c.lastBossAt ? Math.max(0, Math.ceil(RING.strikeSeconds - (now.getTime() - c.lastBossAt.getTime()) / 1000)) : 0;
+
 /** The boss row, brought back to life if its time has come. */
 async function bossNow(now: Date) {
   // The first time it shows up anywhere on the field; later where it fell.
@@ -54,8 +58,15 @@ async function bossNow(now: Date) {
     update: {},
   });
   if (row.respawnAt && row.respawnAt <= now) {
-    await db.boss.updateMany({ where: { key: BOSS.key, respawnAt: { lte: now } }, data: { hp: BOSS.maxHp, respawnAt: null, fromX: null, fromY: null, wentDir: null } });
-    return { ...row, hp: BOSS.maxHp, respawnAt: null, fromX: null, fromY: null, wentDir: null };
+    await db.boss.updateMany({ where: { key: BOSS.key, respawnAt: { lte: now } }, data: { hp: BOSS.maxHp, respawnAt: null, fromX: null, fromY: null, wentDir: null, moveAt: null } });
+    return { ...row, hp: BOSS.maxHp, respawnAt: null, fromX: null, fromY: null, wentDir: null, moveAt: null };
+  }
+  // Its pause after a blow is over: it walks off one cell and leaves tracks.
+  if (!row.respawnAt && row.moveAt && row.moveAt <= now) {
+    const to = bossStep(row.x, row.y, (n) => serverRng.int(0, n - 1));
+    const data = { x: to.x, y: to.y, fromX: row.x, fromY: row.y, wentDir: to.way, moveAt: null };
+    const moved = await db.boss.updateMany({ where: { key: BOSS.key, moveAt: row.moveAt, respawnAt: null }, data });
+    return moved.count === 1 ? { ...row, ...data } : await db.boss.findUniqueOrThrow({ where: { key: BOSS.key } });
   }
   return row;
 }
@@ -96,6 +107,11 @@ export async function getArena() {
       best: hits.map((h) => ({ name: h.character.name, damage: h.damage })),
       // Only those on its cell see it; only those where it stood see its tracks.
       here: !boss.respawnAt && ring !== null && ring.x === boss.x && ring.y === boss.y,
+      /** Seconds until it walks off (0: it is not about to). */
+      moveIn: boss.moveAt ? Math.max(0, Math.ceil((boss.moveAt.getTime() - now.getTime()) / 1000)) : 0,
+      /** Seconds until you may strike it again. */
+      wait: strikeWait(me, now),
+      atGate: ring !== null && atGate(ring.x, ring.y),
       tracks: ring && !(ring.x === boss.x && ring.y === boss.y) && ring.x === boss.fromX && ring.y === boss.fromY ? wayWord(boss.wentDir) : null,
     },
     tournament: await tournamentInfo(me, now),
@@ -214,6 +230,8 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
     const went = ring.x === boss.fromX && ring.y === boss.fromY ? wayWord(boss.wentDir) : null;
     return jsonError(went ? `You could not strike: the Horned Champion has gone ${went}.` : "The Horned Champion is not here. Look for its tracks.", 400);
   }
+  const wait = strikeWait(c, now);
+  if (wait > 0) return jsonError(`Catch your breath: ${wait} s before the next blow.`, 400);
   const hp = regenSettle(hpRegen(c), now, hpPeriod(c));
   let spend: Record<string, unknown> = {};
   let spell: SpellDef | null = null;
@@ -239,7 +257,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
   const dealt = boss.hp - round.monsterHp;
   const log = round.log.filter((l) => !l.endsWith("is defeated!"));
   let killed = false;
-  let walked: RingWay | null = null;
+  let paused = false;
 
   await db.$transaction(async (tx) => {
     if (dealt > 0) {
@@ -275,23 +293,23 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
         await tx.bossHit.deleteMany({ where: { bossKey: BOSS.key } });
       }
     }
-    // Having struck back, it walks off one cell (it falls where it stands).
-    if (!killed && serverRng.chance(RING.moveChance)) {
-      const to = bossStep(boss.x, boss.y, (n) => serverRng.int(0, n - 1));
-      const moved = await tx.boss.updateMany({
-        where: { key: BOSS.key, x: boss.x, y: boss.y, respawnAt: null },
-        data: { x: to.x, y: to.y, fromX: boss.x, fromY: boss.y, wentDir: to.way },
-      });
-      if (moved.count === 1) walked = to.way;
+    // Having struck back, it stays a little, then walks off (it falls where it stands).
+    if (!killed) {
+      const set = await tx.boss.updateMany({ where: { key: BOSS.key, moveAt: null, respawnAt: null }, data: { moveAt: new Date(now.getTime() + RING.moveSeconds * 1000) } });
+      paused = set.count === 1;
     }
     const lost = round.outcome === "lost" && !killed;
-    const data = lost ? { ...spend, ...(deathData(c, now, log) as object) } : { ...spend, hp: round.playerHp, hpUpdatedAt: hp.updatedAt };
+    const data = lost
+      ? { ...spend, lastBossAt: now, ...(deathData(c, now, log) as object) }
+      : { ...spend, lastBossAt: now, hp: round.playerHp, hpUpdatedAt: hp.updatedAt };
     await saveCharacter(tx, c, data);
   });
   if (killed) log.push(`🏆 The Horned Champion falls! Your blow ends it — the Champion's Horn is yours. Everyone who fought gets a share: collect it here.`);
   else if (dealt > 0) log.push(`The Champion has ${Math.max(0, boss.hp - dealt)} health left.`);
-  const went = walked as RingWay | null; // set inside the transaction
-  if (went && round.outcome !== "lost") log.push(`The Horned Champion turns away and goes ${RING_WAYS[went].word}.`);
+  if (!killed && round.outcome !== "lost") {
+    const leaves = paused ? RING.moveSeconds : Math.max(0, Math.ceil(((boss.moveAt?.getTime() ?? now.getTime()) - now.getTime()) / 1000));
+    log.push(leaves > 0 ? `The Horned Champion shakes its horns: in ${leaves} s it will walk off.` : "The Horned Champion is about to walk off.");
+  }
   return Response.json({ character: await loadView(c.id), log });
 }
 
@@ -302,7 +320,9 @@ async function enterRing(c: Character) {
 }
 
 async function leaveRing(c: Character) {
-  if (!ringOf(c)) return jsonError("You are not on the field.", 400);
+  const ring = ringOf(c);
+  if (!ring) return jsonError("You are not on the field.", 400);
+  if (!atGate(ring.x, ring.y)) return jsonError(`The way out is the gate at [${RING.gate.x}, ${RING.gate.y}].`, 400);
   await db.$transaction((tx) => saveCharacter(tx, c, { ringX: null, ringY: null }));
   return Response.json({ character: await loadView(c.id), log: ["You leave the field."] });
 }
