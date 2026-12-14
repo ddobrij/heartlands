@@ -509,7 +509,7 @@ function LogLine({ line }: { line: string }) {
   }
   if (/ grows to \d+!/.test(line)) {
     return (
-      <p className="rounded border border-sky-700 bg-sky-950 px-2 py-1 text-sky-200">
+      <p className="rounded border border-red-700 bg-red-950 px-2 py-1 font-bold text-red-300">
         ▲ {line}
       </p>
     );

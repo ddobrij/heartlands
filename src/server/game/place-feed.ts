@@ -75,7 +75,7 @@ export async function getPlace() {
   return Response.json({
     pvp: !pvpSafe(c),
     nearby: await nearbyOf(c, now),
-    feed: events.map((e) => ({ id: e.id, name: e.name, level: e.level, kind: e.kind, text: e.text, at: e.createdAt, mine: e.authorId === c.id })),
+    feed: events.map((e) => ({ id: e.id, who: e.authorId, name: e.name, level: e.level, kind: e.kind, text: e.text, at: e.createdAt, mine: e.authorId === c.id })),
   });
 }
 

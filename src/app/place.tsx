@@ -15,6 +15,7 @@ type FeedData = {
   nearby: Foe[];
   feed: {
     id: string;
+    who: string;
     name: string;
     level: number;
     kind: "act" | "say";
@@ -70,37 +71,112 @@ export function PlayersHere({ c, onPick }: { c: CharacterView; onPick?: (foe: Fo
   );
 }
 
-/** What happened here lately: other heroes' blows, kills and words, below your actions. */
+/** What happened here lately: other heroes' blows, kills and words, below your actions.
+ * Tap a hero's name to write to them right here. */
 export function PlaceFeed({ c }: { c: CharacterView }) {
   const q = useFeed(c);
+  const queryClient = useQueryClient();
   const feed = q.data?.feed ?? [];
+  const [to, setTo] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toMe = (t: string) => t.toLowerCase().startsWith(`${c.name.toLowerCase()},`);
+
+  async function send() {
+    if (!to || !text.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await postJson("/api/place", { action: "say", text: `${to}, ${text.trim()}` });
+      setText("");
+      setTo(null);
+      await queryClient.invalidateQueries({ queryKey: ["place", placeId(c)] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
-      <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
+    <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
       <p className="text-xs text-zinc-500">
         Here and now (last {PLACE.feedMinutes} min)
       </p>
+      {to && (
+        <form
+          className="my-1 flex gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void send();
+          }}
+        >
+          <input
+            autoFocus
+            value={text}
+            onChange={(ev) => setText(ev.target.value)}
+            maxLength={PLACE.sayLength - to.length - 2}
+            placeholder={`${to}, …`}
+            aria-label="Write a message…"
+            className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100"
+          />
+          <button type="submit" disabled={sending || !text.trim()} className="rounded border border-sky-700 px-3 text-sky-300 disabled:opacity-40">
+            Say
+          </button>
+          <button type="button" onClick={() => setTo(null)} className="px-1 text-zinc-500" aria-label="Close">
+            ✕
+          </button>
+        </form>
+      )}
+      {error && <p className="text-xs text-red-400">{error}</p>}
       {feed.length === 0 && (
         <p className="text-xs text-zinc-600">
           Quiet. Nothing has happened here lately.
         </p>
       )}
       {feed.map((e) => (
-        <p key={e.id} className={e.mine ? "opacity-80" : ""}>
+        <p
+          key={e.id}
+          className={
+            e.kind === "say" && !e.mine && toMe(e.text)
+              ? "rounded bg-violet-950/70 px-1"
+              : e.mine
+                ? "opacity-80"
+                : ""
+          }
+        >
           <span className="text-xs text-zinc-600" data-notr>
             {time(e.at)}{" "}
           </span>
-          <span
-            data-notr
-            className={e.mine ? "text-emerald-300" : "text-sky-300"}
-          >
-            {e.name}
-          </span>
+          {e.mine ? (
+            <span data-notr className="text-emerald-300">
+              {e.name}
+            </span>
+          ) : (
+            <button
+              type="button"
+              data-notr
+              onClick={() => {
+                setTo(e.name);
+                setError(null);
+              }}
+              className="text-sky-300 underline decoration-dotted underline-offset-2 hover:text-sky-200"
+            >
+              {e.name}
+            </button>
+          )}
           {e.kind === "say" ? (
             <>
               <span className="text-zinc-500">: </span>
-              <span data-notr className="text-zinc-100">
+              <span data-notr className="text-violet-200">
                 {e.text}
               </span>
+            </>
+          ) : / grows to \d+/.test(e.text) ? (
+            <>
+              {" "}
+              <span className="font-bold text-red-400">▲ {e.text}</span>
             </>
           ) : (
             <>
