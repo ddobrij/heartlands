@@ -6,7 +6,9 @@ export const CLAN = {
   foundPrice: 150_000,
   /** A founder must be at least this level. */
   foundLevel: 10,
-  maxMembers: 30,
+  /** No limit on how many heroes a clan has. Description and rules, written by the leader and deputies: */
+  descriptionMax: 500,
+  rulesMax: 1500,
   nameMin: 3,
   nameMax: 24,
   tagMin: 2,

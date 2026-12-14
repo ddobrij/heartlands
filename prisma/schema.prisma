@@ -50,15 +50,15 @@ model Session {
 
 /// One character per player for now.
 model Character {
-  id        String    @id @default(cuid())
-  playerId  String    @unique
-  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  id        String     @id @default(cuid())
+  playerId  String     @unique
+  player    Player     @relation(fields: [playerId], references: [id], onDelete: Cascade)
   name      String // as the player typed it, e.g. "Aria"
-  nameKey   String    @unique // lowercase, so "aria" and "ARIA" cannot both exist
+  nameKey   String     @unique // lowercase, so "aria" and "ARIA" cannot both exist
   innRests  DateTime[] @default([]) // inn nights in the last day (at most INN.perDay)
   alignment Alignment
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 
   level      Int @default(1)
   xp         Int @default(0) // total experience
@@ -104,9 +104,9 @@ model Character {
   arenaLosses   Int               @default(0)
   lastDuelAt    DateTime?
   /// After losing a fight to another hero: they wake up in the capital and may not leave a city until then.
-  cityLockUntil  DateTime?
+  cityLockUntil DateTime?
   /// When this hero last attacked another hero in the wilds.
-  lastPvpAt      DateTime?
+  lastPvpAt     DateTime?
   /// Portrait from src/content/avatars.ts.
   avatar        String?
   /// What was bought at the Herbalist's Stall today: { day, n: { key: count } }.
@@ -217,15 +217,18 @@ model Character {
 
 /// A clan: a band of heroes with a short tag, a treasury and its own chat (ChatMessage room "clan:<id>").
 model Clan {
-  id        String       @id @default(cuid())
-  name      String       @unique
-  tag       String       @unique
-  treasury  Int          @default(0)
-  createdAt DateTime     @default(now())
-  members   Character[]
-  invites   ClanInvite[]
-  requests  ClanRequest[]
-  castles   Castle[]
+  id          String        @id @default(cuid())
+  name        String        @unique
+  tag         String        @unique
+  treasury    Int           @default(0)
+  /// Written by the leader and deputies; shown to everyone.
+  description String?
+  rules       String?
+  createdAt   DateTime      @default(now())
+  members     Character[]
+  invites     ClanInvite[]
+  requests    ClanRequest[]
+  castles     Castle[]
 }
 
 /// A castle: who holds it, and its gate and citadel in the current (or last) siege.

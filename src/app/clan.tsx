@@ -18,6 +18,8 @@ export type ClanData = {
     name: string;
     tag: string;
     treasury: number;
+    description: string | null;
+    rules: string | null;
     score: number;
     members: { name: string; level: number; rank: ClanRank; online: boolean; here: boolean; hp: number; maxHp: number; me: boolean }[];
     requests: { name: string; level: number; at: string; inClan: boolean }[];
@@ -34,12 +36,13 @@ export type ClanView = {
   name: string;
   tag: string;
   score: number;
+  description: string | null;
+  rules: string | null;
   founded: string;
   castles: number;
   members: { name: string; level: number; rank: ClanRank; online: boolean }[];
   mine: boolean;
   asked: boolean;
-  full: boolean;
 };
 
 const RANK_ICON: Record<ClanRank, string> = { leader: "👑", officer: "🛡", member: "·" };
@@ -73,6 +76,68 @@ function Banner({ tag, name, chips }: { tag: string; name: string; chips: ReactN
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The clan's own words: a description under the banner and its rules, folded. */
+function ClanTexts({ description, rules }: { description: string | null; rules: string | null }) {
+  const [open, setOpen] = useState(false);
+  if (!description && !rules) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {description && (
+        <p data-notr className="border-l-2 border-amber-700 pl-3 whitespace-pre-line text-zinc-300 italic">
+          {description}
+        </p>
+      )}
+      {rules && (
+        <div className="rounded border border-zinc-700">
+          <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between px-3 py-2 text-left font-bold text-amber-200">
+            <span>📜 Clan rules</span>
+            <span className="text-zinc-500">{open ? "▾" : "▸"}</span>
+          </button>
+          {open && (
+            <p data-notr className="border-t border-zinc-800 px-3 py-2 text-sm whitespace-pre-line text-zinc-300">
+              {rules}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** For the leader and deputies: write the description and the rules. */
+function TextsEditor({ description, rules, busy, run }: { description: string | null; rules: string | null; busy: boolean; run: (body: Record<string, unknown>) => Promise<boolean> }) {
+  const [desc, setDesc] = useState(description ?? "");
+  const [rule, setRule] = useState(rules ?? "");
+  const changed = desc !== (description ?? "") || rule !== (rules ?? "");
+  const box = "w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100 placeholder:text-zinc-600";
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs tracking-wide text-zinc-500 uppercase">Description and rules</p>
+      <label className="flex flex-col gap-1">
+        <span className="flex justify-between text-sm text-zinc-400">
+          <span>Description</span>
+          <span className="text-xs text-zinc-600" data-notr>
+            {desc.length}/{CLAN.descriptionMax}
+          </span>
+        </span>
+        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={CLAN.descriptionMax} rows={3} placeholder="Who you are and whom you look for…" className={box} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="flex justify-between text-sm text-zinc-400">
+          <span>Rules</span>
+          <span className="text-xs text-zinc-600" data-notr>
+            {rule.length}/{CLAN.rulesMax}
+          </span>
+        </span>
+        <textarea value={rule} onChange={(e) => setRule(e.target.value)} maxLength={CLAN.rulesMax} rows={5} placeholder={"1. …\n2. …"} className={box} />
+      </label>
+      <Btn onClick={() => run({ action: "write", description: desc, rules: rule })} disabled={busy || !changed} tone="gold" className="w-full py-2">
+        Save
+      </Btn>
     </div>
   );
 }
@@ -193,7 +258,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
             chips={[
               <span key="r">★ <span>Rating</span> {d.clan.score}</span>,
               <span key="m">
-                👥 {d.clan.members.length}/{CLAN.maxMembers}
+                👥 {d.clan.members.length}
               </span>,
               <span key="t">💰 {d.clan.treasury.toLocaleString("en")} <span>gold</span></span>,
               <span key="y">
@@ -201,6 +266,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
               </span>,
             ]}
           />
+          <ClanTexts description={d.clan.description} rules={d.clan.rules} />
           <Roster
             members={d.clan.members}
             extra={(m) => {
@@ -253,6 +319,8 @@ export function ClanPage({ c, busy, act, messages }: Props) {
                       </div>
                     ))}
                   </div>
+
+                  <TextsEditor key={`${d.clan.description}|${d.clan.rules}`} description={d.clan.description} rules={d.clan.rules} busy={busy} run={run} />
 
                   <div className="flex flex-col gap-1">
                     <p className="text-xs tracking-wide text-zinc-500 uppercase">Invite a hero</p>
@@ -410,7 +478,7 @@ function OtherClan({ tag, busy, act, messages, onBack }: Pick<Props, "busy" | "a
             chips={[
               <span key="r">★ <span>Rating</span> {v.score}</span>,
               <span key="m">
-                👥 {v.members.length}/{CLAN.maxMembers}
+                👥 {v.members.length}
               </span>,
               ...(v.castles > 0 ? [<span key="c">🏰 {v.castles}</span>] : []),
               <span key="f">
@@ -418,6 +486,7 @@ function OtherClan({ tag, busy, act, messages, onBack }: Pick<Props, "busy" | "a
               </span>,
             ]}
           />
+          <ClanTexts description={v.description} rules={v.rules} />
           <Roster members={v.members} />
           {v.mine ? (
             <p className="text-sm text-emerald-400">This is your clan.</p>
@@ -430,8 +499,6 @@ function OtherClan({ tag, busy, act, messages, onBack }: Pick<Props, "busy" | "a
                 » Take back the request
               </Act>
             </div>
-          ) : v.full ? (
-            <p className="text-sm text-zinc-500">The clan is full ({CLAN.maxMembers} heroes).</p>
           ) : (
             <>
               <Btn onClick={() => run({ action: "request", tag: v.tag })} disabled={busy} tone="go" className="w-full py-3">
@@ -469,7 +536,7 @@ export function FoundClan({ c, busy, act }: Omit<Props, "messages">) {
     <div className="flex flex-col gap-2 rounded border border-emerald-900 p-2">
       <p className="font-bold text-emerald-300">Found a clan</p>
       <p className="text-sm text-zinc-500">
-        {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. Up to {CLAN.maxMembers} heroes; the tag ({CLAN.tagMin}–{CLAN.tagMax} Latin
+        {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. Any number of heroes; the tag ({CLAN.tagMin}–{CLAN.tagMax} Latin
         letters or digits) stands before every member&apos;s name.
       </p>
       <div className="flex flex-wrap items-center gap-3">

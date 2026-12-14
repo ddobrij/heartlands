@@ -12,6 +12,7 @@ import { loadAction } from "./load";
 import { regenNow, regenSettle } from "./regen";
 import { heroMagic } from "./sets";
 import { Conflict, loadView } from "./view";
+import { cleanText } from "./talk";
 import { atBuilding } from "./world";
 
 const ONLINE_MINUTES = 15;
@@ -60,6 +61,8 @@ async function publicClan(me: { id: string; clanId: string | null }, tag: string
       name: row.name,
       tag: row.tag,
       score: clanScore(row.members),
+      description: row.description,
+      rules: row.rules,
       founded: row.createdAt,
       castles: (await db.castle.count({ where: { ownerClanId: row.id } })),
       members: row.members
@@ -67,7 +70,6 @@ async function publicClan(me: { id: string; clanId: string | null }, tag: string
         .sort(byRank),
       mine: me.clanId === row.id,
       asked: Boolean(asked && inviteFresh(asked.createdAt, now)),
-      full: row.members.length >= CLAN.maxMembers,
     },
   });
 }
@@ -109,6 +111,8 @@ export async function getClan(request: Request) {
         name: row.name,
         tag: row.tag,
         treasury: row.treasury,
+        description: row.description,
+        rules: row.rules,
         score: clanScore(row.members),
         members: row.members
           .map((m) => ({
@@ -140,7 +144,7 @@ export async function getClan(request: Request) {
   return Response.json({ clan, rank: rankOf(me.clanRank), invites, asked, top, heal: bestHeal(me) });
 }
 
-/** POST /api/clan — { action, … }: found, invite, accept, decline, request, cancel_request, approve, reject, leave, kick, promote, demote, lead, deposit, withdraw, disband, heal. */
+/** POST /api/clan — { action, … }: found, invite, accept, decline, request, cancel_request, approve, reject, write, leave, kick, promote, demote, lead, deposit, withdraw, disband, heal. */
 export async function clanAction(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
@@ -182,8 +186,6 @@ export async function clanAction(request: Request) {
     }
     if (me.clanId) return jsonError("Leave your clan first.", 400);
     return run(me.id, async (tx) => {
-      const count = await tx.character.count({ where: { clanId: invite.clanId } });
-      if (count >= CLAN.maxMembers) throw new Refuse(`The clan is full (${CLAN.maxMembers} heroes).`);
       await saveCharacter(tx, me, { clanId: invite.clanId, clanRank: "member" });
       await tx.clanInvite.deleteMany({ where: { characterId: me.id } });
       await tx.clanRequest.deleteMany({ where: { characterId: me.id } });
@@ -202,8 +204,6 @@ export async function clanAction(request: Request) {
       });
     }
     if (me.clanId) return jsonError("Leave your clan first.", 400);
-    const count = await db.character.count({ where: { clanId: target.id } });
-    if (count >= CLAN.maxMembers) return jsonError(`The clan is full (${CLAN.maxMembers} heroes).`, 400);
     const heads = await db.character.findMany({ where: { clanId: target.id, clanRank: { in: ["leader", "officer"] } }, select: { id: true } });
     return run(me.id, async (tx) => {
       await tx.clanRequest.upsert({
@@ -242,8 +242,6 @@ export async function clanAction(request: Request) {
     if (!target) return jsonError("No hero by that name.", 404);
     if (target.id === me.id) return jsonError("You are already here.", 400);
     if (target.clanId) return jsonError(`${target.name} is already in a clan.`, 400);
-    const count = await db.character.count({ where: { clanId } });
-    if (count >= CLAN.maxMembers) return jsonError(`The clan is full (${CLAN.maxMembers} heroes).`, 400);
     return run(me.id, async (tx) => {
       await tx.clanInvite.upsert({
         where: { clanId_characterId: { clanId, characterId: target.id } },
@@ -279,14 +277,29 @@ export async function clanAction(request: Request) {
       return jsonError(`${target.name} has already joined a clan.`, 400);
     }
     return run(me.id, async (tx) => {
-      const count = await tx.character.count({ where: { clanId } });
-      if (count >= CLAN.maxMembers) throw new Refuse(`The clan is full (${CLAN.maxMembers} heroes).`);
       const joined = await tx.character.updateMany({ where: { id: target.id, clanId: null }, data: { clanId, clanRank: "member" } });
       if (joined.count !== 1) throw new Refuse(`${target.name} has already joined a clan.`);
       await tx.clanRequest.deleteMany({ where: { characterId: target.id } });
       await tx.clanInvite.deleteMany({ where: { characterId: target.id } });
       await tx.message.create({ data: { fromId: me.id, toId: target.id, text: `Welcome to the clan [${clan.tag}] ${clan.name}!` } });
       return [`${target.name} joins the clan!`];
+    });
+  }
+
+  if (action === "write") {
+    if (!mayInvite(rank)) return jsonError("Only the leader and deputies write the description and rules.", 400);
+    const field = (v: unknown, max: number, what: string) => {
+      if (v === undefined || v === null || (typeof v === "string" && !v.trim())) return { ok: true as const, text: null };
+      const t = cleanText(v, max);
+      return t.ok ? { ok: true as const, text: t.text } : { ok: false as const, reason: `${what}: ${t.reason}` };
+    };
+    const description = field(body.description, CLAN.descriptionMax, "Description");
+    if (!description.ok) return jsonError(description.reason, 400);
+    const rules = field(body.rules, CLAN.rulesMax, "Rules");
+    if (!rules.ok) return jsonError(rules.reason, 400);
+    return run(me.id, async (tx) => {
+      await tx.clan.update({ where: { id: clanId }, data: { description: description.text, rules: rules.text } });
+      return ["The clan's description and rules are saved."];
     });
   }
 
