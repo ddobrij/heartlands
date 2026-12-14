@@ -116,7 +116,7 @@ export async function jeweller(request: Request) {
     const stats = gemStats(item);
     if (!stats) return jsonError("That is not a gem.", 400);
     if (typeof body.gearId !== "string") return jsonError("Into which piece?", 400);
-    const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id } });
+    const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id, stored: null } });
     if (!piece) return jsonError("You do not have that.", 404);
     if (piece.listed) return jsonError("It is on sale at the market.", 400);
     const why = canSet(piece.gems, item);
@@ -239,7 +239,7 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
     const sig = signatureOf(typeof body.word === "string" ? body.word : null);
     if (!sig) return jsonError("Unknown signature.", 400);
     if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
-    const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id } });
+    const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id, stored: null } });
     if (!piece) return jsonError("You do not have that.", 404);
     if (piece.listed) return jsonError("It is on sale at the market.", 400);
     const why = canSign(piece, sig);

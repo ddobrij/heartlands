@@ -3,6 +3,7 @@ import { currentTask } from "@/content/tutorial";
 import { progressTutorial } from "./tutorial-progress";
 import { CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, POISONING, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import { atBuilding } from "./world";
+import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
@@ -190,7 +191,7 @@ export async function changeGear(request: Request) {
   if (character.fight) return jsonError("Not in the middle of a fight!", 400);
   if (typeof body.id !== "string") return jsonError("Which piece?", 400);
   const lucky = await luckyRngFor(character);
-  const piece = await db.gear.findFirst({ where: { id: body.id, ownerId: character.id } });
+  const piece = await db.gear.findFirst({ where: { id: body.id, ownerId: character.id, stored: null } });
   if (!piece || !isGearKind(piece.kind)) return jsonError("You do not have that.", 404);
   if (piece.listed) return jsonError("It is on sale at the market. Take it back first.", 400);
 
@@ -213,10 +214,18 @@ export async function changeGear(request: Request) {
       await db.$transaction((tx) => syncLife(tx, character.id));
       log = `You take off the ${piece.name}.`;
     } else if (body.action === "rename") {
+      if (!atBuilding(character, "engraver")) return jsonError("Names are cut at the Engraver's Workshop.", 400);
+      if (piece.title) return jsonError(`It already has a name: «${piece.title}». A name is given only once.`, 400);
       const title = typeof body.title === "string" ? body.title.trim().replace(/\s+/g, " ") : "";
-      if (title && !/^[A-Za-z0-9][A-Za-z0-9 '\-]{1,23}$/.test(title)) return jsonError("A name is 2–24 English letters, digits, spaces, ' or -.", 400);
-      await db.gear.update({ where: { id: piece.id }, data: { title: title || null } });
-      log = title ? `You name it «${title}».` : `The ${piece.name} has no name again.`;
+      if (!/^[A-Za-z0-9][A-Za-z0-9 '\-]{1,23}$/.test(title)) return jsonError("A name is 2–24 English letters, digits, spaces, ' or -.", 400);
+      if (character.gold < CITY.nameGold) return jsonError(`A name costs ${CITY.nameGold} gold.`, 400);
+      await db.$transaction(async (tx) => {
+        const paid = await tx.character.updateMany({ where: { id: character.id, gold: { gte: CITY.nameGold } }, data: { gold: { decrement: CITY.nameGold } } });
+        if (paid.count !== 1) throw new Conflict();
+        const named = await tx.gear.updateMany({ where: { id: piece.id, title: null }, data: { title } });
+        if (named.count !== 1) throw new Conflict();
+      });
+      log = `The engraver cuts «${title}» into the ${piece.name}. (−${CITY.nameGold} gold)`;
     } else if (body.action === "repair") {
       const craft = GEAR[piece.kind].craft;
       if (!atBuilding(character, CRAFTS[craft].building)) return jsonError(`Repair it at the ${CRAFT_PLACE[craft]}.`, 400);

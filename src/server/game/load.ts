@@ -26,7 +26,7 @@ export async function loadAction(request: Request) {
 
   const character = await db.character.findUnique({
     where: { playerId: player.id },
-    include: { fight: true, gear: true },
+    include: { fight: true, gear: { where: { stored: null } } },
   });
   if (!character) return { error: jsonError("Create a character first.", 404) };
   return { player, character, body };

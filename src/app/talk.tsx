@@ -10,7 +10,7 @@ import { ITEMS, type ItemDef } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING } from "@/content/monsters";
 import { COMPANION } from "@/content/taming";
-import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
+import { INN_PER_DAY, INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
 import { Act, Divider, Icon, Menu, Smileys } from "./ui";
 import { monsterIcon } from "@/content/icons";
@@ -443,7 +443,7 @@ function Book({ book }: { book: BookKey }) {
           <P>
             Each step on the world map costs 1 stamina. Stamina comes back by itself, 1 point every{" "}
             {STAMINA_REGEN_SECONDS} s; health 1 point every {COMBAT.hpRegenSeconds} s. A room at the inn ({INN_PRICE}{" "}
-            gold) restores everything at once.
+            gold, at most {INN_PER_DAY} times a day) restores everything at once.
           </P>
           <P>Experience comes from monsters of the wilds and from growing your gathering skills. Each level gives 5 stat points.</P>
           <P>More in the books on experience, classes, spells, runes, shops and places below.</P>

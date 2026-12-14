@@ -9,7 +9,7 @@ import { CITY_DEFS, type CityKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { StackPicker } from "./city";
+import { GearShelf, StackPicker } from "./city";
 import { Act, Btn, Divider, Menu } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
@@ -29,6 +29,7 @@ export type HouseData = {
     sellBack: number | null;
     chestSize: number;
     chest: { key: string; name: string; quantity: number }[] | null;
+    chestGear: CharacterView["bankGear"] | null;
     keys: { name: string; until: string | null }[] | null;
     myKey: { until: string | null } | null;
     freeKeys: number;
@@ -126,7 +127,7 @@ export function HousePanel({
     data?.here && data.here.x === c.x && data.here.y === c.y ? data.here : null;
   if (!h) return null;
   const mine = h.owner?.mine === true;
-  const held = h.chest?.reduce((s, i) => s + i.quantity, 0) ?? 0;
+  const held = (h.chest?.reduce((s, i) => s + i.quantity, 0) ?? 0) + (h.chestGear?.length ?? 0);
   const canEnter = mine || h.myKey !== null;
   const enter = canEnter && !inside && (
     <Btn onClick={onEnter} disabled={busy} tone="go" className="px-3 py-1">
@@ -198,7 +199,7 @@ export function HousePanel({
             <>
               <p className="font-bold">Chest</p>
               <p className="text-xs text-zinc-500">
-                {h.chest.reduce((s, i) => s + i.quantity, 0)} / {h.chestSize}{" "}
+                {held} / {h.chestSize}{" "}
                 things. Your key opens it too.
               </p>
               <StackPicker
@@ -225,6 +226,14 @@ export function HousePanel({
                   » Put everything from the bag into the chest
                 </Act>
               )}
+              <GearShelf
+                c={c}
+                stored={h.chestGear ?? []}
+                busy={busy}
+                place="chest"
+                onTake={(gearId) => doAct({ action: "take_gear", gearId })}
+                onPut={(gearId) => doAct({ action: "put_gear", gearId })}
+              />
             </>
           )}
           {h.rentPrice > 0 && (h.myKey?.until || !h.myKey) && (
@@ -303,6 +312,14 @@ export function HousePanel({
               » Put everything from the bag into the chest
             </Act>
           )}
+          <GearShelf
+            c={c}
+            stored={h.chestGear ?? []}
+            busy={busy}
+            place="chest"
+            onTake={(gearId) => doAct({ action: "take_gear", gearId })}
+            onPut={(gearId) => doAct({ action: "put_gear", gearId })}
+          />
 
           <Divider />
           <p className="font-bold">Keys</p>

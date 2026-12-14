@@ -81,10 +81,9 @@ export async function heroClass(request: Request) {
     if (character.mastery) return jsonError("You already have a mastery.", 400);
     if (character.xp < CLASS_RULES.masteryXp) return jsonError(`You need ${CLASS_RULES.masteryXp.toLocaleString("en")} experience.`, 400);
     if (character.trialPassed !== who.key) return jsonError("Win the trial first: fight the Warden of the Trial without any gear.", 400);
-    const gold = L * CLASS_RULES.masteryGoldPerLevel;
-    if (character.gold < gold) return jsonError(`It costs ${gold} gold.`, 400);
-    data = { ...freshStats(character), mastery: who.key, trialPassed: null, gold: { decrement: gold } };
-    log = [TRAINER_LORE[who.key].rite, `${def.trainer.name} teaches you the last secrets. You are now ${article(def.name)}! (−${gold} gold)`, freeLine(L)];
+    // The trial is the price: a mastery costs no gold.
+    data = { ...freshStats(character), mastery: who.key, trialPassed: null };
+    log = [TRAINER_LORE[who.key].rite, `${def.trainer.name} teaches you the last secrets. You are now ${article(def.name)}!`, freeLine(L)];
   } else if (body.action === "reset") {
     if (who.kind !== "unbinder") return jsonError("Only the Unbinder can do that.", 400);
     const gold = L * CLASS_RULES.resetGoldPerLevel;

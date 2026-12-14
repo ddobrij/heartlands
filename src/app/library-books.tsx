@@ -15,7 +15,7 @@ import { RUNECRAFT, SIGNATURES } from "@/content/runes";
 import { SETS, SET_PIECES } from "@/content/sets";
 import { SHOP_GOODS, goodName } from "@/content/shop";
 import { ALL_ORES, SMITHING } from "@/content/smithing";
-import { SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
+import { SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
 
 const CLASS_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll);
 import { BUILDINGS, CITIES, PLACES, TOWN_BUILDINGS } from "@/content/world";
@@ -99,7 +99,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           From {n(CLASS_RULES.classXp)} experience you can choose a class at its trainer ({CLASS_RULES.classGoldPerLevel} gold × your level).
         </P>
         <P>
-          From {n(CLASS_RULES.masteryXp)} experience you can take one of its two masteries ({CLASS_RULES.masteryGoldPerLevel} gold × level). First you
+          From {n(CLASS_RULES.masteryXp)} experience you can take one of its two masteries for free. First you
           must win the trial at the mastery trainer: take off all your gear and, at full health, beat the {MONSTERS[TRIAL.monster].name} (level{" "}
           {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
           {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:
@@ -196,6 +196,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>
           Open Inventory → Scrolls and press «read». The scroll crumbles and you know the spell for good, whatever your class. You can read it from the
           spell&apos;s level; a spell you already know cannot be read again.
+        </P>
+        <P>
+          The spellbook holds at most {SCROLL_RULES.slots} spells from scrolls. When it is full, forget one in the Spellbook on the hero page for{" "}
+          {SCROLL_RULES.forgetGoldPerLevel} gold × your level; to know it again you need a new scroll.
         </P>
         <H>Auras</H>
         <P>

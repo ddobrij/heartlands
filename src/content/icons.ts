@@ -154,7 +154,7 @@ export const BUILDING_ICON: Record<string, string> = {
   bank: "bank",
   market: "shop",
   pawnshop: "scales",
-  post: "envelope",
+  engraver: "rune-stone",
   smithy: "anvil",
   shelter: "camping-tent",
   cartographer: "treasure-map",

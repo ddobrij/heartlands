@@ -18,6 +18,7 @@ import {
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
+import { storedGearView } from "./character-view";
 import { positiveInt } from "./city";
 import {
   NotEnough,
@@ -26,6 +27,7 @@ import {
   takeItems,
   type Tx,
   BagFull,
+  ensureRoom,
 } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -110,6 +112,7 @@ export async function getHouse() {
   const myKey = house?.keys.find((k) => k.characterId === me.id) ?? null;
   const opens = mine || (myKey !== null && !myKey.expiresAt);
   const friends = house?.keys.filter((k) => !k.expiresAt).length ?? 0;
+  const chestGear = house && owner && opens ? await db.gear.findMany({ where: { stored: house.id }, orderBy: { power: "desc" } }) : [];
   const tenants = house?.keys.filter((k) => k.expiresAt).length ?? 0;
   const owned = await db.house.findMany({
     where: { ownerId: me.id },
@@ -147,6 +150,7 @@ export async function getHouse() {
                   quantity: i.quantity,
                 }))
             : null,
+          chestGear: opens ? chestGear.map(storedGearView) : null,
           keys: mine
             ? house!.keys.map((k) => ({
                 name: k.character.name,
@@ -453,7 +457,7 @@ export async function houseAction(request: Request) {
     return run(character, async (tx) => {
       if (
         price > 0 &&
-        (await tx.houseItem.count({ where: { houseId: owned.id } })) > 0
+        (await chestUsed(tx, owned.id)) > 0
       )
         throw new Refuse("Empty the chest before you sell.");
       await bump(tx, { salePrice: price });
@@ -468,7 +472,7 @@ export async function houseAction(request: Request) {
   if (body.action === "sell") {
     const back = sellBackPrice(plot.city, owned.level);
     return run(character, async (tx) => {
-      if ((await tx.houseItem.count({ where: { houseId: owned.id } })) > 0)
+      if ((await chestUsed(tx, owned.id)) > 0)
         throw new Refuse("Empty the chest first.");
       await bump(tx, {
         ownerId: null,
@@ -490,6 +494,15 @@ export async function houseAction(request: Request) {
 }
 
 /** Put into or take from the house chest (owner and friends; checked by the caller). */
+/** Places taken in a house chest: things plus stored gear (one place a piece). */
+async function chestUsed(tx: Tx, houseId: string) {
+  const [held, gear] = await Promise.all([
+    tx.houseItem.aggregate({ where: { houseId }, _sum: { quantity: true } }),
+    tx.gear.count({ where: { stored: houseId } }),
+  ]);
+  return (held._sum.quantity ?? 0) + gear;
+}
+
 async function chest(
   character: Character,
   owned: { id: string; level: number; salePrice: number; version: number },
@@ -502,6 +515,36 @@ async function chest(
     });
     if (ok.count !== 1) throw new Conflict();
   };
+  if (body.action === "put_gear" || body.action === "take_gear") {
+    if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
+    const gearId = body.gearId;
+    if (body.action === "put_gear") {
+      if (owned.salePrice > 0) return jsonError("The house is for sale. Take it off the market first.", 400);
+      const piece = character.gear.find((g) => g.id === gearId);
+      if (!piece) return jsonError("It is not in your bag.", 404);
+      if (piece.equipped) return jsonError("Take it off first.", 400);
+      if (piece.listed) return jsonError("It is on sale at the market.", 400);
+      return run(character, async (tx) => {
+        if ((await chestUsed(tx, owned.id)) >= chestSize(owned.level)) throw new Refuse("The chest is full. Raise the house to make it bigger.");
+        await bump(tx);
+        await saveCharacter(tx, character, {});
+        const moved = await tx.gear.updateMany({ where: { id: gearId, ownerId: character.id, equipped: false, listed: false, stored: null }, data: { stored: owned.id } });
+        if (moved.count !== 1) throw new Conflict();
+        return [`You put ${piece.name} into the chest.`];
+      });
+    }
+    return run(character, async (tx) => {
+      await bump(tx);
+      await saveCharacter(tx, character, {});
+      await ensureRoom(tx, character.id, 1);
+      const piece = await tx.gear.findFirst({ where: { id: gearId, stored: owned.id } });
+      if (!piece) throw new Refuse("It is not in the chest.");
+      // Whoever takes it from the chest owns it now.
+      const moved = await tx.gear.updateMany({ where: { id: gearId, stored: owned.id }, data: { stored: null, ownerId: character.id, equipped: false } });
+      if (moved.count !== 1) throw new Conflict();
+      return [`You take ${piece.name} from the chest.`];
+    });
+  }
   if (body.action === "put_all") {
     if (owned.salePrice > 0)
       return jsonError(
@@ -510,11 +553,7 @@ async function chest(
       );
     // Everything in the bag goes in, stack by stack, while the chest has room.
     return run(character, async (tx) => {
-      const held = await tx.houseItem.aggregate({
-        where: { houseId: owned.id },
-        _sum: { quantity: true },
-      });
-      let room = chestSize(owned.level) - (held._sum.quantity ?? 0);
+      let room = chestSize(owned.level) - (await chestUsed(tx, owned.id));
       if (room <= 0)
         throw new Refuse("The chest is full. Raise the house to make it bigger.");
       const bag = await tx.inventoryItem.findMany({
@@ -566,11 +605,7 @@ async function chest(
         400,
       );
     return run(character, async (tx) => {
-      const held = await tx.houseItem.aggregate({
-        where: { houseId: owned.id },
-        _sum: { quantity: true },
-      });
-      const room = chestSize(owned.level) - (held._sum.quantity ?? 0);
+      const room = chestSize(owned.level) - (await chestUsed(tx, owned.id));
       if (quantity > room)
         throw new Refuse(
           room > 0

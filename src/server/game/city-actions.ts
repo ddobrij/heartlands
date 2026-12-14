@@ -168,6 +168,32 @@ export async function bank(request: Request) {
     });
   }
 
+  if (body.action === "store_gear" || body.action === "take_gear") {
+    if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
+    const gearId = body.gearId;
+    if (body.action === "store_gear") {
+      const piece = character.gear.find((g) => g.id === gearId);
+      if (!piece) return jsonError("It is not in your bag.", 404);
+      if (piece.equipped) return jsonError("Take it off first.", 400);
+      if (piece.listed) return jsonError("It is on sale at the market.", 400);
+      return run(character, async (tx) => {
+        await saveCharacter(tx, character, {});
+        const moved = await tx.gear.updateMany({ where: { id: gearId, ownerId: character.id, equipped: false, listed: false, stored: null }, data: { stored: "bank" } });
+        if (moved.count !== 1) throw new Conflict();
+        return [`${piece.name} goes into the vault.`];
+      });
+    }
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      await ensureRoom(tx, character.id, 1);
+      const piece = await tx.gear.findFirst({ where: { id: gearId, ownerId: character.id, stored: "bank" } });
+      if (!piece) throw new Refuse("It is not in the vault.");
+      const moved = await tx.gear.updateMany({ where: { id: gearId, stored: "bank" }, data: { stored: null } });
+      if (moved.count !== 1) throw new Conflict();
+      return [`You take ${piece.name} from the vault.`];
+    });
+  }
+
   if (body.action === "store" || body.action === "take") {
     const quantity = positiveInt(body.quantity);
     if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
@@ -378,7 +404,7 @@ export async function market(request: Request) {
 
 /** POST /api/post — send a parcel: { to, text?, gold?, items? }. Delivered at once. */
 export async function sendParcel(request: Request) {
-  // Parcels and gold go out from anywhere (Communication) or from the Post Office.
+  // Parcels and gold go out from anywhere (Communication).
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
   const { character, body } = loaded;
@@ -393,18 +419,31 @@ export async function sendParcel(request: Request) {
   if (gold === null) return jsonError("Gold: a whole positive number.", 400);
   const items = checkCounts(body.items);
   if (!items.ok) return jsonError(items.reason, 400);
-  if (gold === 0 && items.total === 0) return jsonError("The parcel is empty.", 400);
+  const gearIds = Array.isArray(body.gear) ? [...new Set(body.gear.filter((x): x is string => typeof x === "string"))] : [];
+  if (gearIds.length > 10) return jsonError("At most 10 pieces of gear in one parcel.", 400);
+  const pieces = character.gear.filter((g) => gearIds.includes(g.id));
+  if (pieces.length !== gearIds.length) return jsonError("Some of that gear is not in your bag.", 400);
+  const busyPiece = pieces.find((g) => g.equipped || g.listed);
+  if (busyPiece) return jsonError(`${busyPiece.name}: ${busyPiece.equipped ? "take it off first" : "it is on sale at the market"}.`, 400);
+  if (gold === 0 && items.total === 0 && pieces.length === 0) return jsonError("The parcel is empty.", 400);
   const note = body.text ? cleanText(body.text, 300) : null;
   if (note && !note.ok) return jsonError(note.reason, 400);
   const cost = gold + CITY.parcelFee;
   if (character.gold < cost) return jsonError(`You need ${cost} gold (${CITY.parcelFee} is the post fee).`, 400);
 
-  const parcel = [gold ? `${gold} gold` : "", countsText(items.counts)].filter(Boolean).join(", ");
+  const parcel = [gold ? `${gold} gold` : "", countsText(items.counts), ...pieces.map((g) => (g.title ? `«${g.title}» ` : "") + g.name)].filter(Boolean).join(", ");
   return run(character, async (tx) => {
     await saveCharacter(tx, character, { gold: { decrement: cost } });
     await takeItems(tx, character.id, items.counts);
     if (gold) await tx.character.update({ where: { id: to.id }, data: { gold: { increment: gold } } });
     await giveItems(tx, to.id, items.counts, true);
+    if (pieces.length) {
+      const moved = await tx.gear.updateMany({
+        where: { id: { in: gearIds }, ownerId: character.id, equipped: false, listed: false, stored: null },
+        data: { ownerId: to.id },
+      });
+      if (moved.count !== pieces.length) throw new Conflict();
+    }
     await tx.message.create({
       data: { fromId: character.id, toId: to.id, text: note?.ok ? note.text : "A parcel for you.", parcel },
     });

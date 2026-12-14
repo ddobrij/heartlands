@@ -65,8 +65,11 @@ function venomBite(fight: { venom: number; monster: string; monsterHp: number })
   return { monsterHp, log };
 }
 
-async function respond(characterId: string, now: Date, log: string[]) {
-  return Response.json({ character: await loadView(characterId, now), log });
+/** What fell from a monster, for the clickable loot line. */
+export type Loot = { key: string } | { gear: { kind: string; name: string; power: number; level: number; durability: number } };
+
+async function respond(characterId: string, now: Date, log: string[], loot?: Loot[]) {
+  return Response.json({ character: await loadView(characterId, now), log, ...(loot?.length ? { loot } : {}) });
 }
 
 /** Runs all writes in one transaction, only if the character did not change meanwhile. */
@@ -261,9 +264,9 @@ async function settleRound(
     const progress = addExperience(character, xp + huntXp + ripXp);
     const rewards = [
       xp > 0 ? `+${xp} experience` : null,
-      ...drops.map((d) => `${ITEMS[d].name} goes into your bag`),
     ].filter(Boolean);
-    log.push(rewards.length ? `${rewards.join(", ")}.` : "Nothing useful this time.");
+    if (rewards.length) log.push(`${rewards.join(", ")}.`);
+    else if (drops.length === 0 && !found) log.push("Nothing useful this time.");
     if (leftBehind.length) log.push(`No room in your bag: ${leftBehind.join(", ")} stays on the ground.`);
     if (huntUp) log.push(`Hunting grows to ${huntUp}! +${huntXp} experience.`);
     if (ripUp) log.push(`Ripper grows to ${ripUp}! +${ripXp} experience.`);
@@ -321,7 +324,8 @@ async function settleRound(
       ...(progress.levelsGained > 0 ? [`reaches level ${progress.level}!`] : []),
     ]);
     log.push(...(await progressTutorial(character.id, slot ? "kill_city" : "kill_wild")));
-    return respond(character.id, now, log);
+    const loot: Loot[] = [...drops.map((key) => ({ key })), ...(foundGear ? [{ gear: foundGear }] : [])];
+    return respond(character.id, now, log, loot);
   }
 
   if (round.outcome === "lost") {

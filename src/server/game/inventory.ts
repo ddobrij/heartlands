@@ -21,7 +21,7 @@ export class BagFull extends NotEnough {
 export async function bagUsed(tx: Tx, characterId: string) {
   const [stacks, gear] = await Promise.all([
     tx.inventoryItem.count({ where: { characterId, quantity: { gt: 0 } } }),
-    tx.gear.count({ where: { ownerId: characterId, equipped: false, listed: false } }),
+    tx.gear.count({ where: { ownerId: characterId, equipped: false, listed: false, stored: null } }),
   ]);
   return stacks + gear;
 }

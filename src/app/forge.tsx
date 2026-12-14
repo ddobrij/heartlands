@@ -220,10 +220,11 @@ export function GearList({
   onWear: (id: string) => void;
   onTakeOff: (id: string) => void;
 }) {
-  if (c.gear.length === 0) return <p className="text-zinc-500">No gear yet. Forge it at the Weaponsmith&apos;s Forge.</p>;
+  const own = c.gear.filter((g) => !g.listed);
+  if (own.length === 0) return <p className="text-zinc-500">No gear yet. Forge it at the Weaponsmith&apos;s Forge.</p>;
   return (
     <div className="flex flex-col gap-2">
-      {c.gear.map((g) => {
+      {own.map((g) => {
         const kind = g.kind as GearKind;
         const broken = g.durability <= 0;
         return (

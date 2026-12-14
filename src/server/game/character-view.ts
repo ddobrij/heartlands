@@ -21,6 +21,7 @@ import { auraNow, formAttack, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
+import { innLeft } from "@/content/world";
 
 /** Seconds per health point: the Wildborn line heals faster. */
 export const hpPeriod = (c: Pick<Character, "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>) =>
@@ -91,7 +92,7 @@ function fightView(f: Fight, taming: number) {
 
 /** What the browser is allowed to see about the player's own character. */
 export function characterView(
-  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[] },
+  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bankGear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[] },
   now = new Date(),
   street: Street = { animals: [], nextInSeconds: null },
   mine: MineInfo | null = null,
@@ -122,6 +123,7 @@ export function characterView(
     mana: regenNow(manaRegen(c), now, manaPeriod(c)),
     secondsToNextMana: regenSecondsToNext(manaRegen(c), now, manaPeriod(c)),
     spells: knownSpells(c),
+    scrolls: c.scrolls,
     spellPower: Math.round(spellPower(c.energy, heroMagic(c) + (auraNow(c, now)?.magic ?? 0)) * 10) / 10,
     /** The aura working on the hero now, with whole minutes left. */
     // The Town Crier calls out a tournament that starts soon.
@@ -137,6 +139,7 @@ export function characterView(
     maxMana: c.maxMana,
     stamina: currentStamina(c, now),
     maxStamina: c.maxStamina,
+    innLeft: innLeft(c.innRests ?? [], now).left,
     secondsToNextStamina: secondsToNextStamina(c, now),
     strength: c.strength,
     agility: c.agility,
@@ -229,6 +232,8 @@ export function characterView(
         poison: g.poison,
       }))
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.power - a.power),
+    /** Gear kept in the bank vault. */
+    bankGear: (c.bankGear ?? []).map((g) => storedGearView(g)),
     digReadyAt: c.gatherReadyAt.toISOString(),
     secondsToDig: Math.max(0, Math.ceil((c.gatherReadyAt.getTime() - now.getTime()) / 1000)),
     items: (c.items ?? [])
@@ -242,3 +247,8 @@ export function characterView(
 }
 
 export type CharacterView = ReturnType<typeof characterView>;
+
+/** A short line for gear kept in a vault or a chest. */
+export function storedGearView(g: Gear) {
+  return { id: g.id, kind: g.kind, name: g.name, title: g.title, power: g.power, level: g.level, grade: g.grade };
+}

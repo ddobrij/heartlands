@@ -23,9 +23,9 @@ describe("house plots", () => {
     expect(isHousePlot("hearthmere", CITY_RADIUS + 1, 0)).toBe(false);
   });
 
-  it("the capital's post office is not a house, but the same spot in a town is", () => {
-    expect(isHousePlot("hearthmere", BUILDINGS.post.x, BUILDINGS.post.y)).toBe(false);
-    expect(isHousePlot("elmswatch", BUILDINGS.post.x, BUILDINGS.post.y)).toBe(true);
+  it("the capital's engraver is not a house, but the same spot in a town is", () => {
+    expect(isHousePlot("hearthmere", BUILDINGS.engraver.x, BUILDINGS.engraver.y)).toBe(false);
+    expect(isHousePlot("elmswatch", BUILDINGS.engraver.x, BUILDINGS.engraver.y)).toBe(true);
   });
 });
 

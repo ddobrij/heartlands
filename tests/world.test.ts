@@ -104,7 +104,7 @@ describe("walking", () => {
       expect(cityTile(BUILDINGS.cartographer.x, BUILDINGS.cartographer.y, k).building).toBe("cartographer");
       expect(cityTile(BUILDINGS.bank.x, BUILDINGS.bank.y, k).building).toBe("bank");
     }
-    // The forge, post and shelter are only in the capital.
+    // The forge, engraver and shelter are only in the capital.
     expect(cityTile(BUILDINGS.smithy.x, BUILDINGS.smithy.y, "elmswatch").building).toBeUndefined();
     expect(atBuilding({ x: BUILDINGS.smithy.x, y: BUILDINGS.smithy.y, inCity: true, city: "elmswatch" }, "smithy")).toBe(false);
     expect(atBuilding({ x: BUILDINGS.smithy.x, y: BUILDINGS.smithy.y, inCity: true, city: "hearthmere" }, "smithy")).toBe(true);

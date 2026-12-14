@@ -1,4 +1,4 @@
-// City buildings: tavern, bank, pawnshop, market, post, shelter.
+// City buildings: tavern, bank, pawnshop, market, engraver, shelter.
 // Our own names and numbers. Change balance here.
 
 export const DRINKS = {
@@ -9,6 +9,8 @@ export const DRINKS = {
 export type DrinkKey = keyof typeof DRINKS;
 
 export const CITY = {
+  /** Naming a piece of gear at the Engraver: once per piece, for this much gold. */
+  nameGold: 11_111,
   chatLength: 200,
   chatCooldownSeconds: 3,
   chatShown: 40,

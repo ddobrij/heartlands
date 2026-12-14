@@ -10,7 +10,7 @@ export const STAGES: { stage: number; title: string; now?: boolean; items: strin
       "Wallet sign-in, heroes, levels and stat points",
       "The capital and the near lands, street animals and wild monsters",
       "Gold diggings, ore mine and the Weaponsmith's Forge",
-      "Tavern chat, bank, market, pawnshop, post and the newcomer's guide",
+      "Tavern chat, bank, market, pawnshop, parcels and the newcomer's guide",
       "Taming wild monsters: a pet walks and fights beside you",
     ],
   },
@@ -32,7 +32,7 @@ export const STAGES: { stage: number; title: string; now?: boolean; items: strin
       "Done: the Guild Hall with three daily tasks in every city",
       "Done: six rare recipes at the Jeweller",
       "Done: far monsters grow stronger; one blow never takes more than 60% of your health",
-      "Done: gear never wears out; name your gear; the Herbalist's Stall in every city",
+      "Done: gear never wears out; name your gear at the Engraver, once; the Herbalist's Stall in every city",
       "Done: gear sets (three pieces signed with one word), class words and the Green Hand signature",
       "Done: Adamant Ingot from all twenty ores and Champion's Hide, the strongest materials",
       "Done: break artifacts into gems and shards; four new high crystals",
@@ -108,7 +108,7 @@ export const CLASSES: { name: string; bonus: string; masteries: { name: string; 
 export const CLASS_RULES = [
   "Every hero starts as a Commoner.",
   `With ${RULES.classXp.toLocaleString("en")} experience you can choose one of six classes at its trainer (level × ${RULES.classGoldPerLevel} gold).`,
-  `With ${RULES.masteryXp.toLocaleString("en")} experience each class branches into two masteries, trained in far corners of the world (level × ${RULES.masteryGoldPerLevel.toLocaleString("en")} gold).`,
+  `With ${RULES.masteryXp.toLocaleString("en")} experience each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.`,
   `A class can be changed by resetting your stats at ${UNBINDER.name} (level × ${RULES.resetGoldPerLevel.toLocaleString("en")} gold).`,
   "Trainers are listed on the World map. Each class and mastery has its own spells (see the Spellbook in your hero panel).",
 ];

@@ -55,6 +55,7 @@ model Character {
   player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   name      String // as the player typed it, e.g. "Aria"
   nameKey   String    @unique // lowercase, so "aria" and "ARIA" cannot both exist
+  innRests  DateTime[] @default([]) // inn nights in the last day (at most INN.perDay)
   alignment Alignment
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -390,6 +391,8 @@ model Gear {
   poison        Int       @default(0)
   /// On sale at the market (cannot be worn or repaired meanwhile).
   listed        Boolean   @default(false)
+  /// Kept away from the bag: "bank" (the owner's vault) or a house id (that house's chest).
+  stored        String?
   createdAt     DateTime  @default(now())
 
   @@index([ownerId])

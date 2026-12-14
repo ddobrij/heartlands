@@ -24,7 +24,7 @@ import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { Field, when } from "./talk";
-import { Act, ClanTag, Divider, Menu, Smileys } from "./ui";
+import { Act, Btn, ClanTag, Divider, Menu, Smileys } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
 export type Props = {
@@ -39,7 +39,7 @@ export function Building({ kind, ...props }: Props & { kind: BuildingKey }) {
   if (kind === "bank") return <Bank {...props} />;
   if (kind === "pawnshop") return <Pawnshop {...props} />;
   if (kind === "market") return <Market {...props} />;
-  if (kind === "post") return <PostOffice {...props} />;
+  if (kind === "engraver") return <Engraver {...props} />;
   if (kind === "shelter") return <Shelter {...props} />;
   if (kind === "cartographer") return <Cartographer {...props} />;
   if (kind === "alchemist") return <Alchemist {...props} />;
@@ -346,6 +346,80 @@ function Bank({ c, busy, act, messages }: Props) {
           act("/api/bank", { action: "store", item, quantity })
         }
       />
+      <Divider />
+      <GearShelf
+        c={c}
+        stored={c.bankGear}
+        busy={busy}
+        place="vault"
+        onTake={(gearId) => act("/api/bank", { action: "take_gear", gearId })}
+        onPut={(gearId) => act("/api/bank", { action: "store_gear", gearId })}
+      />
+    </div>
+  );
+}
+
+type StoredGear = CharacterView["bankGear"][number];
+const gearLine = (g: { name: string; title: string | null; grade: number; level: number }) =>
+  `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade ? ` +${g.grade}` : ""} · level ${g.level}`;
+
+/** Gear in a vault or a chest: take a piece out, or put one from the bag in. */
+export function GearShelf({
+  c,
+  stored,
+  busy,
+  place,
+  onTake,
+  onPut,
+}: {
+  c: CharacterView;
+  stored: StoredGear[];
+  busy: boolean;
+  place: "vault" | "chest";
+  onTake: (id: string) => unknown;
+  onPut: (id: string) => unknown;
+}) {
+  const loose = c.gear.filter((g) => !g.equipped && !g.listed);
+  const [takeId, setTakeId] = useState("");
+  const [putId, setPutId] = useState("");
+  const take = stored.find((g) => g.id === takeId) ?? stored[0];
+  const put = loose.find((g) => g.id === putId) ?? loose[0];
+  const select = "min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1";
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-bold">Gear</p>
+      {stored.length === 0 ? (
+        <p className="text-zinc-500">{place === "vault" ? "No gear in the vault." : "No gear in the chest."}</p>
+      ) : (
+        <div className="flex gap-2">
+          <select value={take?.id ?? ""} onChange={(e) => setTakeId(e.target.value)} className={select}>
+            {stored.map((g) => (
+              <option key={g.id} value={g.id}>
+                {gearLine(g)}
+              </option>
+            ))}
+          </select>
+          <Btn onClick={() => take && onTake(take.id)} disabled={busy || !take} className="px-3 py-1">
+            Take
+          </Btn>
+        </div>
+      )}
+      {loose.length === 0 ? (
+        <p className="text-zinc-500">No loose gear in your bag (worn gear must be taken off first).</p>
+      ) : (
+        <div className="flex gap-2">
+          <select value={put?.id ?? ""} onChange={(e) => setPutId(e.target.value)} className={select}>
+            {loose.map((g) => (
+              <option key={g.id} value={g.id}>
+                {gearLine(g)}
+              </option>
+            ))}
+          </select>
+          <Btn onClick={() => put && onPut(put.id)} disabled={busy || !put} className="px-3 py-1">
+            Put away
+          </Btn>
+        </div>
+      )}
     </div>
   );
 }
@@ -604,13 +678,69 @@ function Market({ c, busy, act, messages }: Props) {
   );
 }
 
-// ---------- Post ----------
+// ---------- Engraver ----------
 
-function PostOffice(props: Props) {
+/** Names a piece of gear: once per piece, for CITY.nameGold. */
+function Engraver({ c, busy, act, messages }: Props) {
+  const free = c.gear.filter((g) => !g.title && !g.listed);
+  const named = c.gear.filter((g) => g.title);
+  const [id, setId] = useState("");
+  const [title, setTitle] = useState("");
+  const pick = free.find((g) => g.id === id) ?? free[0];
+  const ok = /^[A-Za-z0-9][A-Za-z0-9 '\-]{1,23}$/.test(title.trim());
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Post Office</h2>
-      <ParcelForm {...props} />
+      <h2 className="font-bold">Engraver&apos;s Workshop</h2>
+      <p className="text-sm text-zinc-400">
+        The engraver cuts a name into your gear for {CITY.nameGold.toLocaleString("en")} gold. A piece gets a name only once, and the name stays
+        through upgrades. Parcels and gold now go out from Communication.
+      </p>
+      {free.length === 0 ? (
+        <p className="text-zinc-500">No gear without a name in your bag.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <select
+            value={pick?.id ?? ""}
+            onChange={(e) => setId(e.target.value)}
+            className="rounded border border-zinc-700 bg-zinc-900 px-2 py-2"
+          >
+            {free.map((g) => (
+              <option key={g.id} value={g.id}>
+                {`${g.name}${g.grade ? ` +${g.grade}` : ""} · level ${g.level}`}
+              </option>
+            ))}
+          </select>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={24}
+            placeholder="A name: 2–24 English letters"
+            className="rounded border border-zinc-700 bg-zinc-900 px-2 py-2"
+          />
+          <Btn
+            onClick={async () => {
+              if (pick && (await act("/api/gear", { action: "rename", id: pick.id, title: title.trim() }))) setTitle("");
+            }}
+            disabled={busy || !pick || !ok || c.gold < CITY.nameGold}
+            tone="gold"
+            className="py-2"
+          >
+            {`Cut the name (${CITY.nameGold.toLocaleString("en")} gold)`}
+          </Btn>
+        </div>
+      )}
+      {messages}
+      {named.length > 0 && (
+        <p className="text-sm text-zinc-500">
+          Named:{" "}
+          {named.map((g, i) => (
+            <span key={g.id}>
+              {i > 0 && ", "}
+              <span className="text-amber-200">«{g.title}»</span> {g.name}
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -628,6 +758,8 @@ export function ParcelForm({
   const [text, setText] = useState("");
   const [gold, setGold] = useState("");
   const [items, setItems] = useState<Record<string, number>>({});
+  const [gear, setGear] = useState<string[]>([]);
+  const loose = c.gear.filter((g) => !g.equipped && !g.listed);
   const total = Number(gold || 0) + CITY.parcelFee;
 
   async function send() {
@@ -637,10 +769,12 @@ export function ParcelForm({
         text: text || undefined,
         gold: Number(gold || 0),
         items,
+        gear: gear.filter((id) => loose.some((g) => g.id === id)),
       })
     ) {
       setGold("");
       setItems({});
+      setGear([]);
       setText("");
       queryClient.invalidateQueries({ queryKey: ["mail"] });
     }
@@ -651,7 +785,7 @@ export function ParcelForm({
       <p className="text-zinc-500">
         {goldOnly
           ? "Send gold to another hero."
-          : "Send gold and things to another hero."}{" "}
+          : "Send gold, things and gear to another hero."}{" "}
         It arrives at once with a letter.
       </p>
       <Field
@@ -705,6 +839,22 @@ export function ParcelForm({
             </span>
           </div>
         ))}
+      {!goldOnly && loose.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="text-zinc-500">Gear (worn gear must be taken off first):</p>
+          {loose.map((g) => (
+            <label key={g.id} className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-sky-500"
+                checked={gear.includes(g.id)}
+                onChange={() => setGear(gear.includes(g.id) ? gear.filter((x) => x !== g.id) : [...gear, g.id])}
+              />
+              <span>{gearLine(g)}</span>
+            </label>
+          ))}
+        </div>
+      )}
       <Act onClick={send} disabled={busy || !to.trim() || total > c.gold}>
         » {goldOnly ? "Send the gold" : "Send the parcel"}{" "}
         <span className="text-zinc-500">(fee {CITY.parcelFee} gold)</span>

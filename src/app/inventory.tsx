@@ -23,7 +23,7 @@ const GROUPS: [Group, string][] = [
   ["potion", "Potions"],
   ["scroll", "Scrolls"],
 ];
-type Action = "wear" | "takeoff" | "drop" | "rename";
+type Action = "wear" | "takeoff" | "drop";
 
 type Row = { id: string; group: Exclude<Group, "all">; name: string; line: ReactNode; note: string; gear: boolean; color?: string; icon: IconRef };
 
@@ -54,10 +54,10 @@ export function Inventory({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [action, setAction] = useState<Action>("wear");
   const [sure, setSure] = useState(false);
-  const [title, setTitle] = useState("");
 
   const rows: Row[] = [
-    ...c.gear.map((g) => {
+    // Gear on sale lives at the market, not in the bag.
+    ...c.gear.filter((g) => !g.listed).map((g) => {
       const broken = g.durability <= 0;
       return {
         id: `g:${g.id}`,
@@ -71,7 +71,6 @@ export function Inventory({
               {GEAR[g.kind as GearKind]?.stat} +{g.power} · level {g.level}
             </span>
             {g.equipped && <span className="text-emerald-400"> worn</span>}
-            {g.listed && <span className="text-amber-400"> on the market</span>}
             {broken && <span className="text-red-400"> broken</span>}
             {g.level > c.level && <span className="text-zinc-500"> (from level {g.level})</span>}
             {g.gems.length > 0 && <span className="text-violet-400"> ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
@@ -146,13 +145,6 @@ export function Inventory({
     }
     const gear = chosen.filter((r) => r.gear).map((r) => r.id.slice(2));
     const items = chosen.filter((r) => !r.gear).map((r) => r.id.slice(2));
-    if (action === "rename") {
-      if (gear.length === 1 && (await act("/api/gear", { action: "rename", id: gear[0], title }))) {
-        setPicked(new Set());
-        setTitle("");
-      }
-      return;
-    }
     if (await act("/api/bag", { action, gear, items })) setPicked(new Set());
     setSure(false);
   }
@@ -234,25 +226,12 @@ export function Inventory({
               <option value="wear">Wear</option>
               <option value="takeoff">Take off</option>
               <option value="drop">Throw away</option>
-              <option value="rename">Name it</option>
             </select>
             <Btn onClick={apply} disabled={busy || chosen.length === 0} tone={sure ? "danger" : undefined} className="px-4 py-1">
               {sure ? `Throw away ${chosen.length}?` : `Apply (${chosen.length})`}
             </Btn>
           </div>
           {sure && <p className="text-xs text-red-400">Thrown things are gone for good. Press again to confirm.</p>}
-          {action === "rename" && (
-            <>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={24}
-                placeholder="A name for one piece of gear (empty = no name)"
-                className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1"
-              />
-              <p className="text-xs text-zinc-500">Pick one piece of gear. The name stays through upgrades.</p>
-            </>
-          )}
           <button type="button" onClick={pickAll} className="text-left text-sky-400 hover:underline">
             {allShownPicked ? "Unselect all" : "Select all"}
           </button>

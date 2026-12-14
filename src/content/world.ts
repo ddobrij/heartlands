@@ -22,7 +22,14 @@ export const STEP_COST = 1;
 /** Stamina comes back by itself: 1 point every N seconds. */
 export const STAMINA_REGEN_SECONDS = 30;
 
-export const INN_PRICE = 3; // gold for a full rest at the inn
+export const INN_PRICE = 50; // gold for a full rest at the inn
+/** At most this many inn rests in any 24 hours. */
+export const INN_PER_DAY = 3;
+/** Inn rests still allowed now, from the times of the past ones. */
+export function innLeft(rests: Date[], now: Date) {
+  const recent = rests.filter((t) => now.getTime() - t.getTime() < 24 * 3600_000);
+  return { left: Math.max(0, INN_PER_DAY - recent.length), recent, nextAt: recent.length >= INN_PER_DAY ? new Date(Math.min(...recent.map((t) => t.getTime())) + 24 * 3600_000) : null };
+}
 
 export type BuildingKey =
   | "square"
@@ -32,7 +39,7 @@ export type BuildingKey =
   | "bank"
   | "market"
   | "pawnshop"
-  | "post"
+  | "engraver"
   | "smithy"
   | "shelter"
   | "cartographer"
@@ -55,7 +62,7 @@ export const BUILDINGS: Record<
   bank: { name: "Bank of Hearthmere", x: -2, y: -1, description: "Keeps your gold and items safe." },
   market: { name: "Market Row", x: 2, y: -1, description: "Players sell their goods here." },
   pawnshop: { name: "Pawnshop", x: 3, y: -2, description: "Buys anything, pays little." },
-  post: { name: "Post Office", x: -3, y: 2, description: "Letters and parcels to other players." },
+  engraver: { name: "Engraver's Workshop", x: -3, y: 2, description: "Gives a piece of gear its own name, once and for good." },
   smithy: { name: "Weaponsmith's Forge", x: 1, y: 2, description: "Anvils, bellows and the smell of hot iron. Forge and upgrade gear here." },
   shelter: { name: "Wanderer's Rest", x: -1, y: -2, description: "A free bench and a shared chest for newcomers." },
   cartographer: { name: "Cartographer", x: -3, y: -2, description: "Maps of the realm. With a city's map you can travel there in a blink." },

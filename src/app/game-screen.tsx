@@ -7,6 +7,7 @@ import {
   CAPITAL_NAME,
   CITIES,
   CITY_DEFS,
+  INN_PER_DAY,
   INN_PRICE,
   OPEN_RADIUS,
   PLACES,
@@ -52,13 +53,14 @@ import { GuildLine } from "./guild";
 import { TRADER_GROUPS } from "@/content/quests";
 import { Inventory } from "./inventory";
 import { PlacePanel, PvpScreen, type Foe } from "./place";
+import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
 import { Talk } from "./talk";
 import { WorldMap } from "./world-map";
 import { Act, Btn, Divider, Icon, Menu } from "./ui";
 import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
 
-type CharacterResponse = { character: CharacterView; log?: string[] };
+type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[] };
 type View =
   | "here"
   | "hero"
@@ -87,7 +89,7 @@ const BUILDING_SCREENS = [
   "bank",
   "pawnshop",
   "market",
-  "post",
+  "engraver",
   "shelter",
   "cartographer",
   "alchemist",
@@ -112,6 +114,9 @@ export function GameScreen({
   const [foe, setFoe] = useState<Foe | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
+  const [loot, setLoot] = useState<Loot[]>([]);
+  // A new fight result closes any open loot details.
+  const [lootId, setLootId] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   async function act(
@@ -126,9 +131,12 @@ export function GameScreen({
       const data = await postJson<CharacterResponse>(url, body);
       queryClient.setQueryData(["character"], { character: data.character });
       setLog(data.log?.length ? data.log : done ? [done] : []);
+      setLoot(data.loot ?? []);
+      setLootId((n) => n + 1);
       return true;
     } catch (err) {
       setLog([]);
+      setLoot([]);
       setError(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
@@ -145,6 +153,7 @@ export function GameScreen({
           ))}
         </div>
       )}
+      <LootLine key={lootId} loot={loot} />
       {error && <p className="text-red-400">{error}</p>}
     </>
   );
@@ -576,6 +585,32 @@ function TileIcon({ tile }: { tile: ReturnType<typeof describeTile> }) {
 }
 
 /** Top line: health, mana, stamina (and experience, if shown). */
+/** The Town Crier's call before a tournament; the × hides it until the next tournament. */
+function CrierLine({ minutes }: { minutes: number }) {
+  // One key per tournament: its start, rounded to the hour.
+  const [key] = useState(() => `crier:${Math.round((Date.now() + minutes * 60_000) / 3_600_000)}`);
+  const [hidden, setHidden] = useState(() => typeof window !== "undefined" && localStorage.getItem("crier-hidden") === key);
+  if (hidden) return null;
+  return (
+    <p className="flex items-start justify-between gap-2 text-amber-200" title="Town Crier">
+      <span>
+        📣 Town Crier: the tournament at the Proving Grounds starts in {minutes} min! Sign up at the arena.
+      </span>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={() => {
+          localStorage.setItem("crier-hidden", key);
+          setHidden(true);
+        }}
+        className="shrink-0 px-1 text-zinc-500 hover:text-zinc-200"
+      >
+        ×
+      </button>
+    </p>
+  );
+}
+
 function StatusLine({ c }: { c: CharacterView }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
@@ -620,12 +655,7 @@ function StatusLine({ c }: { c: CharacterView }) {
           fight
         </p>
       )}
-      {c.tournamentIn !== null && (
-        <p className="text-amber-200" title="Town Crier">
-          📣 Town Crier: the tournament at the Proving Grounds starts in{" "}
-          {c.tournamentIn} min! Sign up at the arena.
-        </p>
-      )}
+      {c.tournamentIn !== null && <CrierLine minutes={c.tournamentIn} />}
       {c.aura && (
         <p className="text-violet-300" title="Aura">
           ✦ {c.aura.name}: {c.aura.text} · {c.aura.minutesLeft} min left
@@ -705,10 +735,10 @@ function Here({
         <Act onClick={() => onView("bag")}>
           <Icon name={UI_ICON.inventory} className="mr-1 text-amber-600" />»
           Inventory
-          {c.items.length + c.gear.length > 0 && (
+          {c.items.length + c.gear.filter((g) => !g.listed).length > 0 && (
             <span className="text-zinc-500">
               {" "}
-              ({c.items.reduce((n, i) => n + i.quantity, 0) + c.gear.length})
+              ({c.items.reduce((n, i) => n + i.quantity, 0) + c.gear.filter((g) => !g.listed).length})
             </span>
           )}
         </Act>
@@ -866,7 +896,7 @@ function Here({
       <Menu>
         {tile.building === "inn" && (
           <Act onClick={onInn} disabled={busy}>
-            » Rent a room, full rest ({INN_PRICE} gold)
+            » Rent a room, full rest ({INN_PRICE} gold, {c.innLeft} of {INN_PER_DAY} left today)
           </Act>
         )}
         {tile.building === "smithy" && (

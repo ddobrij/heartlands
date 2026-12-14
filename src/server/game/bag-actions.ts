@@ -27,7 +27,7 @@ export async function bagAction(request: Request) {
   const itemKeys = strings(body.items).filter(isItemKey);
   const gearIds = strings(body.gear);
   if (itemKeys.length === 0 && gearIds.length === 0) return jsonError("Nothing is selected.", 400);
-  const pieces = await db.gear.findMany({ where: { id: { in: gearIds }, ownerId: character.id } });
+  const pieces = await db.gear.findMany({ where: { id: { in: gearIds }, ownerId: character.id, stored: null } });
   const log: string[] = [];
 
   if (body.action === "wear") {
