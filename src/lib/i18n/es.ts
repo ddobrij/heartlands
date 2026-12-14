@@ -4014,4 +4014,5 @@ export const ES: Dict = {
   "— {0} {1}": "— {0} {1}",
   "A travel map from the Cartographer shows the way.": "Un mapa de viaje del Cartógrafo te muestra el camino.",
   "🚪 Leave the field": "🚪 Salir del campo",
+  "Veterans leave things here for newcomers. Take what you need.": "Los veteranos dejan aquí cosas para los recién llegados. Toma lo que necesites.",
 };

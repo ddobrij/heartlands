@@ -456,31 +456,17 @@ export async function sendParcel(request: Request) {
 /** Gear left in the shared chest of the shelter (Gear.stored). */
 const SHELTER_SHELF = "shelter";
 
-/** Pieces of gear and things taken from the shared chest in the last hour. */
-async function takenThisHour(characterId: string, now: Date) {
-  const taken = await db.chestTake.aggregate({
-    where: { characterId, createdAt: { gte: new Date(now.getTime() - 3600_000) } },
-    _sum: { quantity: true },
-  });
-  return taken._sum.quantity ?? 0;
-}
-
 /** GET /api/shelter — what lies in the shared chest. */
 export async function getChest() {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
-  const [items, taken, gear] = await Promise.all([
+  const [items, gear] = await Promise.all([
     db.chestItem.findMany({ where: { quantity: { gt: 0 } }, orderBy: { item: "asc" } }),
-    db.chestTake.aggregate({
-      where: { characterId: me.id, createdAt: { gte: new Date(Date.now() - 3600_000) } },
-      _sum: { quantity: true },
-    }),
     db.gear.findMany({ where: { stored: SHELTER_SHELF }, orderBy: [{ level: "asc" }, { power: "desc" }] }),
   ]);
   return Response.json({
     items: items.filter((i) => Object.hasOwn(ITEMS, i.item)).map((i) => ({ key: i.item, name: ITEMS[i.item as ItemKey].name, quantity: i.quantity })),
     gear: gear.map(storedGearView),
-    canTake: Math.max(0, CITY.chestTakePerHour - (taken._sum.quantity ?? 0)),
   });
 }
 
@@ -507,7 +493,7 @@ export async function shelter(request: Request) {
     });
   }
 
-  // Gear: leave a loose piece for newcomers, or take one (it counts as one thing this hour).
+  // Gear: leave a loose piece for newcomers, or take one. No limit: what lies in the chest is anyone's.
   if (body.action === "put_gear" || body.action === "take_gear") {
     if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
     const gearId = body.gearId;
@@ -525,9 +511,6 @@ export async function shelter(request: Request) {
         if (moved.count !== 1) throw new Conflict();
         return [`You leave ${piece.name} in the chest for the newcomers. Kind of you!`];
       });
-    }
-    if ((await takenThisHour(character.id, now)) >= CITY.chestTakePerHour) {
-      return jsonError(`You can take ${CITY.chestTakePerHour} things an hour from the chest. Come back later.`, 400);
     }
     return run(character, async (tx) => {
       await saveCharacter(tx, character, {});
@@ -554,8 +537,6 @@ export async function shelter(request: Request) {
     });
   }
   if (body.action === "take") {
-    const left = CITY.chestTakePerHour - (await takenThisHour(character.id, now));
-    if (quantity > left) return jsonError(`You can take ${Math.max(0, left)} more things this hour.`, 400);
     return run(character, async (tx) => {
       await saveCharacter(tx, character, {});
       const got = await tx.chestItem.updateMany({ where: { item, quantity: { gte: quantity } }, data: { quantity: { decrement: quantity } } });

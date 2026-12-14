@@ -894,7 +894,6 @@ export function ParcelForm({
 type ChestData = {
   items: { key: string; name: string; quantity: number }[];
   gear: StoredGear[];
-  canTake: number;
 };
 
 function Shelter({ c, busy, act, messages }: Props) {
@@ -925,10 +924,7 @@ function Shelter({ c, busy, act, messages }: Props) {
       {messages}
       <Divider />
       <h2 className="font-bold">Shared chest</h2>
-      <p className="text-zinc-500">
-        Veterans leave things here for newcomers. You can take{" "}
-        {chest.data?.canTake ?? "…"} more this hour.
-      </p>
+      <p className="text-zinc-500">Veterans leave things here for newcomers. Take what you need.</p>
       {chest.data && (
         <StackList
           stacks={chest.data.items}

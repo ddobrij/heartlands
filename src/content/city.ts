@@ -37,7 +37,6 @@ export const CITY = {
   /** Post: a parcel costs this much gold to send. */
   parcelFee: 1,
 
-  /** Shelter: free full rest up to this level; shared chest take limit. */
+  /** Shelter: free full rest up to this level. */
   shelterRestMaxLevel: 5,
-  chestTakePerHour: 10,
 };
