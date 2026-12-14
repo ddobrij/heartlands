@@ -3293,4 +3293,5 @@ export const RU: Dict = {
   "The wallet you signed in with": "Кошелёк, которым вы вошли",
   "sign-in check failed, try again": "проверка входа не прошла, попробуйте снова",
   "Sign-in is not finished: no identity token from Privy. Reload the page and try again.": "Вход не завершён: Privy не прислал токен. Обновите страницу и попробуйте снова.",
+  "Onchain: artifacts and gear of level 50 and up and rare items become NFTs in your game wallet; the game pays the fee": "Ончейн: артефакты и снаряжение от 50 уровня и редкие предметы становятся NFT в вашем игровом кошельке, комиссию платит игра",
 };

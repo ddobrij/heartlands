@@ -3298,4 +3298,5 @@ export const ES: Dict = {
   "The wallet you signed in with": "La billetera con la que entraste",
   "sign-in check failed, try again": "la verificación falló, inténtalo de nuevo",
   "Sign-in is not finished: no identity token from Privy. Reload the page and try again.": "El acceso no terminó: Privy no envió el token. Recarga la página e inténtalo de nuevo.",
+  "Onchain: artifacts and gear of level 50 and up and rare items become NFTs in your game wallet; the game pays the fee": "Onchain: los artefactos y el equipo de nivel 50 o más y los objetos raros se vuelven NFT en tu billetera de juego; la comisión la paga el juego",
 };
