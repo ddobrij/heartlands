@@ -9,7 +9,7 @@ import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum"
 import { GATHERING, MINES, ORES, SKILLS } from "@/content/gathering";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
-import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING } from "@/content/monsters";
+import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { COMPANION } from "@/content/taming";
 import { INN_PER_DAY, INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
@@ -478,8 +478,8 @@ function Book({ book }: { book: BookKey }) {
           </P>
           <P>Monsters never attack on the capital&apos;s tile, at the mines or at other cities.</P>
           <P>
-            Hunting is a skill: its value is the chance (%) that a monster jumps at you on a step outside town. It starts at {HUNTING.startSkill}{" "}
-            ({HUNTING.startSkill}%) and the chance never goes above {HUNTING.maxChance}%. After each win over a wild monster the skill grows with
+            Hunting is a skill: the more of it, the more often a monster jumps at you on a step outside town. The chance is {HUNTING.factor} × √Hunting %
+            ({encounterChance(HUNTING.startSkill)}% at the start, {encounterChance(100)}% at 100, {encounterChance(HUNTING.maxSkill)}% at the top, {HUNTING.maxSkill}). After each win over a wild monster the skill grows with
             chance 100 / skill, and each new point gives skill × {GATHERING.xpPerSkillPoint} experience, like every other skill. Stepping back onto the
             tile you just left meets monsters {100 - COMBAT.backtrackChance}% less often. Your Hunting is on the hero page.
           </P>

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ALCHEMY } from "@/content/alchemy";
 import { ARENA, BOSS, DUEL, TOURNAMENT } from "@/content/arena";
 import { PVP } from "@/content/place";
-import { COMBAT, HUNTING, MONSTERS, RIPPER } from "@/content/monsters";
+import { COMBAT, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
 import { BonusLine } from "./classes";
 import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, UNBINDER, type ClassKey, type MasteryKey } from "@/content/classes";
 import { ITEMS, type ItemKey } from "@/content/items";
@@ -430,8 +430,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       </P>
       <H>Wild monsters</H>
       <Small>
-        Out of town a monster jumps at you on a step with a chance equal to your Hunting skill (in %; {HUNTING.startSkill}% at the start, at most{" "}
-        {HUNTING.maxChance}%). Stepping back onto the tile you just left is safer: monsters come {100 - COMBAT.backtrackChance}% less often there.
+        Out of town a monster jumps at you on a step with a chance of {HUNTING.factor} × √Hunting % ({encounterChance(HUNTING.startSkill)}% at the start,{" "}
+        {encounterChance(100)}% at 100, {encounterChance(HUNTING.maxSkill)}% at the top, {HUNTING.maxSkill}). Stepping back onto the tile you just left is safer: monsters come {100 - COMBAT.backtrackChance}% less often there.
       </Small>
       <H>Lucky finds</H>
       <Small>

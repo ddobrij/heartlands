@@ -6,7 +6,7 @@ import { bagRoom, fitLoot } from "./inventory";
 import { progressTutorial } from "./tutorial-progress";
 import { ITEMS } from "@/content/items";
 import { CAPITAL } from "@/content/world";
-import { COMBAT, MONSTERS, ripperUpChance } from "@/content/monsters";
+import { COMBAT, HUNTING, MONSTERS, ripperUpChance } from "@/content/monsters";
 import type { MonsterKey } from "@/content/monsters";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -255,7 +255,7 @@ async function settleRound(
     if (found && "gear" in found && !fit.gearFits) found = null;
     const xp = Math.round(def.xp * (1 + (aura.xp ?? 0) / 100));
     // Hunting grows after wild kills, like any other skill.
-    const huntUp = !slot && serverRng.chance(skillUpChance(character.hunting)) ? character.hunting + 1 : null;
+    const huntUp = !slot && character.hunting < HUNTING.maxSkill && serverRng.chance(100 / Math.max(1, character.hunting)) ? character.hunting + 1 : null;
     const huntXp = huntUp ? skillUpXp(huntUp) : 0;
     // Ripper grows slowly, only when something was cut from the kill; each next point is harder.
     const dropped = drops.length > 0 || found !== null;

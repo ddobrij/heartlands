@@ -190,7 +190,7 @@ export const COMBAT = {
   reviveHealthShare: 0.25,
 };
 
-/** Hunting: a skill like the others. Its value is the chance (%) that a monster jumps at you on a step. */
+/** Hunting: a skill like the others. Chance (%) that a monster jumps at you on a step = factor × √skill. */
 /** Ripper skill: loot drops more often. Each new point is harder: chance (%) after a wild kill = upPerSkill / skill. */
 export const RIPPER = { startSkill: 10, maxSkill: 300, upPerSkill: 3 }; // skill-up chance: upPerSkill / skill %
 
@@ -199,9 +199,10 @@ export const ripperUpChance = (skill: number) => (skill >= RIPPER.maxSkill ? 0 :
 
 export const HUNTING = {
   startSkill: 10,
-  /** The chance never goes above this, however high the skill. */
-  maxChance: 60,
+  maxSkill: 500,
+  /** Encounter chance (%) = factor × √skill, rounded down: 6% at 10, 20% at 100, 44% at 500. */
+  factor: 2,
 };
 
 /** Encounter chance (%) for a Hunting skill. */
-export const encounterChance = (hunting: number) => Math.max(0, Math.min(HUNTING.maxChance, hunting));
+export const encounterChance = (hunting: number) => Math.floor(HUNTING.factor * Math.sqrt(Math.max(0, hunting)));
