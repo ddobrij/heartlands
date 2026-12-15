@@ -9,7 +9,7 @@ const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxH
 
 describe("scrolls", () => {
   it("every scroll spell has its scroll item, and back", () => {
-    expect(SCROLL_SPELLS.length).toBe(14);
+    expect(SCROLL_SPELLS.length).toBe(15);
     for (const k of SCROLL_SPELLS) {
       expect(scrollItem(k) in ITEMS).toBe(true);
       expect(scrollSpell(scrollItem(k))).toBe(k);
@@ -23,6 +23,15 @@ describe("scrolls", () => {
     expect(knownSpells({ level: 60, heroClass: null, mastery: null })).not.toContain("war_school");
     expect(knownSpells({ level: 60, heroClass: null, mastery: null, scrolls: ["war_school"] })).toContain("war_school");
     expect(knownSpells({ level: 5, heroClass: null, mastery: null, scrolls: ["war_school"] })).not.toContain("war_school");
+  });
+
+  it("the Door: its class lines know it from level 15, anyone else from its scroll", () => {
+    expect(knownSpells({ level: 15, heroClass: "grovekeeper", mastery: null })).toContain("door");
+    expect(knownSpells({ level: 15, heroClass: "wildborn", mastery: "spiritcaller" })).toContain("door");
+    expect(knownSpells({ level: 14, heroClass: "spellweaver", mastery: null })).not.toContain("door");
+    expect(knownSpells({ level: 30, heroClass: "sworn_blade", mastery: null })).not.toContain("door");
+    expect(knownSpells({ level: 30, heroClass: "sworn_blade", mastery: null, scrolls: ["door"] })).toContain("door");
+    expect(duelSpell(SPELLS.door)).toBe(false);
   });
 
   it("auras, forms and summons stay out of duels", () => {

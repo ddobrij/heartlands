@@ -5,7 +5,7 @@ import { placeNews } from "./place-feed";
 import { bagRoom, fitLoot } from "./inventory";
 import { progressTutorial } from "./tutorial-progress";
 import { ITEMS } from "@/content/items";
-import { CAPITAL } from "@/content/world";
+import { CAPITAL, CITY_DEFS, isCityKey } from "@/content/world";
 import { COMBAT, HUNTING, MONSTERS, ripperUpChance } from "@/content/monsters";
 import type { MonsterKey } from "@/content/monsters";
 import { db } from "@/server/db/client";
@@ -352,6 +352,45 @@ async function settleRound(
   return failed ?? respond(character.id, now, log);
 }
 
+/** Where a door or a hero stands, in words. */
+function placeText(inCity: boolean, city: string, x: number, y: number) {
+  if (inCity) return isCityKey(city) ? CITY_DEFS[city].name : "a city";
+  return `[${Math.abs(y)}${y >= 0 ? "N" : "S"} / ${Math.abs(x)}${x >= 0 ? "E" : "W"}]`;
+}
+
+/** The Door: the first cast leaves a door where you stand, the next one takes you back to it and closes it. */
+async function castDoor(character: Character, spend: CharacterData, now: Date, name: string) {
+  if (character.insideMine) return jsonError("Climb out of the mine first.", 400);
+  if (character.ringX !== null) return jsonError("Not on the Proving Grounds field.", 400);
+  if (character.doorX === null || character.doorY === null) {
+    const failed = await commit(
+      character,
+      { ...(spend as object), doorX: character.x, doorY: character.y, doorInCity: character.inCity, doorCity: character.city },
+      "keep",
+    );
+    return (
+      failed ??
+      respond(character.id, now, [
+        `${name}: a door of light opens here, ${placeText(character.inCity, character.city, character.x, character.y)}. Go where you like; cast it again to step back through.`,
+      ])
+    );
+  }
+  const inCity = character.doorInCity ?? false;
+  const city = character.doorCity ?? character.city;
+  if (!inCity && character.cityLockUntil && character.cityLockUntil > now) {
+    return jsonError("You may not leave a city yet.", 400);
+  }
+  const failed = await commit(
+    character,
+    { ...(spend as object), x: character.doorX, y: character.doorY, inCity, city, doorX: null, doorY: null, doorInCity: null, doorCity: null },
+    "keep",
+  );
+  return (
+    failed ??
+    respond(character.id, now, [`${name}: you step through your door and stand again at ${placeText(inCity, city, character.doorX, character.doorY)}. The door closes.`])
+  );
+}
+
 /** POST /api/fight/cast — { spell }: a spell or a battle strike. Heals also work outside a fight. */
 export async function cast(request: Request) {
   const loaded = await loadAction(request);
@@ -379,6 +418,10 @@ export async function cast(request: Request) {
   }
 
   const fight = character.fight;
+  if (s.kind === "door") {
+    if (fight) return jsonError("Not in a fight.", 400);
+    return castDoor(character, spend, now, s.name);
+  }
   if (!fight || !isMonsterKey(fight.monster)) {
     if (s.kind === "aura") {
       const failed = await commit(character, spend, "keep");

@@ -215,6 +215,7 @@ export const ITEMS = {
   scroll_summon_wolf: { name: "Scroll: Summon Wolf", description: "Read it to learn Summon Wolf for good. From level 25.", price: 150, group: "scroll" },
   scroll_summon_golem: { name: "Scroll: Summon Golem", description: "Read it to learn Summon Golem for good. From level 45.", price: 270, group: "scroll" },
   scroll_summon_shade: { name: "Scroll: Summon Shade", description: "Read it to learn Summon Shade for good. From level 60.", price: 360, group: "scroll" },
+  scroll_door: { name: "Scroll: Door", description: "Read it to learn Door for good: leave a door, walk anywhere, step back through it. From level 15.", price: 90, group: "scroll" },
 
   // More herbs, so alchemy has as many to choose from as any old herbalist knows.
   celandine: { name: "Celandine", description: "Orange sap that closes wounds.", price: 17, herb: { kind: "life", power: 65 } },

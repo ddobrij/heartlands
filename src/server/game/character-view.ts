@@ -125,6 +125,8 @@ export function characterView(
     mana: regenNow(manaRegen(c), now, manaPeriod(c)),
     secondsToNextMana: regenSecondsToNext(manaRegen(c), now, manaPeriod(c)),
     spells: knownSpells(c),
+    /** The open Door (null when none). */
+    door: c.doorX !== null && c.doorY !== null ? { x: c.doorX, y: c.doorY, inCity: c.doorInCity ?? false, city: c.doorCity ?? c.city } : null,
     scrolls: c.scrolls,
     spellPower: Math.round(spellPower(c.energy, heroMagic(c) + (auraNow(c, now)?.magic ?? 0)) * 10) / 10,
     /** The aura working on the hero now, with whole minutes left. */

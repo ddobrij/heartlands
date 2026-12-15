@@ -3,6 +3,7 @@
 // The spell picker (in a fight, and heals and auras outside it), and the spellbook.
 
 import { CLASSES } from "@/content/classes";
+import { CITY_DEFS, type CityKey } from "@/content/world";
 import {
   SCROLL_RULES,
   SPELLS,
@@ -108,7 +109,9 @@ export function SpellPicker({
   const [chosen, setChosen] = useState<SpellKey | "">("");
   const [ordering, setOrdering] = useState(false);
   const { sort, move } = useSpellOrder(c);
-  const list = sort(outside ? c.spells.filter((k) => SPELLS[k].kind === "heal" || SPELLS[k].kind === "aura") : c.spells);
+  const list = sort(
+    outside ? c.spells.filter((k) => ["heal", "aura", "door"].includes(SPELLS[k].kind)) : c.spells.filter((k) => SPELLS[k].kind !== "door"),
+  );
   if (list.length === 0) return null;
   const key = chosen && list.includes(chosen) ? chosen : list[0];
   const s: SpellDef = SPELLS[key];
@@ -151,6 +154,13 @@ export function SpellPicker({
           </button>
         )}
       </div>
+      {outside && s.kind === "door" && (
+        <p className="text-xs text-violet-400">
+          {c.door
+            ? `Your door stands at ${c.door.inCity ? (CITY_DEFS[c.door.city as CityKey]?.name ?? "a city") : `[${Math.abs(c.door.y)}${c.door.y >= 0 ? "N" : "S"} / ${Math.abs(c.door.x)}${c.door.x >= 0 ? "E" : "W"}]`}. Cast to step back through it.`
+            : "No door is open. Cast to open one here."}
+        </p>
+      )}
       {ordering && <SpellOrder shown={list} move={move} onDone={() => setOrdering(false)} />}
       {!outside && (
         <p className="text-xs text-zinc-500">

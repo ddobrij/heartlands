@@ -5,7 +5,7 @@
 
 import { CLASSES, MASTERIES, isClassKey, isMasteryKey, type ClassKey, type MasteryKey } from "./classes";
 
-export type SpellKind = "damage" | "heal" | "drain" | "stun" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon";
+export type SpellKind = "damage" | "heal" | "drain" | "stun" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon" | "door";
 
 /** What an aura gives while it lasts. Percent for attack, defense, xp, gold (from mines), magic; points for ripper, block, reflect. */
 export type AuraEffect = { attack?: number; defense?: number; xp?: number; gold?: number; magic?: number; ripper?: number; block?: number; reflect?: number; regen?: number };
@@ -32,6 +32,8 @@ export type SpellDef = {
   /** Summons: the creature's name and its share (%) of your attack; power is how many rounds it stays. */
   creature?: string;
   share?: number;
+  /** Also known without a scroll by these class lines and masteries. */
+  classes?: (ClassKey | MasteryKey)[];
   /** Known only before a mastery is taken (the mastery brings its own). */
   baseOnly?: boolean;
 };
@@ -135,6 +137,11 @@ export const SPELLS = {
   berserker_form: { ...S("Berserker Form", "form", 25, 60, 20, "all", "Your blood runs hot."), scroll: true, formAttack: 15 },
   beast_form: { ...S("Beast Form", "form", 40, 100, 40, "all", "Claws, fur and a hunter's heart."), scroll: true, formAttack: 25 },
   storm_lord_form: { ...S("Storm Lord Form", "form", 60, 150, 60, "all", "Lightning wears your face."), scroll: true, formAttack: 35 },
+  door: {
+    ...S("Door", "door", 0, 30, 15, "all", "Leave a door where you stand, walk anywhere, and step back through it."),
+    scroll: true,
+    classes: ["spellweaver", "gravecaller", "grovekeeper", "truthseeker", "pitfighter", "spiritcaller"],
+  },
   summon_wolf: { ...S("Summon Wolf", "summon", 5, 50, 25, "all", "A spirit wolf runs out of the mist."), scroll: true, creature: "Spirit Wolf", share: 35 },
   summon_golem: { ...S("Summon Golem", "summon", 6, 90, 45, "all", "Stones stand up and walk."), scroll: true, creature: "Stone Golem", share: 45 },
   summon_shade: { ...S("Summon Shade", "summon", 7, 130, 60, "all", "Your shadow steps off the ground."), scroll: true, creature: "Shade", share: 55 },
@@ -151,6 +158,7 @@ export function knownSpells(c: { level: number; heroClass: string | null; master
   return (Object.keys(SPELLS) as SpellKey[]).filter((k) => {
     const s: SpellDef = SPELLS[k];
     if (c.level < s.level) return false;
+    if (s.classes?.some((w) => w === c.heroClass || w === c.mastery)) return true;
     if (s.scroll) return c.scrolls?.includes(k) ?? false;
     if (s.for === "all") return true;
     if (s.baseOnly && c.mastery) return false;
@@ -173,7 +181,7 @@ export const scrollSpell = (item: string): SpellKey | null => {
 };
 
 /** Duels cannot use auras, forms and summons. */
-export const duelSpell = (s: SpellDef) => s.kind !== "aura" && s.kind !== "form" && s.kind !== "summon";
+export const duelSpell = (s: SpellDef) => s.kind !== "aura" && s.kind !== "form" && s.kind !== "summon" && s.kind !== "door";
 
 export function auraText(a: AuraEffect) {
   const parts = [
@@ -192,6 +200,7 @@ export function auraText(a: AuraEffect) {
 
 export function spellText(s: SpellDef) {
   if (s.kind === "aura") return `${auraText(s.aura ?? {})} for ${s.minutes} min, ${s.cost} mana`;
+  if (s.kind === "door") return `first cast opens a door where you stand; the next one, from anywhere, takes you back to it, ${s.cost} mana`;
   if (s.kind === "form") return `heals ${s.power}% of your health, attack +${s.formAttack}% until the fight ends, ${s.cost} mana`;
   if (s.kind === "summon") return `a ${s.creature} fights beside you for ${s.power} rounds (${s.share}% of your attack), ${s.cost} mana`;
   if (s.kind === "strike") return `+${s.power}% attack${s.leech ? `, heals ${s.leech}% of the damage` : ""}, ${s.cost} stamina`;

@@ -175,6 +175,11 @@ model Character {
   /// The next dig is allowed from this moment.
   gatherReadyAt DateTime          @default(now())
   /// Inside a mine (key from src/content/gathering.ts); null when outside.
+  /// The Door spell: where the hero's open door stands (null when none). Casting again steps back through it.
+  doorX         Int?
+  doorY         Int?
+  doorInCity    Boolean?
+  doorCity      String?
   insideMine    String?
   /// The tile the hero stepped from (going back there meets fewer monsters).
   prevX         Int?
