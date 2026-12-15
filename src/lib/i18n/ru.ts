@@ -4238,4 +4238,5 @@ export const RU: Dict = {
   "A ball of living lightning.": "Шар живой молнии.",
   "Ashstorm": "Пепельная буря",
   "Nothing is left but ash.": "Не остаётся ничего, кроме пепла.",
+  "Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds {0}% to magic, so 20 Knowledge gives +{1}%. The 10 Knowledge every hero starts with does nothing yet, and stat points cannot raise it.": "Знания: тоже сила заклинаний. Каждое очко Знаний с надетых вещей (хризолиты, кольца и амулеты Совы, руны, классовые вещи) добавляет {0}% к магии, так что 20 Знаний дают +{1}%. Начальные 10 Знаний у каждого героя пока ничего не дают, и очками характеристик их не поднять.",
 };

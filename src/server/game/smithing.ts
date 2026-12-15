@@ -3,6 +3,7 @@
 import { masteryGift } from "@/content/classes";
 import { heroMagic, setBonus } from "./sets";
 import { spellPower } from "@/content/spells";
+import { SPECIAL } from "@/content/jewels";
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
@@ -116,17 +117,13 @@ export function gearBonus(
   return bonus;
 }
 
-/** Knowledge in all: the hero's own plus gems, runes, worn artifacts and mastery gifts. */
-export function heroKnowledge(c: { knowledge: number; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null }) {
-  return c.knowledge + gearBonus(c.gear ?? [], 1, c).knowledge;
-}
-
-/** Spell power as in the old game, with Knowledge from everything worn. */
+/** Spell power: Energy, class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */
 export function heroSpellPower(
-  c: { energy: number; knowledge: number; heroClass: string | null; mastery: string | null; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null },
+  c: { energy: number; heroClass: string | null; mastery: string | null; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null },
   extraMagic = 0,
 ) {
-  return spellPower(c.energy, heroMagic(c) + extraMagic, heroKnowledge(c));
+  const knowledge = gearBonus(c.gear ?? [], 1, c).knowledge;
+  return spellPower(c.energy, heroMagic(c) + extraMagic + Math.round(knowledge * SPECIAL.knowledgeMagic));
 }
 
 /** Is a bow worn (it shoots one arrow per round)? */

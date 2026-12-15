@@ -39,9 +39,8 @@ export type SpellDef = {
 };
 
 export const SPELL_RULES = {
-  /** Spell power, as in the old game: ((Knowledge + 100) / 100 + (Energy + 1000) / 1000) × (1 + class magic % / 100). */
-  knowledgeBase: 100,
-  energyBase: 1000,
+  /** Spell power = (1 + energy / energyDivisor) × (1 + class magic % / 100). */
+  energyDivisor: 20,
   /** Damage and healing roll between 90% and 110%. */
   spread: 10,
   /** Mana comes back: 1 point every N seconds (Gravecaller line twice as fast). */
@@ -60,77 +59,77 @@ export const SPELL_RULES = {
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
 
 export const SPELLS = {
-  spark: S("Spark", "damage", 20, 15, 1, "all", "A crackle of raw magic."),
-  mend: S("Mend", "heal", 15, 8, 1, "all", "Closes small wounds."),
-  ember: S("Ember", "damage", 50, 35, 10, "all", "A handful of fire."),
+  spark: S("Spark", "damage", 10, 8, 1, "all", "A crackle of raw magic."),
+  mend: S("Mend", "heal", 12, 10, 1, "all", "Closes small wounds."),
+  ember: S("Ember", "damage", 18, 15, 10, "all", "A handful of fire."),
   mirror: S("Mirror", "mirror", 3, 60, 35, "all", "A shimmer of glass. Magic bounces back."),
 
-  firebolt: S("Firebolt", "damage", 100, 85, 25, "spellweaver", "A bolt of white fire."),
+  firebolt: S("Firebolt", "damage", 30, 25, 25, "spellweaver", "A bolt of white fire."),
   slumber: S("Slumber", "stun", 70, 20, 30, "spellweaver", "Eyes grow heavy..."),
-  frost_lance: S("Frost Lance", "damage", 150, 130, 38, "spellweaver", "A spear of ice from nowhere."),
+  frost_lance: S("Frost Lance", "damage", 42, 36, 38, "spellweaver", "A spear of ice from nowhere."),
 
   leaping_strike: S("Leaping Strike", "strike", 30, 8, 25, "sworn_blade", "Jump and strike from above."),
-  second_wind: S("Second Wind", "heal", 90, 45, 30, "sworn_blade", "Breathe deep, fight on."),
+  second_wind: S("Second Wind", "heal", 15, 15, 30, "sworn_blade", "Breathe deep, fight on."),
   cleave: S("Cleave", "strike", 55, 14, 38, "sworn_blade", "A blow that splits shields."),
 
-  holy_light: S("Holy Light", "heal", 100, 50, 25, "lightwarden", "Warm light knits flesh."),
+  holy_light: S("Holy Light", "heal", 25, 20, 25, "lightwarden", "Warm light knits flesh."),
   shield_bash: S("Shield Bash", "strike", 35, 10, 30, "lightwarden", "Steel to the face."),
-  smite: S("Smite", "damage", 140, 120, 38, "lightwarden", "Judgement from above."),
+  smite: S("Smite", "damage", 32, 28, 38, "lightwarden", "Judgement from above."),
 
-  leech: S("Leech", "drain", 60, 50, 25, "gravecaller", "Drink a little of their life."),
+  leech: S("Leech", "drain", 22, 22, 25, "gravecaller", "Drink a little of their life."),
   dread: S("Dread", "stun", 60, 20, 30, "gravecaller", "Fear freezes the limbs."),
-  soul_rot: S("Soul Rot", "drain", 90, 80, 38, "gravecaller", "Their soul withers, yours grows."),
+  soul_rot: S("Soul Rot", "drain", 30, 36, 38, "gravecaller", "Their soul withers, yours grows."),
 
   savage_blow: S("Savage Blow", "strike", 40, 10, 25, "wildborn", "All your weight behind it."),
-  ancestors_call: S("Ancestor's Call", "heal", 90, 45, 30, "wildborn", "The old ones lend you strength."),
+  ancestors_call: S("Ancestor's Call", "heal", 20, 15, 30, "wildborn", "The old ones lend you strength."),
   berserker_leap: S("Berserker Leap", "strike", 65, 16, 38, "wildborn", "No thought, only fury."),
 
-  thorn_lash: S("Thorn Lash", "damage", 90, 75, 25, "grovekeeper", "A whip of thorny vines."),
-  natures_touch: S("Nature's Touch", "heal", 90, 45, 30, "grovekeeper", "Moss and sap close the wound."),
-  hailstorm: S("Hailstorm", "damage", 150, 130, 38, "grovekeeper", "Ice the size of eggs."),
+  thorn_lash: S("Thorn Lash", "damage", 26, 20, 25, "grovekeeper", "A whip of thorny vines."),
+  natures_touch: S("Nature's Touch", "heal", 25, 18, 30, "grovekeeper", "Moss and sap close the wound."),
+  hailstorm: S("Hailstorm", "damage", 40, 34, 38, "grovekeeper", "Ice the size of eggs."),
 
-  hellfire: S("Hellfire", "damage", 170, 150, 49, "hexlord", "Fire from below that burns the soul."),
+  hellfire: S("Hellfire", "damage", 72, 60, 49, "hexlord", "Fire from below that burns the soul."),
   mind_chains: S("Mind Chains", "stun", 85, 30, 52, "hexlord", "Their will is yours."),
-  starfall: S("Starfall", "damage", 180, 160, 49, "starseer", "The sky falls on one head."),
-  radiance: S("Radiance", "heal", 170, 80, 52, "starseer", "Starlight washes the pain away."),
+  starfall: S("Starfall", "damage", 78, 65, 49, "starseer", "The sky falls on one head."),
+  radiance: S("Radiance", "heal", 45, 30, 52, "starseer", "Starlight washes the pain away."),
   twin_fangs: S("Twin Fangs", "strike", 95, 20, 49, "nightblade", "Two blades, one heartbeat."),
   shadow_strike: S("Shadow Strike", "strike", 130, 30, 52, "nightblade", "From nowhere, into the heart."),
   night_feast: { ...S("Night Feast", "strike", 90, 24, 55, "nightblade", "The shadows drink with you."), leech: 30 },
   crushing_blow: S("Crushing Blow", "strike", 85, 18, 49, "ironknight", "Armour bends like tin."),
-  rally: S("Rally", "heal", 150, 75, 52, "ironknight", "Stand up. The fight is not over."),
+  rally: S("Rally", "heal", 35, 25, 52, "ironknight", "Stand up. The fight is not over."),
   judgement: S("Judgement", "strike", 75, 16, 49, "duskwarden", "The verdict is steel."),
-  dawn_prayer: S("Dawn Prayer", "heal", 170, 80, 52, "duskwarden", "The first light of morning."),
+  dawn_prayer: S("Dawn Prayer", "heal", 50, 30, 52, "duskwarden", "The first light of morning."),
   dusk_toll: { ...S("Dusk Toll", "strike", 60, 20, 55, "duskwarden", "Night takes its toll, and you take its strength."), leech: 25 },
-  holy_fire: S("Holy Fire", "damage", 200, 170, 49, "truthseeker", "Lies burn brightest."),
+  holy_fire: S("Holy Fire", "damage", 85, 70, 49, "truthseeker", "Lies burn brightest."),
   verdict: S("Verdict", "stun", 80, 30, 52, "truthseeker", "Kneel."),
   death_strike: S("Death Strike", "strike", 95, 20, 49, "bonelord", "A dead knight's blow."),
-  blood_pact: S("Blood Pact", "drain", 110, 100, 52, "bonelord", "Their blood, your strength."),
+  blood_pact: S("Blood Pact", "drain", 30, 38, 52, "bonelord", "Their blood, your strength."),
   grave_bite: { ...S("Grave Bite", "strike", 80, 24, 55, "bonelord", "A dead knight's hunger."), leech: 30 },
-  soul_harvest: S("Soul Harvest", "drain", 120, 100, 49, "soulbinder", "Reap what lives."),
-  grave_chill: S("Grave Chill", "damage", 170, 150, 52, "soulbinder", "The cold of the tomb."),
+  soul_harvest: S("Soul Harvest", "drain", 72, 65, 49, "soulbinder", "Reap what lives."),
+  grave_chill: S("Grave Chill", "damage", 78, 65, 52, "soulbinder", "The cold of the tomb."),
   crowd_pleaser: S("Crowd Pleaser", "strike", 110, 22, 49, "pitfighter", "The crowd roars."),
   stunning_roar: S("Stunning Roar", "stun", 70, 25, 52, "pitfighter", "A roar that freezes blood."),
   last_stand: S("Last Stand", "laststand", 2, 35, 55, "pitfighter", "The crowd chants your name. You will not fall."),
-  spirit_wolves: S("Spirit Wolves", "damage", 170, 150, 49, "spiritcaller", "Ghostly wolves tear at the foe."),
-  healing_totem: S("Healing Totem", "heal", 160, 80, 52, "spiritcaller", "Drums and smoke and new strength."),
+  spirit_wolves: S("Spirit Wolves", "damage", 72, 60, 49, "spiritcaller", "Ghostly wolves tear at the foe."),
+  healing_totem: S("Healing Totem", "heal", 45, 30, 52, "spiritcaller", "Drums and smoke and new strength."),
   hunters_mark: S("Hunter's Mark", "strike", 85, 18, 49, "pathfinder", "Right where it hurts."),
-  wild_mend: S("Wild Mend", "heal", 200, 100, 52, "pathfinder", "Herbs from the forest floor."),
-  thunderclap: S("Thunderclap", "damage", 200, 175, 49, "stormcaller", "Lightning answers your call."),
+  wild_mend: S("Wild Mend", "heal", 40, 28, 52, "pathfinder", "Herbs from the forest floor."),
+  thunderclap: S("Thunderclap", "damage", 85, 70, 49, "stormcaller", "Lightning answers your call."),
   eye_of_the_storm: S("Eye of the Storm", "stun", 75, 30, 52, "stormcaller", "Everything stops."),
 
-  // High-level spells, as the old masters had: a second at 120 and a great one at 250.
-  black_sun: S("Black Sun", "damage", 260, 220, 120, "hexlord", "The sun goes out over one head."),
-  abyss_fire: S("Abyss Fire", "damage", 470, 400, 250, "hexlord", "Fire from the bottom of the world."),
-  comet: S("Comet", "damage", 260, 220, 120, "starseer", "A star falls where you point."),
-  sky_collapse: S("Sky Collapse", "damage", 450, 380, 250, "starseer", "The whole sky comes down."),
-  sentence: S("Sentence", "damage", 260, 220, 120, "truthseeker", "The court has spoken."),
-  last_judgement: S("Last Judgement", "damage", 400, 340, 250, "truthseeker", "No appeal."),
-  soul_feast: S("Soul Feast", "drain", 200, 180, 120, "soulbinder", "A soul, eaten whole."),
-  grave_breath: S("Grave Breath", "drain", 300, 280, 250, "soulbinder", "The tomb breathes, and life flows to you."),
-  ancestral_storm: S("Ancestral Storm", "damage", 240, 210, 120, "spiritcaller", "Every ancestor strikes at once."),
-  death_rite: S("Death Rite", "damage", 480, 410, 250, "spiritcaller", "The drums stop. So does the foe."),
-  ball_lightning: S("Ball Lightning", "damage", 260, 220, 120, "stormcaller", "A ball of living lightning."),
-  ashstorm: S("Ashstorm", "damage", 500, 420, 250, "stormcaller", "Nothing is left but ash."),
+  // High-level spells: a second at 120 and a great one at 250.
+  black_sun: S("Black Sun", "damage", 115, 95, 120, "hexlord", "The sun goes out over one head."),
+  abyss_fire: S("Abyss Fire", "damage", 170, 140, 250, "hexlord", "Fire from the bottom of the world."),
+  comet: S("Comet", "damage", 120, 100, 120, "starseer", "A star falls where you point."),
+  sky_collapse: S("Sky Collapse", "damage", 175, 145, 250, "starseer", "The whole sky comes down."),
+  sentence: S("Sentence", "damage", 125, 105, 120, "truthseeker", "The court has spoken."),
+  last_judgement: S("Last Judgement", "damage", 180, 150, 250, "truthseeker", "No appeal."),
+  soul_feast: S("Soul Feast", "drain", 110, 100, 120, "soulbinder", "A soul, eaten whole."),
+  grave_breath: S("Grave Breath", "drain", 160, 145, 250, "soulbinder", "The tomb breathes, and life flows to you."),
+  ancestral_storm: S("Ancestral Storm", "damage", 115, 95, 120, "spiritcaller", "Every ancestor strikes at once."),
+  death_rite: S("Death Rite", "damage", 170, 140, 250, "spiritcaller", "The drums stop. So does the foe."),
+  ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
+  ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
 
   // Class auras: more experience from monsters, each class its own.
   arcane_insight: { ...S("Arcane Insight", "aura", 0, 40, 1, "spellweaver", "Every foe is a lesson in the Art."), aura: { xp: 100 }, minutes: 30, baseOnly: true },
@@ -183,10 +182,8 @@ export function knownSpells(c: { level: number; heroClass: string | null; master
 }
 
 /** Spell power for this hero (×). */
-export function spellPower(energy: number, magicPercent: number, knowledge = 10) {
-  const k = (knowledge + SPELL_RULES.knowledgeBase) / SPELL_RULES.knowledgeBase;
-  const e = (energy + SPELL_RULES.energyBase) / SPELL_RULES.energyBase;
-  return (k + e) * Math.max(0, 1 + magicPercent / 100);
+export function spellPower(energy: number, magicPercent: number) {
+  return (1 + energy / SPELL_RULES.energyDivisor) * (1 + magicPercent / 100);
 }
 
 /** Scroll spells, and the scroll item that teaches each one. */

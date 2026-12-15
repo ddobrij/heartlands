@@ -4243,4 +4243,5 @@ export const ES: Dict = {
   "A ball of living lightning.": "Una bola de rayo vivo.",
   "Ashstorm": "Tormenta de ceniza",
   "Nothing is left but ash.": "No queda más que ceniza.",
+  "Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds {0}% to magic, so 20 Knowledge gives +{1}%. The 10 Knowledge every hero starts with does nothing yet, and stat points cannot raise it.": "Conocimiento: también poder de los hechizos. Cada punto de Conocimiento de lo que llevas puesto (crisolitas, anillos y amuletos del Búho, runas, equipo de clase) suma {0}% a la magia, así que 20 de Conocimiento dan +{1}%. Los 10 de Conocimiento con que empieza todo héroe aún no hacen nada, y los puntos de atributo no los suben.",
 };
