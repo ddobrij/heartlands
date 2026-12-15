@@ -4,7 +4,7 @@ import "server-only";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
 import { classTitle, heroWard } from "@/content/classes";
 import { ITEMS } from "@/content/items";
-import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, SPELL_RULES, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -40,6 +40,7 @@ export function duelist(c: Character, arrows = 0, now = new Date()): Duelist {
     ...f,
     pet: activePet(c.pet, c.petUntil, now),
     ward: heroWard(c),
+    drainShare: c.mastery === "soulbinder" ? SPELL_RULES.soulbinderPvpDrain : undefined,
     name: c.name,
     maxHp: c.maxHp,
     maxMana: c.maxMana,

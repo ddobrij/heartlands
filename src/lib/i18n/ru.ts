@@ -4274,4 +4274,6 @@ export const RU: Dict = {
   "put {0} into a deep sleep": "погрузил {0} в глубокий сон",
   "tried to put {0} to sleep": "пытался усыпить {0}",
   "Stormcallers learn Deep Sleep at level 250. In a duel it is cast once, when they are below half health: the foe sleeps, the Stormcaller heals fully and wakes them with a weapon blow. On the map the hero sleeps up to 60 s and can only talk, until the Stormcaller strikes them with a weapon or leaves; spells do not hit a sleeping hero. The same hero can be put to sleep again only after 10 minutes.": "Волшебники учат Глубокий сон на 250 уровне. В дуэли он срабатывает один раз, когда у Волшебника меньше половины жизни: противник засыпает, Волшебник полностью лечится и будит его ударом оружия. На карте герой спит до 60 с и может только говорить, пока Волшебник не ударит его оружием или не уйдёт; заклинания по спящему не действуют. Того же героя можно снова усыпить только через 10 минут.",
+  "{0} drain (heals {1}%) ({2} against heroes), {3} mana": "{0} высасывания (лечит {1}%) ({2} против героев), {3} маны",
+  "against other heroes drain spells heal only 10% of the damage": "против других героев высасывающие заклинания лечат только 10% урона",
 };

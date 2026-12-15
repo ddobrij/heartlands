@@ -138,9 +138,9 @@ export const SIGNATURES: Signature[] = [
   { word: "FLAWLESS PLATE OF THE PALE GRAVE RIDERS", boost: 100, bonus: { agility: 290 }, kinds: ["armor"], cls: "bonelord", description: "Bonelords' armour. Works only for Bonelords." },
   { word: "WYRM SKULL BUCKLER OF THE BONELORD HOSTS", boost: 100, bonus: { poison: 150 }, kinds: ["shield"], cls: "bonelord", description: "Bonelords' shield. Works only for Bonelords." },
   // Soulbinders
-  { word: "PALE STAFF OF THE UNBREAKABLE SOUL CHAIN", boost: 60, bonus: { life: 290 }, kinds: ["staff"], cls: "soulbinder", description: "Soulbinders' staff. Works only for Soulbinders." },
-  { word: "GHOSTLY ROBE OF THE ANCIENT SOUL BINDERS", boost: 70, bonus: { knowledge: 38 }, kinds: ["armor"], cls: "soulbinder", description: "Soulbinders' armour. Works only for Soulbinders." },
-  { word: "COLD WARD OF THE BOUND SPIRIT OF VESH", boost: 88, bonus: { mana: 255 }, kinds: ["shield"], cls: "soulbinder", description: "Soulbinders' shield. Works only for Soulbinders." },
+  { word: "PALE STAFF OF THE UNBREAKABLE SOUL CHAIN", boost: 60, bonus: { life: 250 }, kinds: ["staff"], cls: "soulbinder", description: "Soulbinders' staff. Works only for Soulbinders." },
+  { word: "GHOSTLY ROBE OF THE ANCIENT SOUL BINDERS", boost: 55, bonus: { knowledge: 33 }, kinds: ["armor"], cls: "soulbinder", description: "Soulbinders' armour. Works only for Soulbinders." },
+  { word: "COLD WARD OF THE BOUND SPIRIT OF VESH", boost: 55, bonus: { knowledge: 30 }, kinds: ["shield"], cls: "soulbinder", description: "Soulbinders' shield. Works only for Soulbinders." },
   // Pitfighters
   { word: "ROARING IRON CLEAVER OF THE PIT CHAMPION", boost: 100, bonus: { attack: 240 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
   { word: "SCARRED HIDE HARNESS OF THE PIT FIGHTER", boost: 100, bonus: { block: 20 }, kinds: ["armor"], cls: "pitfighter", description: "Pitfighters' armour. Works only for Pitfighters." },

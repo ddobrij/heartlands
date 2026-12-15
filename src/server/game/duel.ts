@@ -7,7 +7,7 @@ import { SPELLS, SPELL_RULES, type SpellDef, type SpellKey } from "@/content/spe
 import { blocks, reflected, strike, type Fighter, type Rng } from "./combat";
 import { poisonDamage } from "./smithing";
 
-export type Duelist = Fighter & { /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; /** Less damage from other heroes (%), see HEX_WARD. */ ward?: { spell: number; blow: number } | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
+export type Duelist = Fighter & { /** Drain heals this share (%) instead of the usual. */ drainShare?: number; /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; /** Less damage from other heroes (%), see HEX_WARD. */ ward?: { spell: number; blow: number } | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
 
 /**
  * lastStand / mirror: the foe's actions they still cover.
@@ -34,7 +34,7 @@ function choose(me: Duelist, s: State, foe: Duelist, fs: State): SpellDef | null
     if (sp.kind === "mirror" && s.mirror === 0 && s.mana >= sp.cost) {
       const casts = foe.spells.some((f) => {
         const fsp: SpellDef = SPELLS[f];
-        return (fsp.kind === "damage" || fsp.kind === "drain") && fs.mana >= fsp.cost && fsp.power * foe.power > meleeGuess(foe, me);
+        return (fsp.kind === "damage" || fsp.kind === "drain") && fs.mana >= fsp.cost && (fsp.pvp ?? fsp.power) * foe.power > meleeGuess(foe, me);
       });
       if (casts) return sp;
     }
@@ -46,7 +46,7 @@ function choose(me: Duelist, s: State, foe: Duelist, fs: State): SpellDef | null
     const sp: SpellDef = SPELLS[k];
     let v = 0;
     if (sp.kind === "strike" && s.stamina >= sp.cost) v = melee * (1 + sp.power / 100) * (1 + (sp.leech ?? 0) / 200);
-    if ((sp.kind === "damage" || sp.kind === "drain") && s.mana >= sp.cost) v = sp.power * me.power;
+    if ((sp.kind === "damage" || sp.kind === "drain") && s.mana >= sp.cost) v = (sp.pvp ?? sp.power) * me.power;
     if (v > value) {
       value = v;
       best = sp;
@@ -135,7 +135,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
       log.push(`${me.name} raises a Mirror.`);
     } else if (spell && spell.kind !== "strike") {
       mine.mana -= spell.cost;
-      const dmg = Math.max(1, Math.round(spell.power * me.power * (rng.int(100 - SPELL_RULES.spread, 100 + SPELL_RULES.spread) / 100)));
+      const dmg = Math.max(1, Math.round((spell.pvp ?? spell.power) * me.power * (rng.int(100 - SPELL_RULES.spread, 100 + SPELL_RULES.spread) / 100)));
       let hit = warded(foe, "spell", dmg);
       let bounced = 0;
       if (theirs.mirror > 0) {
@@ -146,7 +146,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
       theirs.hp -= hit;
       const mirrorText = bounced ? ` The Mirror throws ${bounced} back!` : "";
       if (spell.kind === "drain") {
-        const back = Math.min(me.maxHp - mine.hp, Math.floor((hit * SPELL_RULES.drainShare) / 100));
+        const back = Math.min(me.maxHp - mine.hp, Math.floor((hit * (me.drainShare ?? SPELL_RULES.drainShare)) / 100));
         mine.hp += back;
         log.push(`${me.name} casts ${spell.name}: ${hit} damage, +${back} health.${mirrorText}`);
       } else log.push(`${me.name} casts ${spell.name}: ${hit} damage.${mirrorText}`);
@@ -218,9 +218,9 @@ export function pvpStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng
 function heroStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng): { damage: number; heal: number; line: string } {
   if (spell && spell.kind !== "strike") {
     const crit = rng.chance(PVP.spellCritChance);
-    const raw = spell.power * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1);
+    const raw = (spell.pvp ?? spell.power) * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1);
     const hit = warded(foe, "spell", pvpSoftCap(Math.max(1, Math.round(raw)), foe.maxHp));
-    const heal = spell.kind === "drain" ? Math.floor((hit * SPELL_RULES.drainShare) / 100) : 0;
+    const heal = spell.kind === "drain" ? Math.floor((hit * (me.drainShare ?? SPELL_RULES.drainShare)) / 100) : 0;
     const what = crit ? `${spell.name}! A critical hit on ${foe.name}: ${hit} damage.` : `${spell.name}: ${hit} damage to ${foe.name}.`;
     return { damage: hit, heal, line: heal ? `${what} +${heal} health.` : what };
   }

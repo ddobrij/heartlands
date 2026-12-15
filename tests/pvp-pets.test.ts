@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { duel, pvpStrike, type Duelist } from "@/server/game/duel";
 import { MASTERIES, heroWard } from "@/content/classes";
 import { SIGNATURES } from "@/content/runes";
+import { SPELLS } from "@/content/spells";
 
 const rng = { int: (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)), chance: (p: number) => Math.random() * 100 < p };
 const base = { maxMana: 100, maxStamina: 60, power: 1, spells: [] };
@@ -69,5 +70,13 @@ describe("pets in PvP", () => {
     const shield = SIGNATURES.find((s) => s.word === "SKY SHIELD OF THE LIGHTNINGS OF THESSALY")!;
     expect(shield.boost).toBe(80);
     expect(shield.bonus).toEqual({ mana: 300, life: 200 });
+  });
+
+  it("the Lich: Soul Feast hits heroes at 55, monsters at 110; his gear", () => {
+    expect(SPELLS.soul_feast.power).toBe(110);
+    expect(SPELLS.soul_feast.pvp).toBe(55);
+    const ward = SIGNATURES.find((s) => s.word === "COLD WARD OF THE BOUND SPIRIT OF VESH")!;
+    expect(ward.boost).toBe(55);
+    expect(ward.bonus).toEqual({ knowledge: 30 });
   });
 });

@@ -16,6 +16,8 @@ export type SpellDef = {
   wake?: number;
   /** damage / heal / drain: base power; stun: chance %; strike: +% attack; laststand / mirror: turns. */
   power: number;
+  /** Power against other heroes, if it differs. */
+  pvp?: number;
   /** Strikes: heal this % of the damage dealt. */
   leech?: number;
   /** Mana (or stamina for strikes). */
@@ -61,6 +63,8 @@ export const SPELL_RULES = {
   /** Deep Sleep on the map: the hero sleeps at most this long (s), and may be put to sleep again only after this many minutes. */
   dreamSeconds: 60,
   dreamCooldownMinutes: 10,
+  /** A Soulbinder's drain heals only this share (%) of the damage dealt to other heroes. */
+  soulbinderPvpDrain: 10,
 };
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
@@ -131,7 +135,7 @@ export const SPELLS = {
   sky_collapse: S("Sky Collapse", "damage", 175, 145, 250, "starseer", "The whole sky comes down."),
   sentence: S("Sentence", "damage", 125, 105, 120, "truthseeker", "The court has spoken."),
   last_judgement: S("Last Judgement", "damage", 180, 150, 250, "truthseeker", "No appeal."),
-  soul_feast: S("Soul Feast", "drain", 110, 100, 120, "soulbinder", "A soul, eaten whole."),
+  soul_feast: { ...S("Soul Feast", "drain", 110, 100, 120, "soulbinder", "A soul, eaten whole."), pvp: 55 },
   grave_breath: S("Grave Breath", "drain", 160, 145, 250, "soulbinder", "The tomb breathes, and life flows to you."),
   ancestral_storm: S("Ancestral Storm", "damage", 115, 95, 120, "spiritcaller", "Every ancestor strikes at once."),
   death_rite: S("Death Rite", "damage", 170, 140, 250, "spiritcaller", "The drums stop. So does the foe."),
@@ -232,7 +236,7 @@ export function spellText(s: SpellDef) {
     return `${s.power}% chance another hero falls asleep: in a duel (once, when you are below half health) you heal fully and wake them with a weapon blow; on the map they sleep up to ${SPELL_RULES.dreamSeconds} s, until you strike them with a weapon or leave. ${s.cost} mana`;
   if (s.kind === "stun") return `${s.power}% chance a monster falls asleep and does not strike until it wakes (${s.wake ?? SPELL_RULES.wake}% a turn), ${s.cost} mana`;
   const what = s.kind === "heal" ? "healing" : s.kind === "drain" ? `drain (heals ${SPELL_RULES.drainShare}%)` : "damage";
-  return `${s.power} ${what}, ${s.cost} mana`;
+  return `${s.power} ${what}${s.pvp ? ` (${s.pvp} against heroes)` : ""}, ${s.cost} mana`;
 }
 
 /** Who teaches it (for the book). */
