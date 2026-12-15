@@ -552,7 +552,7 @@ function Book({ book }: { book: BookKey }) {
             );
           })}
           <P>
-            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest but costs no stamina. Ore and gem mines of a kind are all the same.
+            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) but costs no stamina. Ore and gem mines of a kind are all the same.
           </P>
           <P>
             {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill (twice and three times that in the far gold mines), so a skilled prospector digs far more.{" "}
