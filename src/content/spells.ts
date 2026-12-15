@@ -5,7 +5,7 @@
 
 import { CLASSES, MASTERIES, isClassKey, isMasteryKey, type ClassKey, type MasteryKey } from "./classes";
 
-export type SpellKind = "damage" | "heal" | "drain" | "stun" | "dream" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon" | "door";
+export type SpellKind = "damage" | "heal" | "drain" | "stun" | "dream" | "circle" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon" | "door";
 
 /** What an aura gives while it lasts. Percent for attack, defense, xp, gold (from mines), magic; points for ripper, block, reflect. */
 export type AuraEffect = { attack?: number; defense?: number; xp?: number; gold?: number; magic?: number; ripper?: number; block?: number; reflect?: number; regen?: number };
@@ -65,6 +65,12 @@ export const SPELL_RULES = {
   dreamCooldownMinutes: 10,
   /** A Soulbinder's drain heals only this share (%) of the damage dealt to other heroes. */
   soulbinderPvpDrain: 10,
+  /** Circle of Ancestors: heals each clanmate on the place this share (%) of their full health, at random in [min, max]; once per cooldown. */
+  circleMin: 20,
+  circleMax: 50,
+  circleCooldownSeconds: 120,
+  /** Clanmates count as "here" if they acted on the place this recently. */
+  circleRecentMinutes: 5,
 };
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
@@ -139,6 +145,7 @@ export const SPELLS = {
   grave_breath: S("Grave Breath", "drain", 160, 145, 250, "soulbinder", "The tomb breathes, and life flows to you."),
   ancestral_storm: S("Ancestral Storm", "damage", 115, 95, 120, "spiritcaller", "Every ancestor strikes at once."),
   death_rite: S("Death Rite", "damage", 170, 140, 250, "spiritcaller", "The drums stop. So does the foe."),
+  ancestor_circle: S("Circle of Ancestors", "circle", 0, 120, 120, "spiritcaller", "The drums call the ancestors to mend the whole clan."),
   ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
   deep_sleep: S("Deep Sleep", "dream", 67, 100, 250, "stormcaller", "A sleep so deep that only a blow wakes them."),
@@ -207,7 +214,7 @@ export const scrollSpell = (item: string): SpellKey | null => {
 };
 
 /** Duels cannot use auras, forms and summons. */
-export const duelSpell = (s: SpellDef) => s.kind !== "aura" && s.kind !== "form" && s.kind !== "summon" && s.kind !== "door";
+export const duelSpell = (s: SpellDef) => s.kind !== "aura" && s.kind !== "form" && s.kind !== "summon" && s.kind !== "door" && s.kind !== "circle";
 
 export function auraText(a: AuraEffect) {
   const parts = [
@@ -232,6 +239,8 @@ export function spellText(s: SpellDef) {
   if (s.kind === "strike") return `+${s.power}% attack${s.leech ? `, heals ${s.leech}% of the damage` : ""}, ${s.cost} stamina`;
   if (s.kind === "laststand") return `for ${s.power} turns your health cannot drop below 1, ${s.cost} stamina`;
   if (s.kind === "mirror") return `for ${s.power} turns bounces back ${SPELL_RULES.mirrorDuel}% of spells in duels (${SPELL_RULES.mirrorMonster}% of monster blows), ${s.cost} mana`;
+  if (s.kind === "circle")
+    return `heals you and every clanmate on this place ${SPELL_RULES.circleMin}–${SPELL_RULES.circleMax}% of their full health (not in a fight), once every ${SPELL_RULES.circleCooldownSeconds / 60} min, ${s.cost} mana`;
   if (s.kind === "dream")
     return `${s.power}% chance another hero falls asleep: in a duel (once, when you are below half health) you heal fully and wake them with a weapon blow; on the map they sleep up to ${SPELL_RULES.dreamSeconds} s, until you strike them with a weapon or leave. ${s.cost} mana`;
   if (s.kind === "stun") return `${s.power}% chance a monster falls asleep and does not strike until it wakes (${s.wake ?? SPELL_RULES.wake}% a turn), ${s.cost} mana`;

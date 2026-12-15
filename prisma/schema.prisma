@@ -110,6 +110,8 @@ model Character {
   asleepBy      String?
   asleepPlace   String?
   asleepAt      DateTime?
+  /// Circle of Ancestors: when this Shaman last called it (cooldown).
+  circleAt      DateTime?
   /// When this hero last attacked another hero in the wilds.
   lastPvpAt     DateTime?
   /// When this hero last struck the Horned Champion.

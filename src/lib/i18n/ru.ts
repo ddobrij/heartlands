@@ -4276,4 +4276,13 @@ export const RU: Dict = {
   "Stormcallers learn Deep Sleep at level 250. In a duel it is cast once, when they are below half health: the foe sleeps, the Stormcaller heals fully and wakes them with a weapon blow. On the map the hero sleeps up to 60 s and can only talk, until the Stormcaller strikes them with a weapon or leaves; spells do not hit a sleeping hero. The same hero can be put to sleep again only after 10 minutes.": "Волшебники учат Глубокий сон на 250 уровне. В дуэли он срабатывает один раз, когда у Волшебника меньше половины жизни: противник засыпает, Волшебник полностью лечится и будит его ударом оружия. На карте герой спит до 60 с и может только говорить, пока Волшебник не ударит его оружием или не уйдёт; заклинания по спящему не действуют. Того же героя можно снова усыпить только через 10 минут.",
   "{0} drain (heals {1}%) ({2} against heroes), {3} mana": "{0} высасывания (лечит {1}%) ({2} против героев), {3} маны",
   "against other heroes drain spells heal only 10% of the damage": "против других героев высасывающие заклинания лечат только 10% урона",
+  "Circle of Ancestors": "Круг предков",
+  "The drums call the ancestors to mend the whole clan.": "Барабаны зовут предков исцелить весь клан.",
+  "heals you and every clanmate on this place {0}–{1}% of their full health (not in a fight), once every {2} min, {3} mana": "лечит вас и всех соклановцев на этой клетке на {0}–{1}% их полной жизни (не в бою), раз в {2} мин, {3} маны",
+  "The ancestors are still resting: {0} s.": "Предки ещё отдыхают: {0} с.",
+  "The ancestors mend your clan: {0}.": "Предки исцеляют ваш клан: {0}.",
+  "No hurt clanmates are here.": "Раненых соклановцев здесь нет.",
+  "calls the {0}: heals {1}": "призывает «{0}»: лечит {1}",
+  "calls the {0}": "призывает «{0}»",
+  "Spiritcallers learn the Circle of Ancestors at level 120: outside a fight it heals them and every clanmate on the same place 20–50% of their full health, once every 2 minutes. In a siege a Spiritcaller keeps the whole clan on its feet.": "Шаманы учат Круг предков на 120 уровне: вне боя он лечит Шамана и всех соклановцев на той же клетке на 20–50% их полной жизни, раз в 2 минуты. На осаде Шаман держит на ногах весь клан.",
 };

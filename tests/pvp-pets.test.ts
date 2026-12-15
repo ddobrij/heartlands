@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { duel, pvpStrike, type Duelist } from "@/server/game/duel";
 import { MASTERIES, heroWard } from "@/content/classes";
 import { SIGNATURES } from "@/content/runes";
-import { SPELLS } from "@/content/spells";
+import { SPELLS, duelSpell, spellText } from "@/content/spells";
 
 const rng = { int: (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)), chance: (p: number) => Math.random() * 100 < p };
 const base = { maxMana: 100, maxStamina: 60, power: 1, spells: [] };
@@ -85,5 +85,12 @@ describe("pets in PvP", () => {
     const drum = SIGNATURES.find((s) => s.word === "DRUM OF THE SMOKE DANCE OF SPIRITCALLERS")!;
     expect(drum.boost).toBe(65);
     expect(drum.bonus).toEqual({ mana: 300, life: 300 });
+  });
+
+  it("the Shaman's Circle of Ancestors heals the clan and stays out of duels", () => {
+    expect(SPELLS.ancestor_circle.kind).toBe("circle");
+    expect(SPELLS.ancestor_circle.level).toBe(120);
+    expect(duelSpell(SPELLS.ancestor_circle)).toBe(false);
+    expect(spellText(SPELLS.ancestor_circle)).toContain("20–50%");
   });
 });

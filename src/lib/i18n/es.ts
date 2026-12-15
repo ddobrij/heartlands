@@ -4281,4 +4281,13 @@ export const ES: Dict = {
   "Stormcallers learn Deep Sleep at level 250. In a duel it is cast once, when they are below half health: the foe sleeps, the Stormcaller heals fully and wakes them with a weapon blow. On the map the hero sleeps up to 60 s and can only talk, until the Stormcaller strikes them with a weapon or leaves; spells do not hit a sleeping hero. The same hero can be put to sleep again only after 10 minutes.": "Los Hechiceros aprenden Sueño profundo en el nivel 250. En un duelo se lanza una vez, cuando tienen menos de la mitad de salud: el rival se duerme, el Hechicero se cura por completo y lo despierta con un golpe de arma. En el mapa el héroe duerme hasta 60 s y solo puede hablar, hasta que el Hechicero lo golpee con un arma o se vaya; los hechizos no afectan a un héroe dormido. Al mismo héroe solo se le puede volver a dormir pasados 10 minutos.",
   "{0} drain (heals {1}%) ({2} against heroes), {3} mana": "{0} de drenaje (cura el {1}%) ({2} contra héroes), {3} de maná",
   "against other heroes drain spells heal only 10% of the damage": "contra otros héroes los hechizos de drenaje curan solo el 10% del daño",
+  "Circle of Ancestors": "Círculo de los ancestros",
+  "The drums call the ancestors to mend the whole clan.": "Los tambores llaman a los ancestros para sanar a todo el clan.",
+  "heals you and every clanmate on this place {0}–{1}% of their full health (not in a fight), once every {2} min, {3} mana": "te cura a ti y a cada compañero de clan en este lugar un {0}–{1}% de su salud total (no en combate), una vez cada {2} min, {3} de maná",
+  "The ancestors are still resting: {0} s.": "Los ancestros aún descansan: {0} s.",
+  "The ancestors mend your clan: {0}.": "Los ancestros sanan a tu clan: {0}.",
+  "No hurt clanmates are here.": "No hay compañeros de clan heridos aquí.",
+  "calls the {0}: heals {1}": "invoca el {0}: cura a {1}",
+  "calls the {0}": "invoca el {0}",
+  "Spiritcallers learn the Circle of Ancestors at level 120: outside a fight it heals them and every clanmate on the same place 20–50% of their full health, once every 2 minutes. In a siege a Spiritcaller keeps the whole clan on its feet.": "Los Chamanes aprenden el Círculo de los ancestros en el nivel 120: fuera de combate los cura a ellos y a cada compañero de clan en el mismo lugar un 20–50% de su salud total, una vez cada 2 minutos. En un asedio, un Chamán mantiene en pie a todo el clan.",
 };

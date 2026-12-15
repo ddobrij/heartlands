@@ -110,7 +110,7 @@ export function SpellPicker({
   const [ordering, setOrdering] = useState(false);
   const { sort, move } = useSpellOrder(c);
   const list = sort(
-    outside ? c.spells.filter((k) => ["heal", "aura", "door"].includes(SPELLS[k].kind)) : c.spells.filter((k) => SPELLS[k].kind !== "door"),
+    outside ? c.spells.filter((k) => ["heal", "aura", "door", "circle"].includes(SPELLS[k].kind)) : c.spells.filter((k) => SPELLS[k].kind !== "door" && SPELLS[k].kind !== "circle"),
   );
   if (list.length === 0) return null;
   const key = chosen && list.includes(chosen) ? chosen : list[0];
