@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GATHERING, ORES } from "@/content/gathering";
+import { GATHERING, ORES, digCooldown } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
 import type { Rng } from "@/server/game/combat";
 import { mineChance, mineOre, prospect, skillUpChance, skillUpXp } from "@/server/game/gathering";
@@ -17,8 +17,19 @@ describe("prospecting", () => {
 
 describe("mining", () => {
   it("success chance grows with skill, capped", () => {
-    expect(mineChance(10)).toBe(30);
-    expect(mineChance(500)).toBe(GATHERING.mineChanceMax);
+    expect(mineChance(10)).toBe(10);
+    expect(mineChance(500)).toBe(100);
+    expect(mineChance(49)).toBe(49);
+    expect(mineChance(50)).toBe(50);
+    expect(mineChance(99)).toBe(50);
+    expect(mineChance(100)).toBe(100);
+  });
+
+  it("the rest between digs shrinks only after skill 100", () => {
+    expect(digCooldown(10)).toBe(30);
+    expect(digCooldown(100)).toBe(30);
+    expect(digCooldown(144)).toBe(18);
+    expect(digCooldown(300)).toBe(13);
   });
 
   it("misses give nothing", () => {

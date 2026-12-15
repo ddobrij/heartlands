@@ -25,7 +25,8 @@ export function prospect(skill: number, rng: Rng): DigResult & { gold: number } 
 
 /** Chance (%) that ore mining succeeds. */
 export function mineChance(skill: number) {
-  return Math.min(GATHERING.mineChanceMax, GATHERING.mineChanceBase + skill);
+  if (skill >= GATHERING.sureFromSkill) return 100;
+  return Math.min(GATHERING.mineChanceCap, skill);
 }
 
 /** Ore mine: maybe a piece of ore; rarer ores need more skill. */

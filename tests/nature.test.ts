@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATCH, EYE_GEMS, GEMS, HERBS, NUT_GROVE, PATCHES, WOODS, riverX } from "@/content/nature";
+import { CATCH, GEMS, HERBS, NUT_GROVE, PATCHES, WOODS, riverX } from "@/content/nature";
 import { ITEMS } from "@/content/items";
 import { catchFish, chopTree, cutGem, fishWait, gatherHerb, herbChance, herbUpChance } from "@/server/game/nature";
 import { worldTile } from "@/server/game/world";
@@ -18,9 +18,8 @@ describe("nature", () => {
     expect(cutGem(10, always).item).toBe(GEMS[0].item);
     expect(cutGem(10, top).item).toBe(GEMS[GEMS.length - 1].item);
     expect(new Set(GEMS.map((g) => g.weight))).toEqual(new Set([1]));
-    // The great stones come only from Dragon's Eye.
-    expect(GEMS.some((g) => g.item === "medium_ruby")).toBe(false);
-    expect(EYE_GEMS.find((g) => g.item === "medium_ruby")?.minSkill).toBe(120);
+    // Gem mines give only tiny stones and shards: bigger ones are made at the jeweller.
+    expect(GEMS.some((g) => g.item.startsWith("small_") || g.item.startsWith("medium_"))).toBe(false);
   });
 
   it("far lands give better herbs and wood", () => {
@@ -81,7 +80,7 @@ describe("nature", () => {
   });
 });
 
-import { MINES, ORES, STAR_ORES } from "@/content/gathering";
+import { MINES, ORES } from "@/content/gathering";
 import { PLACES } from "@/content/world";
 
 describe("mines and ores", () => {
@@ -91,11 +90,10 @@ describe("mines and ores", () => {
     expect(metals.filter((m) => m.metal.kind === "defense").map((m) => m.metal.power).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const o of ORES) expect(ITEMS[o.item]).toBeDefined();
     // Every ore mine gives all 20 ores, each as likely, with no skill gate.
-    expect(ORES).toHaveLength(14);
+    expect(ORES).toHaveLength(20);
     expect(ORES.every((o) => o.weight === 1 && o.minSkill === 0)).toBe(true);
-    // The six star ores come only from Starfall, with skill.
-    expect(STAR_ORES).toHaveLength(20);
-    expect(STAR_ORES.find((o) => o.item === "starsteel_ore")?.minSkill).toBe(160);
+    // Every mine of a kind is the same.
+    for (const kind of ["gold", "ore", "gem"] as const) expect(new Set(Object.values(MINES).filter((m) => m.kind === kind).map((m) => m.stock)).size).toBe(1);
   });
 
   it("three gold, three ore and three gem mines plus the Pit, each on the map", () => {

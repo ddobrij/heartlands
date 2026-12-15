@@ -1,11 +1,10 @@
 import "server-only";
 import { placeNews } from "./place-feed";
 import { progressTutorial } from "./tutorial-progress";
-import { GATHERING, MINES, SKILLS, STAR_ORES, type MineKey } from "@/content/gathering";
-import { EYE_GEMS } from "@/content/nature";
+import { GATHERING, MINES, SKILLS, digCooldown, type MineKey } from "@/content/gathering";
 
 import { ITEMS, type ItemKey } from "@/content/items";
-import { catchFish, chopTree, cutGem, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
+import { catchFish, chopTree, cutGem, digPit, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
 import { NATURE } from "@/content/nature";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -68,17 +67,18 @@ export async function gather(request: Request) {
     const r = prospect(skill, serverRng); // the nugget size is not a success roll, so luck stays out
     // Greed: more gold from every nugget while it lasts.
     const greed = auraNow(character)?.gold ?? 0;
-    [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
+    [gold, skillUp] = [Math.round(r.gold * (1 + greed / 100)), r.skillUp];
   } else {
-    // Every ore mine (the Pit too) gives any common ore and every gem mine any common stone;
-    // Starfall adds the star ores and Dragon's Eye the great stones.
+    // Every ore mine gives any ore, every gem mine any tiny stone; the Pit one ore a day.
     const r =
       def.kind === "gem"
-        ? cutGem(skill, lucky, key === "dragons_eye" ? EYE_GEMS : undefined)
-        : (() => {
-            const m = mineOre(skill, lucky, key === "starfall" ? STAR_ORES : undefined);
-            return { item: m.ore, skillUp: m.skillUp };
-          })();
+        ? cutGem(skill, lucky)
+        : def.kind === "pit"
+          ? digPit(skill, now, lucky)
+          : (() => {
+              const m = mineOre(skill, lucky);
+              return { item: m.ore, skillUp: m.skillUp };
+            })();
     [ore, skillUp] = [r.item, r.skillUp];
   }
   const result = { skillUp };
@@ -118,7 +118,7 @@ export async function gather(request: Request) {
           xp: progress.xp,
           level: progress.level,
           statPoints: progress.statPoints,
-          gatherReadyAt: new Date(now.getTime() + GATHERING.cooldownSeconds * 1000),
+          gatherReadyAt: new Date(now.getTime() + digCooldown(newSkill) * 1000),
           version: { increment: 1 },
         },
       });

@@ -6,7 +6,7 @@ import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
-import { GATHERING, MINES, ORES, SKILLS, STAR_ONLY } from "@/content/gathering";
+import { GATHERING, MINES, ORES, SKILLS } from "@/content/gathering";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
@@ -552,12 +552,14 @@ function Book({ book }: { book: BookKey }) {
             );
           })}
           <P>
-            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest but costs no stamina.
+            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) but costs no stamina. Every mine of a kind is the same.
           </P>
           <P>
-            {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill (twice and three times that in the far gold mines), so a
-            skilled prospector digs far more. {SKILLS.mining.name}: success chance is{" "}
-            {GATHERING.mineChanceBase}% + skill (at most {GATHERING.mineChanceMax}%).
+            {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill, so a skilled prospector digs far more.{" "}
+            {SKILLS.mining.name} and {SKILLS.delving.name}: success chance is your skill in % up to {GATHERING.mineChanceCap}%, then{" "}
+            {GATHERING.mineChanceCap}% until skill {GATHERING.sureFromSkill - 1}, and every dig succeeds from skill {GATHERING.sureFromSkill}. Every ore
+            mine gives any ore; the Pit gives one kind a day. Gem mines give only tiny stones, shards, crystal, rune stones and coal: bigger stones
+            are made at the jeweller, five of one size into one of the next.
           </P>
           <P>
             Skills start at {GATHERING.startSkill} and go up to {GATHERING.maxSkill}. After a good dig the skill grows
@@ -577,21 +579,6 @@ function Book({ book }: { book: BookKey }) {
                   {item.name}{" "}
                   <span className="text-zinc-500">
                     {item.metal?.kind} metal, power {item.metal?.power}
-                  </span>
-                </p>
-                <p className="text-xs text-zinc-500">{item.description}</p>
-              </div>
-            );
-          })}
-          <P>Only Starfall, at the edge of the map, gives the star ores, and only to a skilled miner:</P>
-          {STAR_ONLY.map((o) => {
-            const item: ItemDef = ITEMS[o.item];
-            return (
-              <div key={o.item}>
-                <p>
-                  {item.name}{" "}
-                  <span className="text-zinc-500">
-                    {item.metal?.kind} metal, power {item.metal?.power}, skill {o.minSkill}+
                   </span>
                 </p>
                 <p className="text-xs text-zinc-500">{item.description}</p>

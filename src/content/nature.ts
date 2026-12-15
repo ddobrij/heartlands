@@ -5,54 +5,40 @@ import { CITY_DEFS } from "./world";
 
 type GemFind = { item: ItemKey; minSkill: number; weight: number };
 
-/** The great stones: only Dragon's Eye gives them, and only to a skilled delver. */
-export const EYE_ONLY: GemFind[] = [
-  { item: "small_obsidian", minSkill: 70, weight: 4 },
-  { item: "small_diamond", minSkill: 70, weight: 4 },
-  { item: "small_topaz", minSkill: 70, weight: 4 },
-  { item: "small_opal", minSkill: 80, weight: 2 },
-  { item: "small_sapphire", minSkill: 80, weight: 2 },
-  { item: "medium_ruby", minSkill: 120, weight: 1 },
-];
-
-/** Every gem mine (Glimmerdeep, Crystal Hollow, Dragon's Eye) gives any of these, each as likely as the next. */
-const ALL_GEMS: GemFind[] = (
+/**
+ * Every gem mine gives only tiny stones, shards, crystal, rune stones and coal,
+ * each as likely as the next. Bigger stones are made at the jeweller: five of a
+ * size make one of the next.
+ */
+export const GEMS: GemFind[] = (
   [
     "rune_stone",
     "lump_of_coal",
     "crystal_shard",
-    "tiny_ruby",
-    "tiny_emerald",
-    "tiny_topaz",
-    "tiny_obsidian",
-    "tiny_diamond",
     "shard_of_life",
     "shard_of_magic",
     "shard_of_luck",
     "shard_of_knowledge",
+    "tiny_ruby",
+    "tiny_pearl",
+    "tiny_emerald",
+    "tiny_topaz",
+    "tiny_obsidian",
+    "tiny_diamond",
+    "tiny_aquamarine",
     "tiny_opal",
     "tiny_amethyst",
-    "tiny_jasper",
-    "tiny_aquamarine",
-    "small_ruby",
-    "small_emerald",
     "tiny_sapphire",
     "tiny_chrysolite",
+    "tiny_jasper",
     "tiny_jet",
-    "small_obsidian",
-    "small_diamond",
-    "small_topaz",
-    "medium_ruby",
-    "small_opal",
-    "small_sapphire",
   ] as ItemKey[]
 ).map((item) => ({ item, minSkill: 0, weight: 1 }));
-export const GEMS: GemFind[] = ALL_GEMS.filter((g) => !EYE_ONLY.some((e) => e.item === g.item));
 
-/** Dragon's Eye: the common stones (weight 3; shards of luck and knowledge five times as often) and its great stones on top. */
-export const EYE_GEMS: GemFind[] = [
-  ...GEMS.map((g) => ({ ...g, weight: g.item === "shard_of_luck" || g.item === "shard_of_knowledge" ? 15 : 3 })),
-  ...EYE_ONLY,
+/** The Pit gives one ore a day, and the kind changes every day. */
+export const PIT_ORES: ItemKey[] = [
+  "copper_ore", "zinc_ore", "tin_ore", "nickel_ore", "lead_ore", "magnesium_ore", "iron_ore", "chromium_ore", "cobalt_ore", "manganese_ore",
+  "tungsten_ore", "beryllium_ore", "titanium_ore", "antimony_ore", "platinum_ore", "lithium_ore", "adamantite_ore", "palladium_ore", "starsteel_ore", "moonsilver_ore",
 ];
 
 export type HerbKind = "life" | "mana" | "attack" | "defense" | "stamina" | "poison";
