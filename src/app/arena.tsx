@@ -5,6 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, TOURNAMENT, inRing, winnings, type RingWay } from "@/content/arena";
+import { heroMark } from "@/content/classes";
 import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { getJson } from "./lib/api";
@@ -137,7 +138,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
             ),
           )}
         </div>
-        <RingMap at={me} boss={!!b?.here} />
+        <RingMap at={me} boss={!!b?.here} mark={heroMark(c.heroClass)} />
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (
@@ -373,7 +374,7 @@ function BossScreen({
 const PAD: (RingWay | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
 
 /** The field, north at the top: @ is you (red when the Champion stands with you), ▲ the gate. */
-function RingMap({ at, boss }: { at: { x: number; y: number }; boss: boolean }) {
+function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boolean; mark: string }) {
   const rows = [];
   for (let y = RING.size; y >= 1; y--) {
     const cells = [];
@@ -382,7 +383,7 @@ function RingMap({ at, boss }: { at: { x: number; y: number }; boss: boolean }) 
       const gate = x === RING.gate.x && y === RING.gate.y;
       cells.push(
         <span key={x} className={me ? (boss ? "font-bold text-red-400" : "font-bold text-emerald-400") : gate ? "text-amber-500" : "text-zinc-700"}>
-          {me ? "@" : gate ? "▲" : "·"}
+          {me ? mark : gate ? "▲" : "·"}
         </span>,
       );
     }

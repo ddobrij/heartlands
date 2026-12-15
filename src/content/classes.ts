@@ -123,3 +123,14 @@ export function withClass<T extends { strength: number; attack: number; agility:
   const d = 1 + b.defense / 100;
   return { ...f, strength: Math.round(f.strength * a), attack: Math.round(f.attack * a), agility: Math.round(f.agility * d), defense: Math.round(f.defense * d) };
 }
+
+/** The hero's mark on the mini map: one sign per class (masteries keep their class's). */
+export const CLASS_MARK: Record<ClassKey, string> = {
+  spellweaver: "✧", // a star of power
+  sworn_blade: "†", // a sword
+  lightwarden: "✚", // a holy cross
+  gravecaller: "☠\uFE0E", // a skull
+  wildborn: "Ψ", // claws and horns
+  grovekeeper: "❦", // a leaf
+};
+export const heroMark = (heroClass: string | null) => (heroClass && heroClass in CLASS_MARK ? CLASS_MARK[heroClass as ClassKey] : "@");

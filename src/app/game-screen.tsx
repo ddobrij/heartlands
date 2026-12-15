@@ -43,13 +43,13 @@ import { TraderStall } from "./quests";
 import { ClassTrainer } from "./classes";
 import { ArenaPanel } from "./arena";
 import { SpellPicker } from "./spells";
-import { CLASSES, MASTERIES, UNBINDER } from "@/content/classes";
+import { CLASSES, MASTERIES, UNBINDER, heroMark } from "@/content/classes";
 import { ARENA } from "@/content/arena";
 import { CASTLES, SIEGE } from "@/content/castles";
 import { CastlePanel } from "./castle";
 import { HousePanel, useHouses } from "./house";
 import { GuildLine } from "./guild";
-import { TRADER_GROUPS } from "@/content/quests";
+import { TRADER_GROUPS, traderAt } from "@/content/quests";
 import { Inventory } from "./inventory";
 import { PlaceFeed, PlayersHere, PvpScreen, type Foe } from "./place";
 import { LootLine, type Loot } from "./loot";
@@ -939,7 +939,7 @@ function Here({
         onMove={onMove}
         diagonal={show("diagonal")}
       />
-      {show("map") && <MiniMap pos={c} />}
+      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass)} />}
       {players}
       {messages}
       {kit}
@@ -1348,14 +1348,20 @@ function Compass({
 
 const MAP_RADIUS = 4;
 
+/** Class and mastery trainers and the Unbinder, by tile. */
+const TRAINER_TILES = new Set(
+  [UNBINDER, ...Object.values(CLASSES).map((k) => k.trainer), ...Object.values(MASTERIES).map((m) => m.trainer)].map((t) => `${t.x}:${t.y}`),
+);
+
 function cellSymbol(
   x: number,
   y: number,
   you: Pos,
   taken: Map<string, boolean>,
+  mark: string,
 ) {
   if (x === you.x && y === you.y)
-    return { s: "@", cls: "text-emerald-400 font-bold" };
+    return { s: mark, cls: "text-emerald-400 font-bold" };
   if (you.inCity) {
     if (!isCityTile(x, y)) return { s: "=", cls: "text-zinc-500" }; // the wall
     const t = cityTile(x, y, you.city);
@@ -1374,6 +1380,9 @@ function cellSymbol(
   }
   if (Math.max(Math.abs(x), Math.abs(y)) > OPEN_RADIUS)
     return { s: "░", cls: "text-zinc-700" };
+  if (x === ARENA.x && y === ARENA.y) return { s: "Ω", cls: "text-red-400 font-bold" };
+  if (TRAINER_TILES.has(`${x}:${y}`)) return { s: "!", cls: "text-yellow-300 font-bold" };
+  if (traderAt(x, y)) return { s: "$", cls: "text-lime-400 font-bold" };
   const tile = worldTile(x, y);
   if (tile.capital || CITIES.some((c) => c.x === x && c.y === y))
     return { s: "■", cls: "text-amber-400" };
@@ -1386,7 +1395,7 @@ function cellSymbol(
   return { s: "·", cls: "text-zinc-600" };
 }
 
-function MiniMap({ pos }: { pos: Pos }) {
+function MiniMap({ pos, mark }: { pos: Pos; mark: string }) {
   const { data } = useHouses(pos.inCity, `map:${pos.city}`, 60_000);
   const taken = new Map(
     (data?.taken ?? []).map((h) => [`${h.x}:${h.y}`, h.mine]),
@@ -1395,7 +1404,7 @@ function MiniMap({ pos }: { pos: Pos }) {
   for (let dy = MAP_RADIUS; dy >= -MAP_RADIUS; dy--) {
     const cells = [];
     for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
-      const { s, cls } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken);
+      const { s, cls } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
       cells.push(
         <span key={dx} className={`inline-block w-4 text-center ${cls}`}>
           {s}
@@ -1527,8 +1536,8 @@ function WorldList({ pos }: { pos: Pos }) {
       </div>
       <p className="text-xs text-zinc-500">
         The world map is 600 × 600; the capital is its centre [0, 0]. The
-        further from it, the stronger the monsters. Legend: @ you, ■ building or
-        city, ◆ mine, ✦ opens later, + road, ~ river, ♣ forest, = city wall.
+        further from it, the stronger the monsters. Legend: @ you (or your
+        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper), ■ building or city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
       </p>
     </div>
   );

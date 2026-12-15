@@ -4096,4 +4096,6 @@ export const ES: Dict = {
   "The Horned Champion is about to walk off.": "El Campeón Astado está a punto de irse.",
   "⚔ Tap to fight": "⚔ Toca para luchar",
   "· walks off in {0} s": "· se irá en {0} s",
+  "The world map is 600 × 600; the capital is its centre [0, 0]. The further from it, the stronger the monsters. Legend: @ you (or your class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper), ■ building or city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.": "El mapa del mundo mide 600 × 600; la capital es su centro [0, 0]. Cuanto más lejos, más fuertes los monstruos. Leyenda: @ tú (o el signo de tu clase: ✧ Mago, † Guerrero, ✚ Paladín, ☠︎ Nigromante, Ψ Bárbaro, ❦ Druida), ■ edificio o ciudad, ◆ mina, ♜ castillo, Ω el Campo de Pruebas, ! maestro de clase, $ comerciante (misiones de comercio), ✦ se abre más tarde, + camino, ~ río, ♣ bosque, = muralla.",
+  "Gathering and the wild": "Recolección y lo salvaje",
 };

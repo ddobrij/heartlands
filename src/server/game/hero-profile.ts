@@ -58,13 +58,15 @@ export async function getHero(request: Request) {
 
 const CRAFT_SKILLS = ["smithing", "tailoring", "carpentry", "alchemy", "jewelcraft", "enchanting"] as const;
 export type CraftSkill = (typeof CRAFT_SKILLS)[number];
+/** Gathering and wild skills, rated like the crafts. */
+const OTHER_SKILLS = ["prospecting", "mining", "delving", "herbalism", "woodcutting", "fishing", "hunting", "taming", "ripper", "treasure"] as const;
 
 /** GET /api/ratings — best crafters in each craft and how many heroes walk each class path. */
 export async function getRatings() {
   if (!(await getCurrentPlayer())) return jsonError("not logged in", 401);
   const real = { player: { walletAddress: { startsWith: "0x" } } };
   const crafts = await Promise.all(
-    CRAFT_SKILLS.map(async (skill) => {
+    [...CRAFT_SKILLS, ...OTHER_SKILLS].map(async (skill) => {
       const rows = await db.character.findMany({
         where: real,
         orderBy: [{ [skill]: "desc" }, { level: "desc" }],

@@ -45,6 +45,21 @@ const CRAFT_LABEL: Record<keyof Hero["crafts"], string> = {
   enchanting: "Enchanting",
 };
 
+/** Skills rated besides the crafts: gathering and the wild. */
+const SKILL_LABEL = {
+  prospecting: "Prospecting",
+  mining: "Mining",
+  delving: "Delving",
+  herbalism: "Herbalism",
+  woodcutting: "Woodcutting",
+  fishing: "Fishing",
+  hunting: "Hunting",
+  taming: "Taming",
+  ripper: "Ripper",
+  treasure: "Treasure hunting",
+} as const;
+type RatedSkill = keyof Hero["crafts"] | keyof typeof SKILL_LABEL;
+
 /** A hero's name you can tap to open their page. */
 export function HeroLink({ name, onOpen }: { name: string; onOpen: (name: string) => void }) {
   return (
@@ -171,7 +186,7 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
 }
 
 type Ratings = {
-  crafts: { skill: keyof Hero["crafts"]; top: { name: string; level: number; value: number }[] }[];
+  crafts: { skill: RatedSkill; top: { name: string; level: number; value: number }[] }[];
   classes: { title: string; heroes: number; best: number; mastery: boolean }[];
   leaders: { title: string; name: string; level: number }[];
 };
@@ -179,8 +194,8 @@ type Ratings = {
 /** Ratings in Info: the best crafters of each craft and the class paths. */
 export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
   const q = useQuery({ queryKey: ["ratings"], queryFn: () => getJson<Ratings>("/api/ratings") });
-  const [tab, setTab] = useState<"crafts" | "classes">("crafts");
-  const [craft, setCraft] = useState<keyof Hero["crafts"]>("smithing");
+  const [tab, setTab] = useState<"crafts" | "gather" | "classes">("crafts");
+  const [craft, setCraft] = useState<RatedSkill>("smithing");
   if (q.isPending) return <p className="text-zinc-500">Loading…</p>;
   if (q.isError) return <p className="text-red-400">{q.error.message}</p>;
   const tabBtn = (k: typeof tab, label: string) => (
@@ -193,20 +208,21 @@ export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
     <div className="flex flex-col gap-2">
       <h2 className="font-bold">Ratings</h2>
       <p className="flex gap-3">
-        {tabBtn("crafts", "Crafters")}
+        <span onClick={() => setCraft("smithing")}>{tabBtn("crafts", "Crafters")}</span>
+        <span onClick={() => setCraft("prospecting")}>{tabBtn("gather", "Gathering and the wild")}</span>
         {tabBtn("classes", "Classes")}
       </p>
-      {tab === "crafts" && (
+      {(tab === "crafts" || tab === "gather") && (
         <>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-            {(Object.keys(CRAFT_LABEL) as (keyof Hero["crafts"])[]).map((k) => (
+            {(Object.entries(tab === "crafts" ? CRAFT_LABEL : SKILL_LABEL) as [RatedSkill, string][]).map(([k, label]) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setCraft(k)}
                 className={k === craft ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
               >
-                {CRAFT_LABEL[k]}
+                {label}
               </button>
             ))}
           </p>
