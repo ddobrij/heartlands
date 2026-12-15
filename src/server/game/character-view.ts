@@ -260,5 +260,8 @@ export type CharacterView = ReturnType<typeof characterView>;
 
 /** A short line for gear kept in a vault or a chest. */
 export function storedGearView(g: Gear) {
-  return { id: g.id, kind: g.kind, name: g.name, title: g.title, power: g.power, level: g.level, grade: g.grade };
+  return {
+    id: g.id, kind: g.kind, name: g.name, title: g.title, power: g.power, level: g.level, grade: g.grade,
+    durability: g.durability, maxDurability: g.maxDurability, gems: g.gems, tempered: g.tempered, poison: g.poison, signature: g.signature, maker: g.maker,
+  };
 }

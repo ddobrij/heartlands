@@ -50,6 +50,67 @@ function Row({ label, children, warn }: { label: string; children: React.ReactNo
   );
 }
 
+/** A stored or carried piece of gear, as the bank, chests and the shelter show it. */
+export type GearInfo = {
+  kind: string; name: string; title?: string | null; power: number; level: number; grade?: number;
+  durability: number; maxDurability: number; gems?: (string | { key: string })[]; tempered?: number; poison?: number; signature?: string | null; maker?: string;
+};
+
+export function GearCard({ g, level }: { g: GearInfo; level: number }) {
+  const def = GEAR[g.kind as GearKind];
+  return (
+    <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
+      <p className="font-bold text-amber-300">
+        {g.title ? `«${g.title}» ` : ""}
+        {g.name}
+        {g.grade ? ` +${g.grade}` : ""}
+      </p>
+      {def && <Row label="Type">{def.label}</Row>}
+      <Row label="Level" warn={g.level > level}>
+        {g.level > level ? <span>{`${g.level} (you are ${level})`}</span> : g.level}
+      </Row>
+      {def && (
+        <Row label={STAT_NAME[def.stat]}>
+          <span className="text-emerald-300">+{g.power}</span>
+        </Row>
+      )}
+      <Row label="Durability">
+        {g.durability}/{g.maxDurability}
+      </Row>
+      {g.gems && g.gems.length > 0 && (
+        <Row label="Gems">
+          {g.gems.map((gem, i) => {
+            const k = typeof gem === "string" ? gem : gem.key;
+            const w = wornStats(k);
+            return (
+              <span key={i}>
+                {i > 0 && ", "}
+                {itemDef(k)?.name ?? k}
+                {w && (
+                  <>
+                    {" ("}
+                    <span className="text-emerald-300">{bonusText(w.bonus)}</span>
+                    {")"}
+                  </>
+                )}
+              </span>
+            );
+          })}
+        </Row>
+      )}
+      {!!g.tempered && <Row label="Tempered">{`+${g.tempered}`}</Row>}
+      {!!g.poison && <Row label="Poison">{g.poison}</Row>}
+      {g.signature && <Row label="Runes">{g.signature}</Row>}
+      {g.maker && <Row label="Made by">{g.maker}</Row>}
+    </div>
+  );
+}
+
+/** A thing (not gear) from a bag, vault or chest. */
+export function ItemCard({ itemKey, level }: { itemKey: string; level: number }) {
+  return <LootDetails loot={{ key: itemKey }} level={level} />;
+}
+
 function LootDetails({ loot, level }: { loot: Loot; level: number }) {
   if ("gear" in loot) {
     const g = loot.gear;

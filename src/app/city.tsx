@@ -2,6 +2,7 @@
 
 // Screens of the city buildings: tavern, bank, pawnshop, market, post, shelter.
 
+import { GearCard, ItemCard } from "./loot";
 import { KindChips, useKindFilter } from "./kind-filter";
 import { GEAR_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export function StackList({
   empty,
   onDo,
   extra,
+  level,
 }: {
   stacks: { key: string; name: string; quantity: number }[];
   action: string;
@@ -87,8 +89,11 @@ export function StackList({
   empty: string;
   onDo: (key: string, quantity: number) => void;
   extra?: (key: string) => ReactNode;
+  /** The hero's level: with it, tapping a name opens the thing's card. */
+  level?: number;
 }) {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<string | null>(null);
   const filter = useKindFilter();
   if (stacks.length === 0) return <p className="text-zinc-500">{empty}</p>;
   return (
@@ -102,7 +107,14 @@ export function StackList({
             className="flex flex-wrap items-center gap-x-3 gap-y-1"
           >
             <span className="min-w-40">
-              {s.name} <span className="text-zinc-500">×{s.quantity}</span>
+              {level === undefined ? (
+                s.name
+              ) : (
+                <button type="button" onClick={() => setOpen(open === s.key ? null : s.key)} className="text-left underline decoration-zinc-600 decoration-dotted underline-offset-2">
+                  {s.name}
+                </button>
+              )}{" "}
+              <span className="text-zinc-500">×{s.quantity}</span>
               {extra?.(s.key)}
             </span>
             <Amount
@@ -116,6 +128,11 @@ export function StackList({
             >
               » {action}
             </Act>
+            {level !== undefined && open === s.key && (
+              <div className="w-full">
+                <ItemCard itemKey={s.key} level={level} />
+              </div>
+            )}
           </div>
         );
       })}
@@ -130,14 +147,18 @@ export function StackPicker({
   busy,
   empty,
   onDo,
+  level,
 }: {
   stacks: { key: string; name: string; quantity: number }[];
   action: string;
   busy: boolean;
   empty: string;
   onDo: (key: string, quantity: number) => void;
+  /** The hero's level: with it, an ⓘ button shows the chosen thing's card. */
+  level?: number;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [info, setInfo] = useState(false);
   const [amount, setAmount] = useState("");
   const filter = useKindFilter();
   if (stacks.length === 0) return <p className="text-zinc-500">{empty}</p>;
@@ -171,7 +192,13 @@ export function StackPicker({
             </option>
           ))}
         </select>
+        {level !== undefined && (
+          <button type="button" onClick={() => setInfo((v) => !v)} title="What is it?" className="rounded border border-sky-800 px-2 py-1.5 text-sky-300">
+            ⓘ
+          </button>
+        )}
       </div>
+      {level !== undefined && info && <ItemCard itemKey={chosen.key} level={level} />}
       <div className="flex flex-wrap items-center gap-2">
         <Amount value={amount} onChange={setAmount} placeholder="1" />
         <Act onClick={() => setAmount(String(chosen.quantity))} disabled={busy}>
@@ -342,6 +369,7 @@ function Bank({ c, busy, act, messages }: Props) {
       <Divider />
       <h2 className="font-bold">Vault</h2>
       <StackList
+        level={c.level}
         stacks={c.bankItems}
         action="Take"
         busy={busy}
@@ -353,6 +381,7 @@ function Bank({ c, busy, act, messages }: Props) {
       <Divider />
       <p className="text-zinc-500">From your bag:</p>
       <StackList
+        level={c.level}
         stacks={c.items}
         action="Store"
         busy={busy}
@@ -419,6 +448,7 @@ export function GearShelf({
           </Btn>
         </div>
       )}
+      {take && <GearCard g={take} level={c.level} />}
       {loose.length === 0 ? (
         <p className="text-zinc-500">No loose gear in your bag (worn gear must be taken off first).</p>
       ) : (
@@ -435,6 +465,7 @@ export function GearShelf({
           </Btn>
         </div>
       )}
+      {put && <GearCard g={put} level={c.level} />}
     </div>
   );
 }
@@ -452,6 +483,7 @@ function Pawnshop({ c, busy, act, messages }: Props) {
       </p>
       {messages}
       <StackList
+        level={c.level}
         stacks={c.items}
         action="Sell"
         busy={busy}
@@ -927,6 +959,7 @@ function Shelter({ c, busy, act, messages }: Props) {
       <p className="text-zinc-500">Veterans leave things here for newcomers. Take what you need.</p>
       {chest.data && (
         <StackList
+          level={c.level}
           stacks={chest.data.items}
           action="Take"
           busy={busy}
@@ -937,6 +970,7 @@ function Shelter({ c, busy, act, messages }: Props) {
       <Divider />
       <p className="text-zinc-500">Leave something from your bag:</p>
       <StackList
+        level={c.level}
         stacks={c.items}
         action="Leave"
         busy={busy}

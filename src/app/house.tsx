@@ -203,6 +203,7 @@ export function HousePanel({
                 things. Your key opens it too.
               </p>
               <StackPicker
+                level={c.level}
                 stacks={h.chest}
                 action="Take"
                 busy={busy}
@@ -213,6 +214,7 @@ export function HousePanel({
               />
               <p className="text-zinc-500">From your bag:</p>
               <StackPicker
+                level={c.level}
                 stacks={c.items}
                 action="Put away"
                 busy={busy}
@@ -293,6 +295,7 @@ export function HousePanel({
             {held} / {h.chestSize} things. You and friends with a key open it.
           </p>
           <StackPicker
+            level={c.level}
             stacks={h.chest ?? []}
             action="Take"
             busy={busy}
@@ -301,6 +304,7 @@ export function HousePanel({
           />
           <p className="text-zinc-500">From your bag:</p>
           <StackPicker
+            level={c.level}
             stacks={c.items}
             action="Put away"
             busy={busy}

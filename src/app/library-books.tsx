@@ -25,11 +25,12 @@ import { CASTLE_KEYS, GUARDS, SIEGE } from "@/content/castles";
 import { HOUSE } from "@/content/houses";
 import { BAG } from "@/content/bag";
 import { bonusText } from "@/server/game/jewels";
-import { SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
+import { SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
 import { MAX_LEVEL, STAT_POINTS_PER_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { goodPrice } from "@/server/game/shop-rules";
 
 export const MORE_BOOKS = {
+  stats: "Hero stats",
   experience: "Experience and levels",
   classes: "Classes and masteries",
   spells: "Spells and strikes",
@@ -64,6 +65,35 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
             CC BY 3.0
           </a>
         </Small>
+      </>
+    );
+  if (book === "stats")
+    return (
+      <>
+        <P>Each level gives {STAT_POINTS_PER_LEVEL} stat points. Spend them in your hero page; things you wear and gems add more.</P>
+        <P>Health: how many blows you can take. At 0 you fall. Each point adds 5.</P>
+        <P>Mana: paid for spells. It comes back by itself over time. Each point adds 5.</P>
+        <P>Stamina: paid for each step, for strikes and some work. It comes back by itself. Each point adds 5.</P>
+        <P>
+          Strength and Attack: your blow is a random number between them, so raise both. Strength also gives more critical hits. A point of Strength
+          adds 5 to both.
+        </P>
+        <P>
+          Defense and Agility: the foe&apos;s blow is cut by a random number between them. Agility also makes foes miss more and helps you run away. A
+          point of Agility adds 5 to both.
+        </P>
+        <P>Energy: spell power. Every {SPELL_RULES.energyDivisor} Energy makes your spells hit and heal one time stronger (×2 at {SPELL_RULES.energyDivisor}, ×3 at {SPELL_RULES.energyDivisor * 2}). Each point adds 5.</P>
+        <P>
+          Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, runes, class gear) adds{" "}
+          {SPECIAL.knowledgeMagic}% to magic, so 20 Knowledge gives +{Math.round(20 * SPECIAL.knowledgeMagic)}%. The 10 Knowledge every hero starts with
+          does nothing yet, and stat points cannot raise it.
+        </P>
+        <P>These come only from things you wear (gems, rings, runes, class gear):</P>
+        {SPECIAL_STATS.filter((k) => k !== "knowledge").map((k) => (
+          <Small key={k}>
+            {STAT_LABEL[k]}: {SPECIAL_HELP[k]}.
+          </Small>
+        ))}
       </>
     );
   if (book === "experience")

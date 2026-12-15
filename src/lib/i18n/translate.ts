@@ -72,7 +72,7 @@ export function makeTranslator(dict: Dict) {
     const whole = norm(text);
     let t: string | null = null;
     const m = /^([^A-Za-z«"(+\-−\d]*)([\s\S]*?)([^A-Za-z.!?)»"\d]*)$/u.exec(whole);
-    if (m && (m[1] || m[3]) && weightOf(m[2]) > weightOf(whole)) {
+    if (m && (m[1] || m[3]) && weightOf(m[2]) >= weightOf(whole) && weightOf(m[2]) >= 0) {
       const inner = core(m[2], 0);
       if (inner !== null) t = m[1] + inner + m[3];
     }
