@@ -39,7 +39,7 @@ export function Forge({
 }) {
   const kinds = GEAR_KINDS.filter((k) => GEAR[k].craft === craft);
   const [mode, setMode] = useState<Mode>({ kind: kinds[0] });
-  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const [picked, setChosen] = useState<Record<string, number>>({});
   const target = "repair" in mode ? mode.repair : "upgrade" in mode ? mode.upgrade : null;
   const making = "kind" in mode ? mode.kind : (target!.kind as GearKind);
   const kind: GearKind = making === "arrows" ? "bow" : making;
@@ -47,6 +47,13 @@ export function Forge({
   const metals = c.items
     .map((i) => ({ ...i, def: ITEMS[i.key as ItemKey] as ItemDef, power: materialPower(i.key as ItemKey, metalKind) }))
     .filter((i) => i.def && i.power !== null);
+  // Only what is still in the bag: a material used up by the last piece drops out of the choice.
+  const chosen = Object.fromEntries(
+    Object.entries(picked).flatMap(([key, n]) => {
+      const left = Math.min(n, metals.find((m) => m.key === key)?.quantity ?? 0);
+      return left > 0 ? [[key, left]] : [];
+    }),
+  );
 
   const count = Object.values(chosen).reduce((a, b) => a + b, 0);
   const sum = metals.reduce((total, m) => total + (chosen[m.key] ?? 0) * (m.power ?? 0), 0);
@@ -59,11 +66,9 @@ export function Forge({
     setChosen({});
   }
   function change(key: string, delta: number, have: number) {
-    setChosen((prev) => {
-      const n = Math.max(0, Math.min(have, (prev[key] ?? 0) + delta));
-      if (delta > 0 && count >= SMITHING.maxMetals) return prev;
-      return { ...prev, [key]: n };
-    });
+    const n = Math.max(0, Math.min(have, (chosen[key] ?? 0) + delta));
+    if (delta > 0 && count >= SMITHING.maxMetals) return;
+    setChosen({ ...chosen, [key]: n });
   }
 
   return (
