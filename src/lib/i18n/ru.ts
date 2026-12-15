@@ -4247,4 +4247,5 @@ export const RU: Dict = {
   "You slip away from the sleeping {0}.": "Вы тихо уходите от спящего монстра: {0}.",
   "You drink while the monster sleeps.": "Вы пьёте, пока монстр спит.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Заклинания сна действуют только на диких монстров. Спящий монстр не бьёт, пока вы его бьёте, пьёте зелья или приручаете, и от него всегда можно уйти. После каждого вашего хода он может проснуться: {0}% у заклинаний базовых классов, реже у заклинаний мастерств.",
+  "Worn gear is not in the list: take it off first.": "Надетого снаряжения нет в списке: сначала снимите его.",
 };

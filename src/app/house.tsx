@@ -9,7 +9,7 @@ import { CITY_DEFS, type CityKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { GearShelf, StackPicker } from "./city";
+import { StackPicker, WornNote, looseGear } from "./city";
 import { Act, Btn, Divider, Menu } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
@@ -205,6 +205,8 @@ export function HousePanel({
               <StackPicker
                 level={c.level}
                 stacks={h.chest}
+                gear={h.chestGear ?? []}
+                onGear={(gearId) => doAct({ action: "take_gear", gearId })}
                 action="Take"
                 busy={busy}
                 empty="The chest is empty."
@@ -216,6 +218,8 @@ export function HousePanel({
               <StackPicker
                 level={c.level}
                 stacks={c.items}
+                gear={looseGear(c)}
+                onGear={(gearId) => doAct({ action: "put_gear", gearId })}
                 action="Put away"
                 busy={busy}
                 empty="Your bag is empty."
@@ -228,14 +232,7 @@ export function HousePanel({
                   » Put everything from the bag into the chest
                 </Act>
               )}
-              <GearShelf
-                c={c}
-                stored={h.chestGear ?? []}
-                busy={busy}
-                place="chest"
-                onTake={(gearId) => doAct({ action: "take_gear", gearId })}
-                onPut={(gearId) => doAct({ action: "put_gear", gearId })}
-              />
+              <WornNote c={c} />
             </>
           )}
           {h.rentPrice > 0 && (h.myKey?.until || !h.myKey) && (
@@ -297,6 +294,8 @@ export function HousePanel({
           <StackPicker
             level={c.level}
             stacks={h.chest ?? []}
+                gear={h.chestGear ?? []}
+                onGear={(gearId) => doAct({ action: "take_gear", gearId })}
             action="Take"
             busy={busy}
             empty="The chest is empty."
@@ -306,6 +305,8 @@ export function HousePanel({
           <StackPicker
             level={c.level}
             stacks={c.items}
+            gear={looseGear(c)}
+            onGear={(gearId) => doAct({ action: "put_gear", gearId })}
             action="Put away"
             busy={busy}
             empty="Your bag is empty."
@@ -316,14 +317,7 @@ export function HousePanel({
               » Put everything from the bag into the chest
             </Act>
           )}
-          <GearShelf
-            c={c}
-            stored={h.chestGear ?? []}
-            busy={busy}
-            place="chest"
-            onTake={(gearId) => doAct({ action: "take_gear", gearId })}
-            onPut={(gearId) => doAct({ action: "put_gear", gearId })}
-          />
+              <WornNote c={c} />
 
           <Divider />
           <p className="font-bold">Keys</p>

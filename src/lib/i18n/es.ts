@@ -4252,4 +4252,5 @@ export const ES: Dict = {
   "You slip away from the sleeping {0}.": "Te escabulles de {0} dormido.",
   "You drink while the monster sleeps.": "Bebes mientras el monstruo duerme.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Los hechizos de sueño solo funcionan con monstruos salvajes. Un monstruo dormido no golpea mientras lo atacas, bebes o lo domas, y siempre puedes alejarte de él. Tras cada uno de tus turnos puede despertar: {0}% con los hechizos de clase base, menos con los de maestría.",
+  "Worn gear is not in the list: take it off first.": "El equipo puesto no está en la lista: quítatelo primero.",
 };
