@@ -117,11 +117,11 @@ export const SIGNATURES: Signature[] = [
   { word: "FINE NIGHT ROBE OF THE ELDEST STARSEERS", boost: 75, bonus: { mana: 280 }, kinds: ["armor"], cls: "starseer", description: "Starseers' armour. Works only for Starseers." },
   { word: "LAST GUARD OF THE FALLING STARS CHOIRS", boost: 25, bonus: { knowledge: 45 }, kinds: ["shield"], cls: "starseer", description: "Starseers' shield. Works only for Starseers." },
   // Nightblades
-  { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { poison: 150 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
-  { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { poison: 100 }, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
-  { word: "SWIFT NEEDLE OF THE QUIET HEART STOPPER", boost: 75, bonus: { life: 320 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
+  { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { strength: 300 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
+  { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { agility: 300 }, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
+  { word: "SWIFT NEEDLE OF THE QUIET HEART STOPPER", boost: 75, bonus: { life: 420 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
   // Ironknights
-  { word: "STORMFAST TWIN SWORDS OF THE IRON KNIGHT", boost: 85, bonus: { accuracy: 30 }, kinds: ["weapon"], cls: "ironknight", description: "Ironknights' blade. Works only for Ironknights." },
+  { word: "STORMFAST TWIN SWORDS OF THE IRON KNIGHT", boost: 100, bonus: { strength: 300, life: 300 }, kinds: ["weapon"], cls: "ironknight", description: "Ironknights' blade. Works only for Ironknights." },
   { word: "FLAWLESS STEEL PLATE OF THE IRON KNIGHTS", boost: 100, bonus: { agility: 290 }, kinds: ["armor"], cls: "ironknight", description: "Ironknights' armour. Works only for Ironknights." },
   { word: "THE TALL TOWER SHIELD OF STEELHAND MEN", boost: 100, bonus: { attack: 320 }, kinds: ["shield"], cls: "ironknight", description: "Ironknights' shield. Works only for Ironknights." },
   // Duskwardens
@@ -142,9 +142,9 @@ export const SIGNATURES: Signature[] = [
   { word: "GHOSTLY ROBE OF THE ANCIENT SOUL BINDERS", boost: 55, bonus: { knowledge: 33 }, kinds: ["armor"], cls: "soulbinder", description: "Soulbinders' armour. Works only for Soulbinders." },
   { word: "COLD WARD OF THE BOUND SPIRIT OF VESH", boost: 55, bonus: { knowledge: 30 }, kinds: ["shield"], cls: "soulbinder", description: "Soulbinders' shield. Works only for Soulbinders." },
   // Pitfighters
-  { word: "ROARING IRON CLEAVER OF THE PIT CHAMPION", boost: 100, bonus: { attack: 240 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
-  { word: "SCARRED HIDE HARNESS OF THE PIT FIGHTER", boost: 100, bonus: { block: 20 }, kinds: ["armor"], cls: "pitfighter", description: "Pitfighters' armour. Works only for Pitfighters." },
-  { word: "AXE OF BLOODY GLORY OF THE UNBEATEN PIT", boost: 80, bonus: { strength: 290 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
+  { word: "ROARING IRON CLEAVER OF THE PIT CHAMPION", boost: 100, bonus: { attack: 333 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
+  { word: "SCARRED HIDE HARNESS OF THE PIT FIGHTER", boost: 100, bonus: { block: 33, life: 333 }, kinds: ["armor"], cls: "pitfighter", description: "Pitfighters' armour. Works only for Pitfighters." },
+  { word: "AXE OF BLOODY GLORY OF THE UNBEATEN PIT", boost: 100, bonus: { strength: 333 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
   // Spiritcallers
   { word: "DRUM OF THE SMOKE DANCE OF SPIRITCALLERS", boost: 65, bonus: { mana: 300, life: 300 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },
   { word: "THE CARVED RIB OF THE WHITE SPIRIT BEARS", boost: 70, bonus: { knowledge: 50 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },

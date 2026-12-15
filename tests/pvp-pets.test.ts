@@ -93,4 +93,12 @@ describe("pets in PvP", () => {
     expect(duelSpell(SPELLS.ancestor_circle)).toBe(false);
     expect(spellText(SPELLS.ancestor_circle)).toContain("20–50%");
   });
+
+  it("warriors: Pitfighter and Nightblade Defense 0%, new rune gear", () => {
+    expect(MASTERIES.pitfighter.bonus.defense).toBe(0);
+    expect(MASTERIES.nightblade.bonus.defense).toBe(0);
+    const swords = SIGNATURES.find((s) => s.word === "STORMFAST TWIN SWORDS OF THE IRON KNIGHT")!;
+    expect(swords.boost).toBe(100);
+    expect(swords.bonus).toEqual({ strength: 300, life: 300 });
+  });
 });
