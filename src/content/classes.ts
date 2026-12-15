@@ -29,6 +29,25 @@ export const CLASS_RULES = {
 /** The mastery trial: a boss fought without any gear at the mastery trainer. */
 export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300 };
 
+/**
+ * Masteries whose trial has its own foe (same strength as the Warden) and
+ * painted scenes: the foe before the fight (public/trials/<key>.webp), fallen
+ * after it, and the words of the victory.
+ */
+export const TRIAL_SCENES: Partial<Record<MasteryKey, { monster: "trial_gladiator"; before: string; after: string; win: string[] }>> = {
+  pitfighter: {
+    monster: "trial_gladiator",
+    before: "/trials/pitfighter.webp",
+    after: "/trials/pitfighter-down.webp",
+    win: [
+      "Varro the Unbroken staggers, drops his blade and sinks onto the sand. His helmet rolls away in the dust.",
+      "For a heartbeat the stands are silent. Then the whole arena roars, and the roar is your name.",
+      "«Twenty years nobody put me down,» Varro rasps, smiling through the blood. «The sand is yours now. Never stay down — that is the only rule.»",
+    ],
+  },
+};
+export const trialMonster = (mastery: MasteryKey) => TRIAL_SCENES[mastery]?.monster ?? TRIAL.monster;
+
 /** The Unbinder: resets stats and class. */
 export const UNBINDER: Trainer = { name: "Maelis the Unbinder", x: 20, y: 10 };
 

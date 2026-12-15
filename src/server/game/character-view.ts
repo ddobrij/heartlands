@@ -5,7 +5,7 @@ import { heroMagic, setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
 import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, spellPower } from "@/content/spells";
-import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
+import { TRIAL_SCENES, classBonus, classTitle, healFactor, isMasteryKey, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
 import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
@@ -83,6 +83,8 @@ function fightView(f: Fight, taming: number) {
     /** A street animal (city fight), not a wild monster. */
     street: f.slot !== null,
     tameChance: canTame(f.monster) ? tameChance(taming, f.monster) : null,
+    /** A painted foe for some mastery trials. */
+    picture: f.trial && isMasteryKey(f.trial) ? (TRIAL_SCENES[f.trial]?.before ?? null) : null,
     /** A form taken in this fight (+attack %) and a summoned creature with its rounds left. */
     form: formAttack(f) > 0 && isSpellKey(f.form) ? { name: SPELLS[f.form].name, attack: formAttack(f) } : null,
     summon: summonOf(f) ? { name: summonOf(f)!.name, turns: f.summonTurns } : null,

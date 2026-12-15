@@ -103,7 +103,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           must win the trial at the mastery trainer: take off all your gear and, at full health, beat the {MONSTERS[TRIAL.monster].name} (level{" "}
           {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
           {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:
-          poison goes through any hide. Losing the trial is a death like any other: you lose the experience of your current level.
+          poison goes through any hide. Losing the trial is a death like any other: you lose the experience of your current level. A Pitfighter-to-be
+          meets no stone warden but a living one on the sand: Varro the Unbroken, Brakka&apos;s old champion, just as strong and just as hard to wound.
         </P>
         <P>
           Whenever you take a class, take a mastery or go to {UNBINDER.name} at {at(UNBINDER.x, UNBINDER.y)}, your stats go back to a fresh

@@ -32,7 +32,7 @@ import { countKill } from "./guild";
 import { SPELLS, isSpellKey, knownSpells, spellPower, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { manaPeriod, manaRegen } from "./character-view";
-import { MASTERIES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
+import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
 import { activePet, canTame, petLeavesAt, tameChance } from "./taming";
 import { skillUpChance, skillUpXp } from "./gathering";
 import { strike } from "./combat";
@@ -68,8 +68,8 @@ function venomBite(fight: { venom: number; monster: string; monsterHp: number })
 /** What fell from a monster, for the clickable loot line. */
 export type Loot = { key: string } | { gear: { kind: string; name: string; power: number; level: number; durability: number } };
 
-async function respond(characterId: string, now: Date, log: string[], loot?: Loot[]) {
-  return Response.json({ character: await loadView(characterId, now), log, ...(loot?.length ? { loot } : {}) });
+async function respond(characterId: string, now: Date, log: string[], loot?: Loot[], picture?: string) {
+  return Response.json({ character: await loadView(characterId, now), log, ...(loot?.length ? { loot } : {}), ...(picture ? { picture } : {}) });
 }
 
 /** Runs all writes in one transaction, only if the character did not change meanwhile. */
@@ -294,7 +294,9 @@ async function settleRound(
       log.push(`Level up! You are now level ${progress.level}. +${progress.levelsGained * 5} stat points.`);
     }
     const trial = character.fight?.trial ?? null;
-    if (trial && isMasteryKey(trial)) log.push(`You win the trial! Go to ${MASTERIES[trial].trainer.name} to become ${MASTERIES[trial].name}.`);
+    const scene = trial && isMasteryKey(trial) ? (TRIAL_SCENES[trial] ?? null) : null;
+    if (scene) log.push(...scene.win);
+    if (trial && isMasteryKey(trial)) log.push(`🏆 You win the trial! Go to ${MASTERIES[trial].trainer.name} to become ${MASTERIES[trial].name}.`);
     const hunt = slot ? null : countKill(character.guildTask, monster);
     if (hunt) log.push(hunt.line);
     const failed = await commit(
@@ -325,7 +327,7 @@ async function settleRound(
     ]);
     log.push(...(await progressTutorial(character.id, slot ? "kill_city" : "kill_wild")));
     const loot: Loot[] = [...drops.map((key) => ({ key })), ...(foundGear ? [{ gear: foundGear }] : [])];
-    return respond(character.id, now, log, loot);
+    return respond(character.id, now, log, loot, scene ? scene.after : undefined);
   }
 
   // Everyone on this place sees the blows, not only the kill.

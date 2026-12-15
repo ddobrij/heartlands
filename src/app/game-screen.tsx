@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BUILDINGS,
   CAPITAL_NAME,
@@ -59,7 +59,7 @@ import { WorldMap } from "./world-map";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
 import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
 
-type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[] };
+type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[]; picture?: string };
 type View =
   | "here"
   | "hero"
@@ -114,6 +114,13 @@ export function GameScreen({
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [loot, setLoot] = useState<Loot[]>([]);
+  // A painted scene that came with the last result (a won trial).
+  const [picture, setPicture] = useState<string | null>(null);
+  const pictureRef = useRef<HTMLImageElement>(null);
+  // A won trial: bring the scene and its words into view once.
+  useEffect(() => {
+    if (picture) pictureRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [picture]);
   // A new fight result closes any open loot details.
   const [lootId, setLootId] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -131,11 +138,13 @@ export function GameScreen({
       queryClient.setQueryData(["character"], { character: data.character });
       setLog(data.log?.length ? data.log : done ? [done] : []);
       setLoot(data.loot ?? []);
+      setPicture(data.picture ?? null);
       setLootId((n) => n + 1);
       return true;
     } catch (err) {
       setLog([]);
       setLoot([]);
+      setPicture(null);
       setError(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
@@ -145,6 +154,14 @@ export function GameScreen({
 
   const messages = (
     <>
+      {picture && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={picture}
+          alt=""
+          ref={pictureRef}
+          className="mx-auto w-full max-w-[18rem] rounded border-2 border-amber-600 shadow-lg shadow-amber-900/40" />
+      )}
       {log.length > 0 && (
         <div className="flex flex-col gap-1 text-amber-300">
           {log.map((line, i) => (
@@ -1077,6 +1094,10 @@ function FightView({
     <>
       <div>
         <h2 className="font-bold text-rose-400">⚔ Fight</h2>
+        {fight.picture && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fight.picture} alt={fight.name} className="mx-auto my-2 w-full max-w-[14rem] rounded border-2 border-rose-800" />
+        )}
         <div className="flex items-center gap-3">
           <Icon
             name={monsterIcon(fight.monster)}

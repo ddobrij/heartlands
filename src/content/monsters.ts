@@ -335,6 +335,13 @@ export const MONSTERS = {
     xp: 650,
     hide: 5,
   },
+  // The Pitfighter's trial: the same fight, a living foe on the sand.
+  trial_gladiator: {
+    ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
+    hp: 1300,
+    xp: 650,
+    hide: 5,
+  },
 } as const satisfies Record<string, MonsterDef>;
 
 /** A wild monster of the far lands: stats grow with its level. */

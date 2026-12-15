@@ -1,6 +1,6 @@
 import "server-only";
 import { STARTING_STATS } from "@/content/character";
-import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, classTrainerAt } from "@/content/classes";
+import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, classTrainerAt, trialMonster } from "@/content/classes";
 import { MONSTERS } from "@/content/monsters";
 import { serverRng } from "./rng";
 import { TRAINER_LORE } from "@/content/trainer-lore";
@@ -70,10 +70,15 @@ export async function heroClass(request: Request) {
     if (character.gear.some((g) => g.equipped)) return jsonError("Take off all your gear first: the trial is fought bare.", 400);
     if (character.hp < character.maxHp) return jsonError("Come back at full health.", 400);
     const hp = serverRng.int(TRIAL.hpMin, TRIAL.hpMax);
-    await db.fight.create({ data: { characterId: character.id, monster: TRIAL.monster, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
+    const foe = trialMonster(who.key);
+    await db.fight.create({ data: { characterId: character.id, monster: foe, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
     return Response.json({
       character: await loadView(character.id),
-      log: [`${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[TRIAL.monster].name} steps forward!`],
+      log: [
+        foe === TRIAL.monster
+          ? `${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[foe].name} steps forward!`
+          : `${def.trainer.name}: «Show me what you are without your armour.» The gates grind open, and ${MONSTERS[foe].name} walks out onto the sand!`,
+      ],
     });
   } else if (body.action === "master") {
     if (who.kind !== "mastery") return jsonError("This trainer does not teach a mastery.", 400);
