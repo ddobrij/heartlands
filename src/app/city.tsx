@@ -923,10 +923,10 @@ function Shelter({ c, busy, act, messages }: Props) {
       <h2 className="font-bold">Shared chest</h2>
       <p className="text-zinc-500">Veterans leave things here for newcomers. Take what you need.</p>
       {chest.data && (
-        <StackList
+        <StackPicker
           level={c.level}
           stacks={chest.data.items}
-          gear={chest.data.gear}
+          gear={[...chest.data.gear].sort((a, b) => a.level - b.level)}
           action="Take"
           busy={busy}
           empty="The chest is empty."
@@ -936,7 +936,7 @@ function Shelter({ c, busy, act, messages }: Props) {
       )}
       <Divider />
       <p className="text-zinc-500">Leave something from your bag:</p>
-      <StackList
+      <StackPicker
         level={c.level}
         stacks={c.items}
         gear={looseGear(c)}

@@ -11,6 +11,7 @@ export function KindChips({ keys, value, onChange, extra = [] }: { keys: string[
   const present = new Set([...keys.map(itemKind), ...extra]);
   const kinds = KIND_LABEL.filter(([k]) => present.has(k));
   if (kinds.length < 2) return null;
+  const count = (k: KindChoice) => (k === "all" ? keys.length : keys.filter((key) => itemKind(key) === k).length);
   const choices: [KindChoice, string][] = [["all", "All"], ...kinds];
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
@@ -21,7 +22,7 @@ export function KindChips({ keys, value, onChange, extra = [] }: { keys: string[
           onClick={() => onChange(k)}
           className={k === value || (value !== "all" && !present.has(value) && k === "all") ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
         >
-          {label}
+          {label} <span className="text-zinc-500">{count(k)}</span>
         </button>
       ))}
     </div>
