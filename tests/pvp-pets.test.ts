@@ -79,4 +79,11 @@ describe("pets in PvP", () => {
     expect(ward.boost).toBe(55);
     expect(ward.bonus).toEqual({ knowledge: 30 });
   });
+
+  it("the Shaman: Defense -15%, stronger rune gear", () => {
+    expect(MASTERIES.spiritcaller.bonus.defense).toBe(-15);
+    const drum = SIGNATURES.find((s) => s.word === "DRUM OF THE SMOKE DANCE OF SPIRITCALLERS")!;
+    expect(drum.boost).toBe(65);
+    expect(drum.bonus).toEqual({ mana: 300, life: 300 });
+  });
 });

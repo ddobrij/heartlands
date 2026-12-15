@@ -146,10 +146,10 @@ export const SIGNATURES: Signature[] = [
   { word: "SCARRED HIDE HARNESS OF THE PIT FIGHTER", boost: 100, bonus: { block: 20 }, kinds: ["armor"], cls: "pitfighter", description: "Pitfighters' armour. Works only for Pitfighters." },
   { word: "AXE OF BLOODY GLORY OF THE UNBEATEN PIT", boost: 80, bonus: { strength: 290 }, kinds: ["weapon"], cls: "pitfighter", description: "Pitfighters' blade. Works only for Pitfighters." },
   // Spiritcallers
-  { word: "DRUM OF THE SMOKE DANCE OF SPIRITCALLERS", boost: 55, bonus: { mana: 290 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },
-  { word: "THE CARVED RIB OF THE WHITE SPIRIT BEARS", boost: 66, bonus: { knowledge: 48 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },
-  { word: "FEATHER CLOAK OF THE ELDEST SPIRITCALLER", boost: 75, bonus: { reflect: 22 }, kinds: ["armor"], cls: "spiritcaller", description: "Spiritcallers' armour. Works only for Spiritcallers." },
-  { word: "TOTEM SHIELD OF THE BOUND BEASTS SPIRITS", boost: 77, bonus: { block: 18 }, kinds: ["shield"], cls: "spiritcaller", description: "Spiritcallers' shield. Works only for Spiritcallers." },
+  { word: "DRUM OF THE SMOKE DANCE OF SPIRITCALLERS", boost: 65, bonus: { mana: 300, life: 300 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },
+  { word: "THE CARVED RIB OF THE WHITE SPIRIT BEARS", boost: 70, bonus: { knowledge: 50 }, kinds: ["staff"], cls: "spiritcaller", description: "Spiritcallers' staff. Works only for Spiritcallers." },
+  { word: "FEATHER CLOAK OF THE ELDEST SPIRITCALLER", boost: 100, bonus: { reflect: 30 }, kinds: ["armor"], cls: "spiritcaller", description: "Spiritcallers' armour. Works only for Spiritcallers." },
+  { word: "TOTEM SHIELD OF THE BOUND BEASTS SPIRITS", boost: 80, bonus: { block: 30 }, kinds: ["shield"], cls: "spiritcaller", description: "Spiritcallers' shield. Works only for Spiritcallers." },
   // Pathfinders
   { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 150, bonus: { ripper: 100 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
   { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 133, bonus: { accuracy: 50 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
