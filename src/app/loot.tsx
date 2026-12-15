@@ -13,7 +13,7 @@ export type Loot = { key: string } | { gear: { kind: string; name: string; power
 const itemDef = (key: string) => (Object.hasOwn(ITEMS, key) ? (ITEMS[key as ItemKey] as ItemDef) : null);
 const lootName = (l: Loot) => ("gear" in l ? l.gear.name : (itemDef(l.key)?.name ?? l.key));
 
-export function LootLine({ loot }: { loot: Loot[] }) {
+export function LootLine({ loot, level }: { loot: Loot[]; level: number }) {
   const [open, setOpen] = useState<number | null>(null);
   if (loot.length === 0) return null;
   const shown = open !== null ? loot[open] : null;
@@ -32,19 +32,45 @@ export function LootLine({ loot }: { loot: Loot[] }) {
           </button>
         ))}
       </p>
-      {shown && <LootDetails loot={shown} />}
+      {shown && <LootDetails loot={shown} level={level} />}
     </div>
   );
 }
 
-function LootDetails({ loot }: { loot: Loot }) {
+const STAT_NAME = { attack: "Attack", defense: "Defense", agility: "Agility" } as const;
+const SLOT_WORD = { ring: "Ring", bracelet: "Bracelet", amulet: "Amulet" } as Record<string, string>;
+const HERB_WORD = { life: "health", mana: "mana", attack: "attack", defense: "defense", stamina: "stamina", poison: "poison" } as const;
+
+/** One labelled line of the card. */
+function Row({ label, children, warn }: { label: string; children: React.ReactNode; warn?: boolean }) {
+  return (
+    <p>
+      <span className="text-zinc-500">{label}:</span> <span className={warn ? "font-bold text-red-400" : "text-zinc-200"}>{children}</span>
+    </p>
+  );
+}
+
+function LootDetails({ loot, level }: { loot: Loot; level: number }) {
   if ("gear" in loot) {
     const g = loot.gear;
+    const def = GEAR[g.kind as GearKind];
     return (
-      <p className="rounded border border-zinc-800 p-2 text-sm text-zinc-300">
-        <span className="font-bold text-red-400">{g.name}</span>{" "}
-        <span>{`${GEAR[g.kind as GearKind]?.stat ?? ""} +${g.power} · level ${g.level} · durability ${g.durability}`}</span>
-      </p>
+      <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
+        <p className="font-bold text-red-400">{g.name}</p>
+        {def && <Row label="Type">{def.label}</Row>}
+        <Row label="Level" warn={g.level > level}>
+          {g.level > level ? <span>{`${g.level} (you are ${level})`}</span> : g.level}
+        </Row>
+        {def && (
+          <Row label={STAT_NAME[def.stat]}>
+            <span className="text-emerald-300">+{g.power}</span>
+          </Row>
+        )}
+        {def?.needsArrows && <p className="text-xs text-zinc-500">Shoots one arrow a round; needs arrows.</p>}
+        <Row label="Durability">
+          {g.durability}/{g.durability}
+        </Row>
+      </div>
     );
   }
   const def = itemDef(loot.key);
@@ -54,18 +80,44 @@ function LootDetails({ loot }: { loot: Loot }) {
   const spellKey = scrollSpell(loot.key);
   const spell: SpellDef | null = spellKey ? SPELLS[spellKey] : null;
   return (
-    <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm text-zinc-300">
+    <div className="flex flex-col gap-0.5 rounded border border-zinc-800 p-2 text-sm">
       <p className="font-bold text-red-400">{def.name}</p>
       {def.description && <p className="text-zinc-400">{def.description}</p>}
+      {def.wear && <Row label="Type">{SLOT_WORD[def.wear.slot] ?? def.wear.slot}</Row>}
       {worn && (
-        <p>
-          <span>{`level ${worn.level}:`}</span> <span className="text-emerald-300">{bonusText(worn.bonus)}</span>
-          {isUnique(loot.key) && <span className="text-violet-300"> · unique</span>}
-        </p>
+        <>
+          <Row label="Level" warn={worn.level > level}>
+            {worn.level > level ? <span>{`${worn.level} (you are ${level})`}</span> : worn.level}
+          </Row>
+          <Row label="Gives">
+            <span className="text-emerald-300">{bonusText(worn.bonus)}</span>
+            {isUnique(loot.key) && <span className="text-violet-300"> · unique</span>}
+          </Row>
+        </>
       )}
-      {gem && !worn && <p className="text-violet-300">Gem: set it into gear at a jeweller.</p>}
-      {spell && <p className="text-violet-300">{`${spell.name}: ${spellText(spell)} · from level ${spell.level}`}</p>}
-      <p className="text-zinc-500">{`${def.price} gold at the pawnshop`}</p>
+      {gem && <p className="text-violet-300">{worn ? "Wear it, or set it into gear at a jeweller." : "Gem: set it into gear at a jeweller."}</p>}
+      {spell && (
+        <>
+          <Row label="Level" warn={spell.level > level}>
+            {spell.level}
+          </Row>
+          <p className="text-violet-300">{`${spell.name}: ${spellText(spell)}`}</p>
+        </>
+      )}
+      {def.metal && (
+        <Row label="Ore for the smith">
+          <span>{def.metal.kind === "attack" ? "weapons" : def.metal.kind === "defense" ? "armour" : "any gear"}</span>, <span>{`power ${def.metal.power}`}</span>
+        </Row>
+      )}
+      {def.hide !== undefined && <Row label="Hide quality">{def.hide}</Row>}
+      {def.wood !== undefined && <Row label="Wood quality">{def.wood}</Row>}
+      {def.nut !== undefined && <Row label="Oil strength">{def.nut}</Row>}
+      {def.herb && (
+        <Row label="Elixir">
+          <span>{HERB_WORD[def.herb.kind]}</span> <span>{`+${def.herb.power}`}</span>
+        </Row>
+      )}
+      <Row label="Pawnshop">{`${def.price} gold`}</Row>
     </div>
   );
 }

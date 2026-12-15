@@ -76,7 +76,7 @@ function fightView(f: Fight, taming: number) {
     description: m.description,
     level: m.level,
     hp: f.monsterHp,
-    maxHp: m.hp,
+    maxHp: f.monsterMaxHp ?? m.hp,
     attack: [m.strength, m.attack] as const,
     defense: [Math.min(m.agility, m.defense), Math.max(m.agility, m.defense)] as const,
     xp: m.xp,

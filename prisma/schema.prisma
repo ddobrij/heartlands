@@ -336,28 +336,30 @@ model InventoryItem {
 
 /// A fight in progress. At most one per character.
 model Fight {
-  id          String    @id @default(cuid())
-  characterId String    @unique
-  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  monster     String // key from src/content/monsters.ts
-  monsterHp   Int
+  id           String    @id @default(cuid())
+  characterId  String    @unique
+  character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  monster      String // key from src/content/monsters.ts
+  monsterHp    Int
+  /// Full health of this one monster when it differs from its kind's (the trial warden).
+  monsterMaxHp Int?
   /// For city animals: which street animal this is (it is gone while you fight it).
-  tileX       Int?
-  tileY       Int?
-  slot        Int?
+  tileX        Int?
+  tileY        Int?
+  slot         Int?
   /// Turns left of Last Stand and Mirror.
   /// A mastery trial: the mastery key it is for (no gear, no pet).
-  trial       String?
+  trial        String?
   /// Poison thrown from a vial: it bites at the start of the next round.
-  venom       Int       @default(0)
-  lastStand   Int       @default(0)
-  mirror      Int       @default(0)
+  venom        Int       @default(0)
+  lastStand    Int       @default(0)
+  mirror       Int       @default(0)
   /// A form taken in this fight (a spell key): extra attack until it ends.
-  form        String?
+  form         String?
   /// A summoned creature (a monster key) and how many rounds it stays.
-  summon      String?
-  summonTurns Int       @default(0)
-  createdAt   DateTime  @default(now())
+  summon       String?
+  summonTurns  Int       @default(0)
+  createdAt    DateTime  @default(now())
 }
 
 enum Alignment {

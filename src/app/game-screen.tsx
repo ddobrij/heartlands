@@ -152,7 +152,7 @@ export function GameScreen({
           ))}
         </div>
       )}
-      <LootLine key={lootId} loot={loot} />
+      <LootLine key={lootId} loot={loot} level={c.level} />
       {error && <p className="text-red-400">{error}</p>}
     </>
   );

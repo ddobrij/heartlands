@@ -69,7 +69,8 @@ export async function heroClass(request: Request) {
     if (character.xp < CLASS_RULES.masteryXp) return jsonError(`You need ${CLASS_RULES.masteryXp.toLocaleString("en")} experience.`, 400);
     if (character.gear.some((g) => g.equipped)) return jsonError("Take off all your gear first: the trial is fought bare.", 400);
     if (character.hp < character.maxHp) return jsonError("Come back at full health.", 400);
-    await db.fight.create({ data: { characterId: character.id, monster: TRIAL.monster, monsterHp: serverRng.int(TRIAL.hpMin, TRIAL.hpMax), trial: who.key } });
+    const hp = serverRng.int(TRIAL.hpMin, TRIAL.hpMax);
+    await db.fight.create({ data: { characterId: character.id, monster: TRIAL.monster, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
     return Response.json({
       character: await loadView(character.id),
       log: [`${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[TRIAL.monster].name} steps forward!`],
