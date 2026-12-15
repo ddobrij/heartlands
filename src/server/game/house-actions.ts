@@ -317,7 +317,7 @@ export async function houseAction(request: Request) {
     });
   }
 
-  if (body.action === "put" || body.action === "take" || body.action === "put_all") {
+  if (body.action === "put" || body.action === "take" || body.action === "put_all" || body.action === "put_gear" || body.action === "take_gear") {
     // The owner and friends with a key open the chest; tenants do not.
     const friend = mine
       ? null

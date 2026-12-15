@@ -10,7 +10,7 @@ export type KindChoice = "all" | ItemKind;
 export function KindChips({ keys, value, onChange, extra = [] }: { keys: string[]; value: KindChoice; onChange: (k: KindChoice) => void; extra?: ItemKind[] }) {
   const present = new Set([...keys.map(itemKind), ...extra]);
   const kinds = KIND_LABEL.filter(([k]) => present.has(k));
-  if (kinds.length < 2) return null;
+  if (kinds.length === 0) return null;
   const count = (k: KindChoice) => (k === "all" ? keys.length : keys.filter((key) => itemKind(key) === k).length);
   const choices: [KindChoice, string][] = [["all", "All"], ...kinds];
   return (

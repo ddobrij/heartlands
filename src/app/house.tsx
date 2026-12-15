@@ -120,7 +120,7 @@ export function HousePanel({
   if (!onPlot) return null;
   const doAct = async (body: unknown) => {
     const ok = await act("/api/house", body);
-    queryClient.invalidateQueries({ queryKey: ["house"] });
+    await queryClient.invalidateQueries({ queryKey: ["house"] });
     return ok;
   };
   const h =
