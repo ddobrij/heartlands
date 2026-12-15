@@ -105,6 +105,11 @@ model Character {
   lastDuelAt    DateTime?
   /// After losing a fight to another hero: they wake up in the capital and may not leave a city until then.
   cityLockUntil DateTime?
+  /// Deep Sleep on the map: asleep until then, while the caster stays on the place (asleepPlace); asleepAt is when it was cast (cooldown).
+  asleepUntil   DateTime?
+  asleepBy      String?
+  asleepPlace   String?
+  asleepAt      DateTime?
   /// When this hero last attacked another hero in the wilds.
   lastPvpAt     DateTime?
   /// When this hero last struck the Horned Champion.

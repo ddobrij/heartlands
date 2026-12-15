@@ -5,7 +5,7 @@
 
 import { CLASSES, MASTERIES, isClassKey, isMasteryKey, type ClassKey, type MasteryKey } from "./classes";
 
-export type SpellKind = "damage" | "heal" | "drain" | "stun" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon" | "door";
+export type SpellKind = "damage" | "heal" | "drain" | "stun" | "dream" | "strike" | "laststand" | "mirror" | "aura" | "form" | "summon" | "door";
 
 /** What an aura gives while it lasts. Percent for attack, defense, xp, gold (from mines), magic; points for ripper, block, reflect. */
 export type AuraEffect = { attack?: number; defense?: number; xp?: number; gold?: number; magic?: number; ripper?: number; block?: number; reflect?: number; regen?: number };
@@ -58,6 +58,9 @@ export const SPELL_RULES = {
   /** A wild monster drops a scroll this often (%), more with Ripper; the scroll's level is at most the monster's + scrollLevelGap. */
   scrollChance: 2,
   scrollLevelGap: 10,
+  /** Deep Sleep on the map: the hero sleeps at most this long (s), and may be put to sleep again only after this many minutes. */
+  dreamSeconds: 60,
+  dreamCooldownMinutes: 10,
 };
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
@@ -134,6 +137,7 @@ export const SPELLS = {
   death_rite: S("Death Rite", "damage", 170, 140, 250, "spiritcaller", "The drums stop. So does the foe."),
   ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
+  deep_sleep: S("Deep Sleep", "dream", 67, 100, 250, "stormcaller", "A sleep so deep that only a blow wakes them."),
 
   // Class auras: more experience from monsters, each class its own.
   arcane_insight: { ...S("Arcane Insight", "aura", 0, 40, 1, "spellweaver", "Every foe is a lesson in the Art."), aura: { xp: 100 }, minutes: 30, baseOnly: true },
@@ -224,6 +228,8 @@ export function spellText(s: SpellDef) {
   if (s.kind === "strike") return `+${s.power}% attack${s.leech ? `, heals ${s.leech}% of the damage` : ""}, ${s.cost} stamina`;
   if (s.kind === "laststand") return `for ${s.power} turns your health cannot drop below 1, ${s.cost} stamina`;
   if (s.kind === "mirror") return `for ${s.power} turns bounces back ${SPELL_RULES.mirrorDuel}% of spells in duels (${SPELL_RULES.mirrorMonster}% of monster blows), ${s.cost} mana`;
+  if (s.kind === "dream")
+    return `${s.power}% chance another hero falls asleep: in a duel (once, when you are below half health) you heal fully and wake them with a weapon blow; on the map they sleep up to ${SPELL_RULES.dreamSeconds} s, until you strike them with a weapon or leave. ${s.cost} mana`;
   if (s.kind === "stun") return `${s.power}% chance a monster falls asleep and does not strike until it wakes (${s.wake ?? SPELL_RULES.wake}% a turn), ${s.cost} mana`;
   const what = s.kind === "heal" ? "healing" : s.kind === "drain" ? `drain (heals ${SPELL_RULES.drainShare}%)` : "damage";
   return `${s.power} ${what}, ${s.cost} mana`;

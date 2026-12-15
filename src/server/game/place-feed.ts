@@ -7,12 +7,13 @@ import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { VITALS_SELECT, hpPeriod, hpRegen, manaPeriod, manaRegen, nearbyView } from "./character-view";
-import { SPELLS, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
+import { SPELLS, SPELL_RULES, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
 import { arrowsLeft, spendArrow } from "./fight-actions";
 import { wearsBow } from "./smithing";
 import { saveCharacter } from "./inventory";
+import { AWAKE, sleepingNow } from "./sleep";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
@@ -125,6 +126,33 @@ export async function placeAction(request: Request) {
       }
     }
 
+    // Deep Sleep: a sleeping hero is woken only by a weapon blow.
+    if (spell && spell.kind !== "strike" && (await sleepingNow(foe, now))) return jsonError(`${foe.name} is asleep: only a weapon blow wakes them.`, 400);
+    if (spell?.kind === "dream") {
+      const again = foe.asleepAt ? foe.asleepAt.getTime() + SPELL_RULES.dreamCooldownMinutes * 60_000 - now.getTime() : 0;
+      if (again > 0) return jsonError(`${foe.name} shook off a deep sleep not long ago. Try again in ${Math.ceil(again / 60_000)} min.`, 400);
+      const landed = serverRng.chance(spell.power);
+      try {
+        await db.$transaction(async (tx) => {
+          await saveCharacter(tx, c, { ...spend, lastPvpAt: now });
+          if (!landed) return;
+          const upd = await tx.character.updateMany({
+            where: { id: foe.id, version: foe.version, fight: { is: null } },
+            data: { asleepUntil: new Date(now.getTime() + SPELL_RULES.dreamSeconds * 1000), asleepBy: c.id, asleepPlace: placeKey(c), asleepAt: now, version: { increment: 1 } },
+          });
+          if (upd.count !== 1) throw new Conflict();
+        });
+      } catch (err) {
+        if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+        throw err;
+      }
+      await placeNews(c, [landed ? `put ${foe.name} into a deep sleep` : `tried to put ${foe.name} to sleep`]);
+      const line = landed
+        ? `${spell.name}: ${foe.name} falls into a deep sleep for up to ${SPELL_RULES.dreamSeconds} s. Heal, then wake them with a weapon blow.`
+        : `${spell.name}: ${foe.name} shakes it off.`;
+      return Response.json({ character: await loadView(c.id, now), log: [line] });
+    }
+
     const mine = regenSettle(hpRegen(c), now, hpPeriod(c));
     const foeHp = regenSettle(hpRegen(foe), now, hpPeriod(foe)).value;
     // A bow shoots one arrow per blow (not with a spell).
@@ -155,7 +183,7 @@ export async function placeAction(request: Request) {
         await saveCharacter(tx, c, { ...spend, hp: myHp, hpUpdatedAt: mine.updatedAt, lastPvpAt: now, ...(loot ? { gold: { increment: loot } } : {}) });
         const upd = await tx.character.updateMany({
           where: { id: foe.id, version: foe.version, fight: { is: null } },
-          data: { ...foeData, version: { increment: 1 } },
+          data: { ...foeData, ...(hit.damage > 0 ? AWAKE : {}), version: { increment: 1 } },
         });
         if (upd.count !== 1) throw new Conflict();
         if (killed) {

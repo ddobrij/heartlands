@@ -7,6 +7,7 @@ import { streetAnimals } from "./street";
 import { CAPITAL } from "@/content/world";
 import { worldTile } from "./world";
 import { harvestKey } from "@/content/nature";
+import { sleepingNow } from "./sleep";
 
 /** Players count as "nearby" if they acted on your tile in the last minutes. */
 export const NEARBY_MINUTES = 15;
@@ -54,7 +55,8 @@ export async function loadView(characterId: string, now = new Date()) {
     for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
   }
   const bankGear = await db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } });
-  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests);
+  const asleep = await sleepingNow(fresh, now);
+  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, asleep);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

@@ -137,6 +137,7 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
     if (!isSpellKey(spellKey) || !knownSpells(c).includes(spellKey)) return jsonError("You do not know that spell.", 400);
     spell = SPELLS[spellKey];
     if (spell.kind === "laststand" || spell.kind === "mirror") return jsonError(`${spell.name} works against monsters and in duels, not here.`, 400);
+    if (spell.kind === "dream") return jsonError(`${spell.name} works only on another hero.`, 400);
     if (!duelSpell(spell)) return jsonError(`${spell.name} works against monsters only.`, 400);
     if (paysStamina(spell)) {
       const st = regenSettle({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);

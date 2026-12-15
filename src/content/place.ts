@@ -31,7 +31,7 @@ export function pvpSoftCap(damage: number, foeMaxHp: number) {
 }
 
 /** Spells a hero may use on another hero in the wilds: battle strikes, attack and drain spells. */
-export const pvpSpell = (sp: { kind: string }) => sp.kind === "strike" || sp.kind === "damage" || sp.kind === "drain";
+export const pvpSpell = (sp: { kind: string }) => sp.kind === "strike" || sp.kind === "damage" || sp.kind === "drain" || sp.kind === "dream";
 
 type Spot = { inCity: boolean; city: string; x: number; y: number; insideMine: string | null };
 

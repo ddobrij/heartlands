@@ -413,6 +413,7 @@ export async function cast(request: Request) {
   const key = body.spell;
   if (!isSpellKey(key) || !knownSpells(character).includes(key)) return jsonError("You do not know that spell.", 400);
   const s: SpellDef = SPELLS[key];
+  if (s.kind === "dream") return jsonError(`${s.name} works only on another hero: choose it when you attack a hero.`, 400);
   const now = new Date();
   const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
 

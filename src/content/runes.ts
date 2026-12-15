@@ -156,9 +156,9 @@ export const SIGNATURES: Signature[] = [
   { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 100, bonus: { ripper: 100 }, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
   { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 100, bonus: { agility: 333 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
   // Stormcallers
-  { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 50, bonus: { knowledge: 55 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },
-  { word: "FLAWLESS ROBE OF THE THUNDERING CALLERS", boost: 50, bonus: { knowledge: 45 }, kinds: ["armor"], cls: "stormcaller", description: "Stormcallers' armour. Works only for Stormcallers." },
-  { word: "SKY SHIELD OF THE LIGHTNINGS OF THESSALY", boost: 70, bonus: { mana: 320 }, kinds: ["shield"], cls: "stormcaller", description: "Stormcallers' shield. Works only for Stormcallers." },
+  { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 60, bonus: { knowledge: 60 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },
+  { word: "FLAWLESS ROBE OF THE THUNDERING CALLERS", boost: 70, bonus: { knowledge: 50 }, kinds: ["armor"], cls: "stormcaller", description: "Stormcallers' armour. Works only for Stormcallers." },
+  { word: "SKY SHIELD OF THE LIGHTNINGS OF THESSALY", boost: 80, bonus: { mana: 300, life: 200 }, kinds: ["shield"], cls: "stormcaller", description: "Stormcallers' shield. Works only for Stormcallers." },
 ];
 
 export const RUNECRAFT = {

@@ -101,6 +101,7 @@ export function characterView(
   unreadMail = 0,
   regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
   clanRequests = 0,
+  asleep: { by: string; left: number } | null = null,
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
@@ -177,6 +178,8 @@ export function characterView(
     /** Other players active on the same tile (or in the same mine) lately. */
     nearby,
     cityLock: cityLockLeft(c.cityLockUntil, now),
+    /** Deep Sleep: who put you to sleep and how many seconds are left (null when awake). */
+    asleep,
     pvpWait: c.lastPvpAt ? Math.max(0, Math.ceil((c.lastPvpAt.getTime() + PVP.cooldownSeconds * 1000 - now.getTime()) / 1000)) : 0,
     unreadMail,
     /** Heroes asking to join your clan (only for its leader and deputies). */

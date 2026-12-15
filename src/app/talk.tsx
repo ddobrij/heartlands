@@ -482,6 +482,7 @@ function Book({ book }: { book: BookKey }) {
             {COMBAT.critBase}% + √(your strength) − √(foe&apos;s strength), at most {COMBAT.critMax}% (×{COMBAT.critMultiplier}).
           </P>
           <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit, but everyone except a Pathfinder loses 25 Accuracy with it. A tamed pet fights beside you, even against the Horned Champion.</P>
+          <P>Stormcallers learn Deep Sleep at level 250. In a duel it is cast once, when they are below half health: the foe sleeps, the Stormcaller heals fully and wakes them with a weapon blow. On the map the hero sleeps up to 60 s and can only talk, until the Stormcaller strikes them with a weapon or leaves; spells do not hit a sleeping hero. The same hero can be put to sleep again only after 10 minutes.</P>
           <P>In duels, tournaments and attacks on other heroes your pet fights too: its blow is never harder than your own usual blow. A bow works there as well and uses one arrow per duel, or one per blow when you attack a hero.</P>
           <P>
             In a fight the menu goes top to bottom: Attack, the spell box (choose a spell or strike, then Cast), Tame, Run away. See «Spells and

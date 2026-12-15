@@ -906,6 +906,11 @@ function Here({
         <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
       )}
 
+      {c.asleep && (
+        <p className="text-sky-300">
+          <span>{`💤 You are fast asleep (Deep Sleep by ${c.asleep.by}). You wake in ${c.asleep.left} s, or when they strike you or leave. You can still talk.`}</span>
+        </p>
+      )}
       {c.pet && <PetLine pet={c.pet} busy={busy} onRelease={onReleasePet} />}
       <GuildLine c={c} />
 

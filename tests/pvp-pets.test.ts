@@ -53,4 +53,21 @@ describe("pets in PvP", () => {
     const hit = (ward: { spell: number; blow: number } | null) => pvpStrike(hero, { ...hero, ward }, null, fixed).damage;
     expect(hit({ spell: 44, blow: 33 })).toBe(Math.max(1, Math.round((hit(null) * 67) / 100)));
   });
+
+  it("Deep Sleep in a duel: the foe sleeps, the Stormcaller heals fully and wakes them with a blow", () => {
+    const sure = { int: (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)), chance: (p: number) => p >= 60 };
+    const wiz: Duelist = { ...hero, name: "Wiz", maxMana: 500, spells: ["deep_sleep"], hp: 1000 };
+    const r = duel(wiz, { ...hero, name: "Foe" }, sure);
+    const at = (t: string) => r.log.findIndex((l) => l.includes(t));
+    expect(at("Wiz casts Deep Sleep: Foe falls asleep!")).toBeGreaterThan(-1);
+    expect(at("Wiz heals fully")).toBeGreaterThan(at("falls asleep"));
+    expect(at("Foe wakes up!")).toBeGreaterThan(at("heals fully"));
+    expect(r.log.filter((l) => l.includes("casts Deep Sleep")).length).toBe(1);
+  });
+
+  it("the Stormcaller's numbers", () => {
+    const shield = SIGNATURES.find((s) => s.word === "SKY SHIELD OF THE LIGHTNINGS OF THESSALY")!;
+    expect(shield.boost).toBe(80);
+    expect(shield.bonus).toEqual({ mana: 300, life: 200 });
+  });
 });

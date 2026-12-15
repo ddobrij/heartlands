@@ -9,8 +9,11 @@ import { poisonDamage } from "./smithing";
 
 export type Duelist = Fighter & { /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; /** Less damage from other heroes (%), see HEX_WARD. */ ward?: { spell: number; blow: number } | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
 
-/** lastStand / mirror: the foe's actions they still cover. */
-type State = { hp: number; mana: number; stamina: number; lastStand: number; mirror: number };
+/**
+ * lastStand / mirror: the foe's actions they still cover.
+ * Deep Sleep (once a duel): asleep skips turns; healing = heal fully next turn; waking = must wake the foe with a weapon blow.
+ */
+type State = { hp: number; mana: number; stamina: number; lastStand: number; mirror: number; dreamt?: boolean; asleep?: boolean; healing?: boolean; waking?: boolean };
 
 /** Damage after the target's ward, if any. */
 const warded = (foe: Duelist, kind: "spell" | "blow", n: number) =>
@@ -88,7 +91,40 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
     const foe = who[1 - turn];
     const mine = st[turn];
     const theirs = st[1 - turn];
-    const spell = choose(me, mine, foe, theirs);
+    const pass = () => {
+      turn = (1 - turn) as 0 | 1;
+    };
+    if (mine.asleep) {
+      log.push(`${me.name} sleeps.`);
+      pass();
+      continue;
+    }
+    if (mine.healing) {
+      mine.healing = false;
+      mine.waking = true;
+      mine.hp = me.maxHp;
+      log.push(`${me.name} heals fully while ${foe.name} sleeps.`);
+      pass();
+      continue;
+    }
+    // Deep Sleep: once a duel, below half health.
+    const dream = !mine.dreamt && !mine.waking && mine.hp < me.maxHp / 2
+      ? me.spells.map((k): SpellDef => SPELLS[k]).find((sp) => sp.kind === "dream" && mine.mana >= sp.cost)
+      : undefined;
+    if (dream) {
+      mine.dreamt = true;
+      mine.mana -= dream.cost;
+      if (rng.chance(dream.power)) {
+        theirs.asleep = true;
+        mine.healing = true;
+        log.push(`${me.name} casts ${dream.name}: ${foe.name} falls asleep!`);
+      } else log.push(`${me.name} casts ${dream.name}, but ${foe.name} shakes it off.`);
+      pass();
+      continue;
+    }
+    const before = theirs.hp;
+    // A sleeping foe is woken only by a weapon blow.
+    const spell = mine.waking ? null : choose(me, mine, foe, theirs);
     if (spell?.kind === "laststand") {
       mine.stamina -= spell.cost;
       mine.lastStand = spell.power;
@@ -130,7 +166,12 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
         log.push(`${name}${me.name} ${s.result === "crit" ? "lands a critical hit" : "hits"}: ${dmg} damage.${drink ? ` +${drink} health.` : ""}${back ? ` ${foe.name}'s gear throws ${back} back.` : ""}`);
       }
     }
-    const bite = theirs.hp > 0 ? petBlow(me, foe, rng) : null;
+    if (mine.waking && theirs.hp < before) {
+      mine.waking = false;
+      theirs.asleep = false;
+      log.push(`${foe.name} wakes up!`);
+    }
+    const bite = theirs.hp > 0 && !theirs.asleep ? petBlow(me, foe, rng) : null;
     if (bite) {
       theirs.hp -= bite.damage;
       log.push(bite.line);
