@@ -58,7 +58,7 @@ export const HERBS: { item: ItemKey; minDistance: number; minSkill: number; weig
   { item: "henbane", minDistance: 60, minSkill: 30, weight: 3 },
   { item: "edelweiss", minDistance: 100, minSkill: 50, weight: 4 },
   { item: "night_jasmine", minDistance: 60, minSkill: 30, weight: 7 },
-  { item: "valerian", minDistance: 100, minSkill: 50, weight: 4 },
+  { item: "valerian", minDistance: 60, minSkill: 30, weight: 7 },
   { item: "porcini", minDistance: 60, minSkill: 30, weight: 7 },
   { item: "death_cap", minDistance: 60, minSkill: 30, weight: 3 },
   { item: "ginseng", minDistance: 150, minSkill: 80, weight: 2 },
