@@ -4290,4 +4290,5 @@ export const ES: Dict = {
   "calls the {0}: heals {1}": "invoca el {0}: cura a {1}",
   "calls the {0}": "invoca el {0}",
   "Spiritcallers learn the Circle of Ancestors at level 120: outside a fight it heals them and every clanmate on the same place 20–50% of their full health, once every 2 minutes. In a siege a Spiritcaller keeps the whole clan on its feet.": "Los Chamanes aprenden el Círculo de los ancestros en el nivel 120: fuera de combate los cura a ellos y a cada compañero de clan en el mismo lugar un 20–50% de su salud total, una vez cada 2 minutos. En un asedio, un Chamán mantiene en pie a todo el clan.",
+  "pit-hardened hide: takes 20% less damage from other heroes' spells": "piel curtida en el foso: recibe un 20% menos de daño de los hechizos de otros héroes",
 };

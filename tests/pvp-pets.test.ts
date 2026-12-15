@@ -106,4 +106,9 @@ describe("pets in PvP", () => {
     expect(SPELLS.grave_breath.power).toBe(160);
     expect(SPELLS.grave_breath.pvp).toBe(120);
   });
+
+  it("the Pitfighter takes 20% less from heroes' spells at any level, not from blows", () => {
+    expect(heroWard({ mastery: "pitfighter", level: 1 })).toEqual({ spell: 20, blow: 0 });
+    expect(heroWard({ mastery: "nightblade", level: 300 })).toBeNull();
+  });
 });

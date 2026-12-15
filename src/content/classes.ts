@@ -172,7 +172,7 @@ export const MASTERIES: Record<MasteryKey, { name: string; from: ClassKey; bonus
   truthseeker: { name: "Truthseeker", from: "lightwarden", bonus: { attack: -20, defense: -20, magic: 60 }, trainer: { name: "High Judge Corvane", x: 204, y: -203 }, description: "Burns lies away with holy fire." },
   bonelord: { name: "Bonelord", from: "gravecaller", bonus: { attack: 30, defense: -20, magic: -10 }, trainer: { name: "The Pale Rider", x: -179, y: 123 }, description: "A dead knight's strength in living arms." },
   soulbinder: { name: "Soulbinder", from: "gravecaller", bonus: { attack: -30, defense: -10, magic: 40 }, perk: "against other heroes drain spells heal only 10% of the damage", trainer: { name: "Vesh the Soulbinder", x: -189, y: 216 }, description: "Chains souls and spends them like coins." },
-  pitfighter: { name: "Pitfighter", from: "wildborn", bonus: { attack: 40, defense: 0, magic: -30 }, perk: "a blade in each hand (soon)", trainer: { name: "Brakka the Unbeaten", x: 168, y: 188 }, description: "The crowd's favourite. Never stays down." },
+  pitfighter: { name: "Pitfighter", from: "wildborn", bonus: { attack: 40, defense: 0, magic: -30 }, perk: "pit-hardened hide: takes 20% less damage from other heroes' spells", trainer: { name: "Brakka the Unbeaten", x: 168, y: 188 }, description: "The crowd's favourite. Never stays down." },
   spiritcaller: { name: "Spiritcaller", from: "wildborn", bonus: { attack: -10, defense: -15, magic: 40 }, tame: 2, perk: "tames beasts twice as well", trainer: { name: "Grandmother Ulla", x: 235, y: -126 }, description: "Drums, smoke and the voices of beasts." },
   pathfinder: { name: "Pathfinder", from: "grovekeeper", bonus: { attack: 0, defense: 30, magic: 0 }, tame: 3, gift: { accuracy: 25, ripper: 100 }, perk: "tames beasts three times as well, Accuracy +25 and Ripper +100 for good", trainer: { name: "Rhun the Tracker", x: -160, y: -150 }, description: "No trail is too cold, no beast too wild." },
   stormcaller: { name: "Stormcaller", from: "grovekeeper", bonus: { attack: -20, defense: -20, magic: 40 }, trainer: { name: "Thessaly Stormborn", x: 5, y: -210 }, description: "Calls lightning down on those who wrong the woods." },
@@ -259,6 +259,10 @@ export const heroMark = (heroClass: string | null, mastery: string | null = null
 export const HEX_WARD = { mastery: "hexlord", level: 250, spell: 44, blow: 33 } as const;
 
 /** A hero's ward against other heroes, if they have one. */
+/** Pitfighter: takes this much (%) less from other heroes' spells, at any level. */
+export const PIT_HIDE = { mastery: "pitfighter", spell: 20 } as const;
+
 export function heroWard(c: { mastery: string | null; level: number }) {
+  if (c.mastery === PIT_HIDE.mastery) return { spell: PIT_HIDE.spell, blow: 0 };
   return c.mastery === HEX_WARD.mastery && c.level >= HEX_WARD.level ? { spell: HEX_WARD.spell, blow: HEX_WARD.blow } : null;
 }

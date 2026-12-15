@@ -4285,4 +4285,5 @@ export const RU: Dict = {
   "calls the {0}: heals {1}": "призывает «{0}»: лечит {1}",
   "calls the {0}": "призывает «{0}»",
   "Spiritcallers learn the Circle of Ancestors at level 120: outside a fight it heals them and every clanmate on the same place 20–50% of their full health, once every 2 minutes. In a siege a Spiritcaller keeps the whole clan on its feet.": "Шаманы учат Круг предков на 120 уровне: вне боя он лечит Шамана и всех соклановцев на той же клетке на 20–50% их полной жизни, раз в 2 минуты. На осаде Шаман держит на ногах весь клан.",
+  "pit-hardened hide: takes 20% less damage from other heroes' spells": "шкура бойца ямы: получает на 20% меньше урона от заклинаний других героев",
 };
