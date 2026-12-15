@@ -3,8 +3,20 @@
 import type { ItemKey } from "./items";
 import { CITY_DEFS } from "./world";
 
+type GemFind = { item: ItemKey; minSkill: number; weight: number };
+
+/** The great stones: only Dragon's Eye gives them, and only to a skilled delver. */
+export const EYE_ONLY: GemFind[] = [
+  { item: "small_obsidian", minSkill: 70, weight: 4 },
+  { item: "small_diamond", minSkill: 70, weight: 4 },
+  { item: "small_topaz", minSkill: 70, weight: 4 },
+  { item: "small_opal", minSkill: 80, weight: 2 },
+  { item: "small_sapphire", minSkill: 80, weight: 2 },
+  { item: "medium_ruby", minSkill: 120, weight: 1 },
+];
+
 /** Every gem mine (Glimmerdeep, Crystal Hollow, Dragon's Eye) gives any of these, each as likely as the next. */
-export const GEMS: { item: ItemKey; minSkill: number; weight: number }[] = (
+const ALL_GEMS: GemFind[] = (
   [
     "rune_stone",
     "lump_of_coal",
@@ -35,6 +47,13 @@ export const GEMS: { item: ItemKey; minSkill: number; weight: number }[] = (
     "small_sapphire",
   ] as ItemKey[]
 ).map((item) => ({ item, minSkill: 0, weight: 1 }));
+export const GEMS: GemFind[] = ALL_GEMS.filter((g) => !EYE_ONLY.some((e) => e.item === g.item));
+
+/** Dragon's Eye: the common stones (weight 3; shards of luck and knowledge five times as often) and its great stones on top. */
+export const EYE_GEMS: GemFind[] = [
+  ...GEMS.map((g) => ({ ...g, weight: g.item === "shard_of_luck" || g.item === "shard_of_knowledge" ? 15 : 3 })),
+  ...EYE_ONLY,
+];
 
 export type HerbKind = "life" | "mana" | "attack" | "defense" | "stamina" | "poison";
 

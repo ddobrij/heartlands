@@ -61,5 +61,18 @@ export const MINES: Record<
   pit: { kind: "pit", skill: "mining", action: "Mine deep ore", stock: 300, refillHours: 24 },
 };
 
-/** Every ore mine (Fivecoin, the Pit, Irondeep, Starfall) gives any ore, each as likely as the next, on any day. */
-export const ORES: Find[] = ALL_ORES.map((item) => ({ item, minSkill: 0, weight: 1 }));
+/** The star ores: only Starfall gives them, and only to a skilled miner. */
+export const STAR_ONLY: Find[] = [
+  { item: "platinum_ore", minSkill: 90, weight: 10 },
+  { item: "lithium_ore", minSkill: 90, weight: 10 },
+  { item: "adamantite_ore", minSkill: 120, weight: 5 },
+  { item: "palladium_ore", minSkill: 120, weight: 5 },
+  { item: "starsteel_ore", minSkill: 160, weight: 2 },
+  { item: "moonsilver_ore", minSkill: 160, weight: 2 },
+];
+
+/** Every ore mine (Fivecoin, the Pit, Irondeep, Starfall) gives any other ore, each as likely as the next, on any day. */
+export const ORES: Find[] = ALL_ORES.filter((item) => !STAR_ONLY.some((o) => o.item === item)).map((item) => ({ item, minSkill: 0, weight: 1 }));
+
+/** Starfall: the common ores (each weight 7) and its own star ores on top. */
+export const STAR_ORES: Find[] = [...ORES.map((o) => ({ ...o, weight: 7 })), ...STAR_ONLY];

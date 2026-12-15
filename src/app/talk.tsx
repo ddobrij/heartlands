@@ -6,7 +6,7 @@ import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
-import { GATHERING, MINES, ORES, SKILLS } from "@/content/gathering";
+import { GATHERING, MINES, ORES, SKILLS, STAR_ONLY } from "@/content/gathering";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
@@ -577,6 +577,21 @@ function Book({ book }: { book: BookKey }) {
                   {item.name}{" "}
                   <span className="text-zinc-500">
                     {item.metal?.kind} metal, power {item.metal?.power}
+                  </span>
+                </p>
+                <p className="text-xs text-zinc-500">{item.description}</p>
+              </div>
+            );
+          })}
+          <P>Only Starfall, at the edge of the map, gives the star ores, and only to a skilled miner:</P>
+          {STAR_ONLY.map((o) => {
+            const item: ItemDef = ITEMS[o.item];
+            return (
+              <div key={o.item}>
+                <p>
+                  {item.name}{" "}
+                  <span className="text-zinc-500">
+                    {item.metal?.kind} metal, power {item.metal?.power}, skill {o.minSkill}+
                   </span>
                 </p>
                 <p className="text-xs text-zinc-500">{item.description}</p>

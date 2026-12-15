@@ -1,7 +1,8 @@
 import "server-only";
 import { placeNews } from "./place-feed";
 import { progressTutorial } from "./tutorial-progress";
-import { GATHERING, MINES, SKILLS, type MineKey } from "@/content/gathering";
+import { GATHERING, MINES, SKILLS, STAR_ORES, type MineKey } from "@/content/gathering";
+import { EYE_GEMS } from "@/content/nature";
 
 import { ITEMS, type ItemKey } from "@/content/items";
 import { catchFish, chopTree, cutGem, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
@@ -69,12 +70,13 @@ export async function gather(request: Request) {
     const greed = auraNow(character)?.gold ?? 0;
     [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
   } else {
-    // Every ore mine (the Pit too) gives any ore; every gem mine any gem.
+    // Every ore mine (the Pit too) gives any common ore and every gem mine any common stone;
+    // Starfall adds the star ores and Dragon's Eye the great stones.
     const r =
       def.kind === "gem"
-        ? cutGem(skill, lucky)
+        ? cutGem(skill, lucky, key === "dragons_eye" ? EYE_GEMS : undefined)
         : (() => {
-            const m = mineOre(skill, lucky);
+            const m = mineOre(skill, lucky, key === "starfall" ? STAR_ORES : undefined);
             return { item: m.ore, skillUp: m.skillUp };
           })();
     [ore, skillUp] = [r.item, r.skillUp];

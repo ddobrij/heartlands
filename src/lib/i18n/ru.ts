@@ -4143,4 +4143,12 @@ export const RU: Dict = {
   "A gem cave shaped like a huge eye. Any gem or shard can come out of it.": "Пещера самоцветов в форме огромного глаза. Здесь может попасться любой камень или осколок.",
   "Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.": "Металлы атаки идут на клинки, металлы защиты — на броню. Любой рудник в любой день даёт любую из этих руд с одинаковым шансом; горное дело лишь делает удачную добычу чаще.",
   "{0} metal, power {1}": "металл: {0}, сила {1}",
+  "An old ore mine with creaking supports. Any ore can come out of it, but the star ores of Starfall.": "Старый рудник со скрипучими подпорками. Здесь может попасться любая руда, кроме звёздных руд Звездопада.",
+  "A deep shaft. Any ore can come out of it, but the star ores of Starfall.": "Глубокая шахта. Здесь может попасться любая руда, кроме звёздных руд Звездопада.",
+  "A deep ore mine. Any ore can come out of it, but the star ores of Starfall.": "Глубокий рудник. Здесь может попасться любая руда, кроме звёздных руд Звездопада.",
+  "Where a star fell. Any ore can come out of it, and only here platinum, lithium, adamantite, palladium, starsteel and moonsilver.": "Здесь упала звезда. Здесь может попасться любая руда, и только здесь — платина, литий, адамантит, палладий, звёздная сталь и лунное серебро.",
+  "A gem mine. Crystals glitter in the lamplight. Any gem or shard can come out of it, but the great stones of Dragon's Eye.": "Шахта самоцветов. Кристаллы блестят в свете ламп. Здесь может попасться любой камень или осколок, кроме больших камней Глаза дракона.",
+  "A cave of clear crystal. Any gem or shard can come out of it, but the great stones of Dragon's Eye.": "Пещера из чистого хрусталя. Здесь может попасться любой камень или осколок, кроме больших камней Глаза дракона.",
+  "A gem cave shaped like a huge eye. Any gem or shard can come out of it, and only here the great stones: small obsidians, diamonds, topazes, opals, sapphires and medium rubies.": "Пещера самоцветов в форме огромного глаза. Здесь может попасться любой камень или осколок, и только здесь — большие камни: малые обсидианы, алмазы, топазы, опалы, сапфиры и средние рубины.",
+  "Only Starfall, at the edge of the map, gives the star ores, and only to a skilled miner:": "Только Звездопад на краю карты даёт звёздные руды, и только опытному рудокопу:",
 };
