@@ -415,6 +415,8 @@ model Gear {
   /// What it was forged from, e.g. "3 Copper Ore, 2 Iron Ore".
   metals        String
   equipped      Boolean   @default(false)
+  /// A second weapon worn in the shield's place (Pitfighters and Nightblades only).
+  offhand       Boolean   @default(false)
   /// Gems set into it (item keys) and who set them.
   gems          String[]  @default([])
   gemmedBy      String?

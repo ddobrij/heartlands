@@ -1,6 +1,6 @@
 // Smithing rules. Pure functions; randomness comes in through `rng`.
 
-import { masteryGift } from "@/content/classes";
+import { DUAL_WIELD, dualWields, masteryGift } from "@/content/classes";
 import { heroMagic, setBonus } from "./sets";
 import { spellPower } from "@/content/spells";
 import { SPECIAL } from "@/content/jewels";
@@ -100,7 +100,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
 
 /** What equipped, unbroken gear adds to the character's stats. A bow adds nothing without arrows. */
 export function gearBonus(
-  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null }[],
+  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; offhand?: boolean }[],
   arrows = 1,
   worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null } = {},
 ) {
@@ -112,6 +112,10 @@ export function gearBonus(
   for (const g of gear) {
     if (!g.equipped || g.durability <= 0 || !isGearKind(g.kind)) continue;
     if (GEAR[g.kind].needsArrows && arrows <= 0) continue;
+    if (g.offhand) {
+      if (dualWields(worn.mastery)) bonus.attack += Math.round((g.power * DUAL_WIELD.share) / 100);
+      continue;
+    }
     bonus[GEAR[g.kind].stat] += g.power;
   }
   return bonus;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { duel, pvpStrike, type Duelist } from "@/server/game/duel";
-import { MASTERIES, heroWard } from "@/content/classes";
+import { MASTERIES, heroWard, dualWields } from "@/content/classes";
+import { gearBonus } from "@/server/game/smithing";
 import { SIGNATURES } from "@/content/runes";
 import { SPELLS, duelSpell, spellText } from "@/content/spells";
 
@@ -110,5 +111,16 @@ describe("pets in PvP", () => {
   it("the Pitfighter takes 20% less from heroes' spells at any level, not from blows", () => {
     expect(heroWard({ mastery: "pitfighter", level: 1 })).toEqual({ spell: 20, blow: 0 });
     expect(heroWard({ mastery: "nightblade", level: 300 })).toBeNull();
+  });
+
+  it("a second weapon in the shield's place adds half its power to Attack, only for Pitfighters and Nightblades", () => {
+    const gear = [
+      { kind: "weapon", power: 1000, equipped: true, durability: 9, offhand: false },
+      { kind: "weapon", power: 800, equipped: true, durability: 9, offhand: true },
+    ];
+    expect(dualWields("pitfighter") && dualWields("nightblade") && !dualWields("ironknight")).toBe(true);
+    expect(gearBonus(gear, 1, { mastery: "pitfighter" }).attack).toBe(1400);
+    expect(gearBonus(gear, 1, { mastery: "nightblade" }).attack).toBe(1400);
+    expect(gearBonus(gear, 1, { mastery: "ironknight" }).attack).toBe(1000);
   });
 });
