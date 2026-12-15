@@ -14,11 +14,81 @@ import {
 } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { postJson } from "./lib/api";
 import { Btn } from "./ui";
 
 type Act = (url: string, body?: unknown) => Promise<boolean>;
+
+// The hero's own spell order, kept on this device: the first spell is the one picked when a fight starts.
+const orderKey = (hero: string) => `spell-order:${hero}`;
+const orderListeners = new Set<() => void>();
+function subscribeOrder(fn: () => void) {
+  orderListeners.add(fn);
+  window.addEventListener("storage", fn);
+  return () => {
+    orderListeners.delete(fn);
+    window.removeEventListener("storage", fn);
+  };
+}
+
+/** Sorts spells by the hero's chosen order and moves one up or down among the ones shown. */
+export function useSpellOrder(c: CharacterView) {
+  const raw = useSyncExternalStore(
+    subscribeOrder,
+    () => localStorage.getItem(orderKey(c.name)) ?? "",
+    () => "",
+  );
+  const order = raw ? raw.split(",") : [];
+  const rank = (k: SpellKey) => {
+    const i = order.indexOf(k);
+    return i >= 0 ? i : 1000 + c.spells.indexOf(k);
+  };
+  const sort = (list: SpellKey[]) => [...list].sort((a, b) => rank(a) - rank(b));
+  /** Swap `k` with its neighbour in `shown` (dir −1 up, +1 down); `first` puts it on top. */
+  const move = (k: SpellKey, shown: SpellKey[], dir: -1 | 1 | "first") => {
+    const full = sort(c.spells);
+    const at = shown.indexOf(k);
+    let next: SpellKey[];
+    if (dir === "first") {
+      next = [k, ...full.filter((x) => x !== k)];
+    } else {
+      const other = shown[at + dir];
+      if (!other) return;
+      next = full.map((x) => (x === k ? other : x === other ? k : x));
+    }
+    localStorage.setItem(orderKey(c.name), next.join(","));
+    orderListeners.forEach((fn) => fn());
+  };
+  return { sort, move };
+}
+
+/** The list with ↑ ↓ and «first» for each spell. */
+function SpellOrder({ shown, move, onDone }: { shown: SpellKey[]; move: ReturnType<typeof useSpellOrder>["move"]; onDone: () => void }) {
+  return (
+    <div className="rounded border border-violet-900 bg-zinc-950 p-2 text-sm">
+      <p className="mb-1 text-xs text-zinc-500">The top spell is chosen when a fight starts.</p>
+      {shown.map((k, i) => (
+        <div key={k} className="flex items-center gap-1 py-0.5">
+          <span className="w-5 text-right text-zinc-600">{i + 1}.</span>
+          <span className="min-w-0 flex-1 truncate text-violet-300">{(SPELLS[k] as SpellDef).name}</span>
+          <button type="button" onClick={() => move(k, shown, "first")} disabled={i === 0} className="rounded border border-zinc-700 px-2 disabled:opacity-30" title="First">
+            ★
+          </button>
+          <button type="button" onClick={() => move(k, shown, -1)} disabled={i === 0} className="rounded border border-zinc-700 px-2 disabled:opacity-30">
+            ↑
+          </button>
+          <button type="button" onClick={() => move(k, shown, 1)} disabled={i === shown.length - 1} className="rounded border border-zinc-700 px-2 disabled:opacity-30">
+            ↓
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={onDone} className="mt-1 text-xs text-zinc-400 underline">
+        Done
+      </button>
+    </div>
+  );
+}
 
 /**
  * One box to choose a spell and a button to cast it. In a fight: every spell.
@@ -36,7 +106,9 @@ export function SpellPicker({
   outside?: boolean;
 }) {
   const [chosen, setChosen] = useState<SpellKey | "">("");
-  const list = outside ? c.spells.filter((k) => SPELLS[k].kind === "heal" || SPELLS[k].kind === "aura") : c.spells;
+  const [ordering, setOrdering] = useState(false);
+  const { sort, move } = useSpellOrder(c);
+  const list = sort(outside ? c.spells.filter((k) => SPELLS[k].kind === "heal" || SPELLS[k].kind === "aura") : c.spells);
   if (list.length === 0) return null;
   const key = chosen && list.includes(chosen) ? chosen : list[0];
   const s: SpellDef = SPELLS[key];
@@ -68,7 +140,18 @@ export function SpellPicker({
         >
           ✨ Cast
         </Btn>
+        {list.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setOrdering((o) => !o)}
+            title="Spell order"
+            className="rounded border border-violet-800 px-2 text-violet-300"
+          >
+            ⇅
+          </button>
+        )}
       </div>
+      {ordering && <SpellOrder shown={list} move={move} onDone={() => setOrdering(false)} />}
       {!outside && (
         <p className="text-xs text-zinc-500">
           {spellText(s)} · mana {c.mana}/{c.maxMana} · stamina {c.stamina}/

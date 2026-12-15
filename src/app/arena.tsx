@@ -2,6 +2,7 @@
 
 // The Proving Grounds: open duel challenges, the rating table and the Horned Champion.
 
+import { useSpellOrder } from "./spells";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, TOURNAMENT, inRing, winnings, type RingWay } from "@/content/arena";
@@ -40,6 +41,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   const [stake, setStake] = useState("");
   // The Champion's own screen, like a hero's in the wilds: open while you face it.
   const [facing, setFacing] = useState(false);
+  const { sort: sortSpells } = useSpellOrder(c);
   if (!here) return null;
   const doAct = async (body: unknown) => {
     const ok = await act("/api/arena", body);
@@ -48,7 +50,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   };
   const d = data.data;
   const mine = d?.challenges.find((x) => x.mine);
-  const attackSpells = c.spells.filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
+  const attackSpells = sortSpells(c.spells).filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
   const t = d?.tournament;
 
   const rewards = d && d.rewards.count > 0 && (

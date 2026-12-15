@@ -2,6 +2,7 @@
 
 // A castle: who holds it, the siege times, and during a siege the gate and the citadel.
 
+import { useSpellOrder } from "./spells";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CASTLES, GUARDS, SIEGE, SIEGE_DAYS, castleAt } from "@/content/castles";
 import { SPELLS, duelSpell, paysStamina, type SpellDef } from "@/content/spells";
@@ -58,6 +59,7 @@ export function CastlePanel({ c, busy, act }: { c: CharacterView; busy: boolean;
   const key = !c.inCity && !c.insideMine ? castleAt(c.x, c.y) : null;
   const queryClient = useQueryClient();
   const data = useQuery({ queryKey: ["castles"], queryFn: () => getJson<CastlesData>("/api/castle"), refetchInterval: 10_000, enabled: key !== null });
+  const { sort: sortSpells } = useSpellOrder(c);
   if (!key) return null;
   const def = CASTLES[key];
   const d = data.data;
@@ -68,7 +70,7 @@ export function CastlePanel({ c, busy, act }: { c: CharacterView; busy: boolean;
     queryClient.invalidateQueries({ queryKey: ["castles"] });
     return ok;
   };
-  const attackSpells = c.spells.filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
+  const attackSpells = sortSpells(c.spells).filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
   const siegeOn = d?.siege.on === true;
   const target = here && here.guardsLeft > 0 ? "guard" : here && here.gateHp > 0 ? "gate" : "citadel";
 
