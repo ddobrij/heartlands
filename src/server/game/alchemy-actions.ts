@@ -121,7 +121,7 @@ export async function useElixir(request: Request) {
     if (!fight || !isMonsterKey(fight.monster)) return jsonError("Throw it at a monster in a fight.", 400);
     const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
     const name = MONSTERS[fight.monster].name;
-    const blow = monsterBlow({ ...character, hp: hp.value }, fight.monster, serverRng);
+    const blow = monsterBlow({ ...character, hp: hp.value, asleep: fight.sleep > 0 }, fight.monster, serverRng);
     log.push(`You throw the ${elixirName(elixir)} at the ${name}. The poison will bite next round.`, ...blow.log);
     lost = blow.lost;
     venom = elixir.poison;
@@ -131,8 +131,9 @@ export async function useElixir(request: Request) {
     const stamina = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
     let hpNow = hp.value;
     if (character.fight && isMonsterKey(character.fight.monster)) {
-      const blow = monsterBlow({ ...character, hp: hpNow }, character.fight.monster, serverRng);
-      log.push("You drink while the monster swings at you.", ...blow.log);
+      const asleep = character.fight.sleep > 0;
+      const blow = monsterBlow({ ...character, hp: hpNow, asleep }, character.fight.monster, serverRng);
+      log.push(asleep ? "You drink while the monster sleeps." : "You drink while the monster swings at you.", ...blow.log);
       hpNow = blow.playerHp;
       lost = blow.lost;
     }
@@ -151,6 +152,10 @@ export async function useElixir(request: Request) {
   } else {
     log.push(`You pour the ${elixirName(elixir)} out.`);
   }
+  // A sleeping monster may wake while you drink or throw, as after any turn.
+  const sleepNow = action === "drink" && !lost && character.fight && isMonsterKey(character.fight.monster) ? character.fight.sleep : 0;
+  const woke = sleepNow > 0 && serverRng.chance(sleepNow);
+  if (woke && character.fight && isMonsterKey(character.fight.monster)) log.push(`The ${MONSTERS[character.fight.monster].name} wakes up!`);
   try {
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, data);
@@ -158,7 +163,7 @@ export async function useElixir(request: Request) {
       if (taken.count !== 1) throw new Conflict();
       await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
       if (lost) await tx.fight.deleteMany({ where: { characterId: character.id } });
-      else if (venom > 0) await tx.fight.updateMany({ where: { characterId: character.id }, data: { venom: { increment: venom } } });
+      else if (venom > 0 || woke) await tx.fight.updateMany({ where: { characterId: character.id }, data: { venom: { increment: venom }, ...(woke ? { sleep: 0 } : {}) } });
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);

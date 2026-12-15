@@ -1,6 +1,6 @@
 // Spells and battle strikes. Our own names and numbers.
 // damage / heal / drain: power × spell power; drain heals you for half.
-// stun: the monster loses its next blow (chance %). strike: a melee blow with
+// stun: the monster falls asleep (chance %) and does not strike until it wakes (wake % after each of your turns). strike: a melee blow with
 // +bonus% attack that costs stamina instead of mana.
 
 import { CLASSES, MASTERIES, isClassKey, isMasteryKey, type ClassKey, type MasteryKey } from "./classes";
@@ -12,6 +12,8 @@ export type AuraEffect = { attack?: number; defense?: number; xp?: number; gold?
 export type SpellDef = {
   name: string;
   kind: SpellKind;
+  /** Sleep spells: the monster's chance (%) to wake after each of your turns. */
+  wake?: number;
   /** damage / heal / drain: base power; stun: chance %; strike: +% attack; laststand / mirror: turns. */
   power: number;
   /** Strikes: heal this % of the damage dealt. */
@@ -45,6 +47,8 @@ export const SPELL_RULES = {
   spread: 10,
   /** Mana comes back: 1 point every N seconds (Gravecaller line twice as fast). */
   manaRegenSeconds: 24,
+  /** A sleeping monster's chance (%) to wake after each turn, when the spell does not say. */
+  wake: 67,
   fastMana: 2,
   /** Mirror: % of spell damage bounced back in duels; % of monster blows bounced back. */
   mirrorDuel: 30,
@@ -65,7 +69,7 @@ export const SPELLS = {
   mirror: S("Mirror", "mirror", 3, 60, 35, "all", "A shimmer of glass. Magic bounces back."),
 
   firebolt: S("Firebolt", "damage", 30, 25, 25, "spellweaver", "A bolt of white fire."),
-  slumber: S("Slumber", "stun", 70, 20, 30, "spellweaver", "Eyes grow heavy..."),
+  slumber: { ...S("Slumber", "stun", 70, 20, 30, "spellweaver", "Eyes grow heavy..."), wake: 67 },
   frost_lance: S("Frost Lance", "damage", 42, 36, 38, "spellweaver", "A spear of ice from nowhere."),
 
   leaping_strike: S("Leaping Strike", "strike", 30, 8, 25, "sworn_blade", "Jump and strike from above."),
@@ -77,7 +81,7 @@ export const SPELLS = {
   smite: S("Smite", "damage", 32, 28, 38, "lightwarden", "Judgement from above."),
 
   leech: S("Leech", "drain", 22, 22, 25, "gravecaller", "Drink a little of their life."),
-  dread: S("Dread", "stun", 60, 20, 30, "gravecaller", "Fear freezes the limbs."),
+  dread: { ...S("Dread", "stun", 60, 20, 30, "gravecaller", "Fear freezes the limbs."), wake: 67 },
   soul_rot: S("Soul Rot", "drain", 30, 36, 38, "gravecaller", "Their soul withers, yours grows."),
 
   savage_blow: S("Savage Blow", "strike", 40, 10, 25, "wildborn", "All your weight behind it."),
@@ -89,7 +93,7 @@ export const SPELLS = {
   hailstorm: S("Hailstorm", "damage", 40, 34, 38, "grovekeeper", "Ice the size of eggs."),
 
   hellfire: S("Hellfire", "damage", 72, 60, 49, "hexlord", "Fire from below that burns the soul."),
-  mind_chains: S("Mind Chains", "stun", 85, 30, 52, "hexlord", "Their will is yours."),
+  mind_chains: { ...S("Mind Chains", "stun", 85, 30, 52, "hexlord", "Their will is yours."), wake: 40 },
   starfall: S("Starfall", "damage", 78, 65, 49, "starseer", "The sky falls on one head."),
   radiance: S("Radiance", "heal", 45, 30, 52, "starseer", "Starlight washes the pain away."),
   twin_fangs: S("Twin Fangs", "strike", 95, 20, 49, "nightblade", "Two blades, one heartbeat."),
@@ -101,21 +105,21 @@ export const SPELLS = {
   dawn_prayer: S("Dawn Prayer", "heal", 50, 30, 52, "duskwarden", "The first light of morning."),
   dusk_toll: { ...S("Dusk Toll", "strike", 60, 20, 55, "duskwarden", "Night takes its toll, and you take its strength."), leech: 25 },
   holy_fire: S("Holy Fire", "damage", 85, 70, 49, "truthseeker", "Lies burn brightest."),
-  verdict: S("Verdict", "stun", 80, 30, 52, "truthseeker", "Kneel."),
+  verdict: { ...S("Verdict", "stun", 80, 30, 52, "truthseeker", "Kneel."), wake: 40 },
   death_strike: S("Death Strike", "strike", 95, 20, 49, "bonelord", "A dead knight's blow."),
   blood_pact: S("Blood Pact", "drain", 30, 38, 52, "bonelord", "Their blood, your strength."),
   grave_bite: { ...S("Grave Bite", "strike", 80, 24, 55, "bonelord", "A dead knight's hunger."), leech: 30 },
   soul_harvest: S("Soul Harvest", "drain", 72, 65, 49, "soulbinder", "Reap what lives."),
   grave_chill: S("Grave Chill", "damage", 78, 65, 52, "soulbinder", "The cold of the tomb."),
   crowd_pleaser: S("Crowd Pleaser", "strike", 110, 22, 49, "pitfighter", "The crowd roars."),
-  stunning_roar: S("Stunning Roar", "stun", 70, 25, 52, "pitfighter", "A roar that freezes blood."),
+  stunning_roar: { ...S("Stunning Roar", "stun", 70, 25, 52, "pitfighter", "A roar that freezes blood."), wake: 40 },
   last_stand: S("Last Stand", "laststand", 2, 35, 55, "pitfighter", "The crowd chants your name. You will not fall."),
   spirit_wolves: S("Spirit Wolves", "damage", 72, 60, 49, "spiritcaller", "Ghostly wolves tear at the foe."),
   healing_totem: S("Healing Totem", "heal", 45, 30, 52, "spiritcaller", "Drums and smoke and new strength."),
   hunters_mark: S("Hunter's Mark", "strike", 85, 18, 49, "pathfinder", "Right where it hurts."),
   wild_mend: S("Wild Mend", "heal", 40, 28, 52, "pathfinder", "Herbs from the forest floor."),
   thunderclap: S("Thunderclap", "damage", 85, 70, 49, "stormcaller", "Lightning answers your call."),
-  eye_of_the_storm: S("Eye of the Storm", "stun", 75, 30, 52, "stormcaller", "Everything stops."),
+  eye_of_the_storm: { ...S("Eye of the Storm", "stun", 75, 30, 52, "stormcaller", "Everything stops."), wake: 40 },
 
   // High-level spells: a second at 120 and a great one at 250.
   black_sun: S("Black Sun", "damage", 115, 95, 120, "hexlord", "The sun goes out over one head."),
@@ -220,7 +224,7 @@ export function spellText(s: SpellDef) {
   if (s.kind === "strike") return `+${s.power}% attack${s.leech ? `, heals ${s.leech}% of the damage` : ""}, ${s.cost} stamina`;
   if (s.kind === "laststand") return `for ${s.power} turns your health cannot drop below 1, ${s.cost} stamina`;
   if (s.kind === "mirror") return `for ${s.power} turns bounces back ${SPELL_RULES.mirrorDuel}% of spells in duels (${SPELL_RULES.mirrorMonster}% of monster blows), ${s.cost} mana`;
-  if (s.kind === "stun") return `${s.power}% chance the foe loses its blow, ${s.cost} mana`;
+  if (s.kind === "stun") return `${s.power}% chance a monster falls asleep and does not strike until it wakes (${s.wake ?? SPELL_RULES.wake}% a turn), ${s.cost} mana`;
   const what = s.kind === "heal" ? "healing" : s.kind === "drain" ? `drain (heals ${SPELL_RULES.drainShare}%)` : "damage";
   return `${s.power} ${what}, ${s.cost} mana`;
 }

@@ -4244,4 +4244,12 @@ export const ES: Dict = {
   "Ashstorm": "Tormenta de ceniza",
   "Nothing is left but ash.": "No queda más que ceniza.",
   "Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds {0}% to magic, so 20 Knowledge gives +{1}%. The 10 Knowledge every hero starts with does nothing yet, and stat points cannot raise it.": "Conocimiento: también poder de los hechizos. Cada punto de Conocimiento de lo que llevas puesto (crisolitas, anillos y amuletos del Búho, runas, equipo de clase) suma {0}% a la magia, así que 20 de Conocimiento dan +{1}%. Los 10 de Conocimiento con que empieza todo héroe aún no hacen nada, y los puntos de atributo no los suben.",
+  "{0}% chance a monster falls asleep and does not strike until it wakes ({1}% a turn), {2} mana": "{0}% de probabilidad de que un monstruo se duerma y no golpee hasta despertar ({1}% por turno), {2} de maná",
+  "{0}: the {1} falls asleep!": "{0}: ¡{1} se duerme!",
+  "The {0} sleeps.": "{0} duerme.",
+  "The {0} sleeps on.": "{0} sigue durmiendo.",
+  "The {0} wakes up!": "¡{0} se despierta!",
+  "You slip away from the sleeping {0}.": "Te escabulles de {0} dormido.",
+  "You drink while the monster sleeps.": "Bebes mientras el monstruo duerme.",
+  "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Los hechizos de sueño solo funcionan con monstruos salvajes. Un monstruo dormido no golpea mientras lo atacas, bebes o lo domas, y siempre puedes alejarte de él. Tras cada uno de tus turnos puede despertar: {0}% con los hechizos de clase base, menos con los de maestría.",
 };

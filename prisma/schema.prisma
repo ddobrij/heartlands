@@ -364,6 +364,8 @@ model Fight {
   /// A summoned creature (a monster key) and how many rounds it stays.
   summon       String?
   summonTurns  Int       @default(0)
+  /// The monster sleeps: its chance (%) to wake after each of your turns; 0 = awake.
+  sleep        Int       @default(0)
   createdAt    DateTime  @default(now())
 }
 

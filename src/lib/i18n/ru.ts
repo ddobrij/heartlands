@@ -4239,4 +4239,12 @@ export const RU: Dict = {
   "Ashstorm": "Пепельная буря",
   "Nothing is left but ash.": "Не остаётся ничего, кроме пепла.",
   "Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds {0}% to magic, so 20 Knowledge gives +{1}%. The 10 Knowledge every hero starts with does nothing yet, and stat points cannot raise it.": "Знания: тоже сила заклинаний. Каждое очко Знаний с надетых вещей (хризолиты, кольца и амулеты Совы, руны, классовые вещи) добавляет {0}% к магии, так что 20 Знаний дают +{1}%. Начальные 10 Знаний у каждого героя пока ничего не дают, и очками характеристик их не поднять.",
+  "{0}% chance a monster falls asleep and does not strike until it wakes ({1}% a turn), {2} mana": "{0}% шанс, что монстр уснёт и не будет бить, пока не проснётся ({1}% за ход), {2} маны",
+  "{0}: the {1} falls asleep!": "{0}: {1} засыпает!",
+  "The {0} sleeps.": "{0} спит.",
+  "The {0} sleeps on.": "{0} спит дальше.",
+  "The {0} wakes up!": "{0} просыпается!",
+  "You slip away from the sleeping {0}.": "Вы тихо уходите от спящего монстра: {0}.",
+  "You drink while the monster sleeps.": "Вы пьёте, пока монстр спит.",
+  "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Заклинания сна действуют только на диких монстров. Спящий монстр не бьёт, пока вы его бьёте, пьёте зелья или приручаете, и от него всегда можно уйти. После каждого вашего хода он может проснуться: {0}% у заклинаний базовых классов, реже у заклинаний мастерств.",
 };

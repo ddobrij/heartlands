@@ -108,6 +108,8 @@ export type RoundResult = {
   playerHp: number;
   monsterHp: number;
   outcome: "continue" | "won" | "lost";
+  /** A sleep spell took hold. */
+  slept?: boolean;
 };
 
 /** A pet's blow: capped at a share of its owner's attack. */
@@ -123,7 +125,7 @@ export type Helper = { name: string; share: number };
 
 /** You strike first (then your pet and summoned creature, if any); if the monster survives, it strikes back. */
 export function attackRound(
-  player: Fighter & { hp: number; maxHp?: number; poison?: number },
+  player: Fighter & { hp: number; maxHp?: number; poison?: number; asleep?: boolean },
   monsterKey: MonsterKey,
   monsterHp: number,
   rng: Rng,
@@ -162,7 +164,11 @@ export function attackRound(
 }
 
 /** The monster strikes back; your reflect may throw some of it back. */
-function takeBlow(m: MonsterDef, player: Fighter & { maxHp?: number }, hpNow: number, left: number, log: string[], rng: Rng): RoundResult {
+function takeBlow(m: MonsterDef, player: Fighter & { maxHp?: number; asleep?: boolean }, hpNow: number, left: number, log: string[], rng: Rng): RoundResult {
+  if (player.asleep) {
+    log.push(`The ${m.name} sleeps.`);
+    return { log, playerHp: hpNow, monsterHp: left, outcome: "continue" };
+  }
   const theirs = cappedBlow(m, player, rng);
   log.push(describe("monster", m.name, theirs));
   const hp = Math.max(0, hpNow - theirs.damage);
@@ -184,11 +190,12 @@ function takeBlow(m: MonsterDef, player: Fighter & { maxHp?: number }, hpNow: nu
 
 /** Try to run away. If it fails, the monster gets a free blow. */
 export function fleeRound(
-  player: Fighter & { hp: number; maxHp?: number },
+  player: Fighter & { hp: number; maxHp?: number; asleep?: boolean },
   monsterKey: MonsterKey,
   rng: Rng,
 ): { log: string[]; playerHp: number; escaped: boolean; lost: boolean } {
   const m = MONSTERS[monsterKey];
+  if (player.asleep) return { log: [`You slip away from the sleeping ${m.name}.`], playerHp: player.hp, escaped: true, lost: false };
   const chance = clamp(COMBAT.fleeBase + (player.agility - m.agility) * 2, COMBAT.fleeMin, COMBAT.fleeMax);
   if (rng.chance(chance)) {
     return { log: [`You run away from the ${m.name}.`], playerHp: player.hp, escaped: true, lost: false };
@@ -289,8 +296,9 @@ export function blowOdds(att: Fighter, def: Fighter) {
 }
 
 /** The monster's free blow while you do something else (drink an elixir). */
-export function monsterBlow(player: Fighter & { hp: number }, monsterKey: MonsterKey, rng: Rng) {
+export function monsterBlow(player: Fighter & { hp: number; asleep?: boolean }, monsterKey: MonsterKey, rng: Rng) {
   const m = MONSTERS[monsterKey];
+  if (player.asleep) return { log: [`The ${m.name} sleeps.`], playerHp: player.hp, lost: false };
   const theirs = strike(m, player, rng);
   const hp = Math.max(0, player.hp - theirs.damage);
   const log = [describe("monster", m.name, theirs)];
@@ -303,7 +311,7 @@ export function monsterBlow(player: Fighter & { hp: number }, monsterKey: Monste
  * hero's spell power (×). Heals can be cast outside a fight (no monster).
  */
 export function castRound(
-  player: Fighter & { hp: number; maxHp: number; poison?: number },
+  player: Fighter & { hp: number; maxHp: number; poison?: number; asleep?: boolean },
   spell: SpellDef,
   power: number,
   monsterKey: MonsterKey,
@@ -350,7 +358,7 @@ export function castRound(
     log.push(`${spell.name}: a ${spell.creature} fights beside you for ${spell.power} rounds.`);
   } else if (spell.kind === "stun") {
     stunned = rng.chance(spell.power);
-    log.push(stunned ? `${spell.name}: the ${m.name} freezes and loses its turn!` : `${spell.name}: the ${m.name} shakes it off.`);
+    log.push(stunned ? `${spell.name}: the ${m.name} falls asleep!` : `${spell.name}: the ${m.name} shakes it off.`);
   } else {
     const full = roll(spell.power);
     const hide = (m as MonsterDef).hide;
@@ -366,7 +374,7 @@ export function castRound(
     log.push(`The ${m.name} is defeated!`);
     return { log, playerHp: hp, monsterHp: 0, outcome: "won" };
   }
-  if (stunned) return { log, playerHp: hp, monsterHp: left, outcome: "continue" };
+  if (stunned) return { log, playerHp: hp, monsterHp: left, outcome: "continue", slept: true };
   return takeBlow(m, player, hp, left, log, rng);
 }
 

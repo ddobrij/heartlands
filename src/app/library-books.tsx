@@ -199,6 +199,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           under Attack and press Cast.
         </P>
         <P>
+          Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away
+          from it. After each of your turns it may wake: {SPELL_RULES.wake}% for the base class spells, less for the deeper mastery ones.
+        </P>
+        <P>
           Scrolls drop from wild monsters ({SPELL_RULES.scrollChance}% a kill, more with Ripper), at most {SPELL_RULES.scrollLevelGap} levels above the
           monster. Read one in Inventory → Scrolls to learn its spell for good; anyone can, from the spell&apos;s level. Auras last some minutes and
           can be cast anywhere; forms and summons work in monster fights only, not in duels. One aura at a time: a new one replaces the old.

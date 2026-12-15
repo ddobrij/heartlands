@@ -38,6 +38,7 @@ describe("spells", () => {
     const stun = castRound(hero, SPELLS.slumber, 2, "ogre_brute", 9999, fixed(100, true));
     expect(stun.playerHp).toBe(100);
     expect(stun.log).toHaveLength(1);
+    expect(stun.slept).toBe(true);
     const kill = castRound(hero, SPELLS.firebolt, 2, "ogre_brute", 10, fixed(100, false));
     expect(kill.outcome).toBe("won");
   });
@@ -46,5 +47,14 @@ describe("spells", () => {
     const r = castRound(hero, SPELLS.cleave, 1, "ogre_brute", 9999, fixed(1000, false));
     expect(r.log[0]).toBe("Cleave!");
     expect(9999 - r.monsterHp).toBeGreaterThan(0);
+  });
+  it("a sleeping monster does not strike until it wakes", async () => {
+    const { attackRound, fleeRound, monsterBlow } = await import("@/server/game/combat");
+    expect(SPELLS.slumber.wake).toBe(67);
+    const r = attackRound({ ...hero, asleep: true }, "ogre_brute", 9999, fixed(100, true));
+    expect(r.playerHp).toBe(hero.hp);
+    expect(r.log.at(-1)).toContain("sleeps");
+    expect(fleeRound({ ...hero, asleep: true }, "ogre_brute", fixed(100, false)).escaped).toBe(true);
+    expect(monsterBlow({ ...hero, asleep: true }, "ogre_brute", fixed(100, true)).playerHp).toBe(hero.hp);
   });
 });

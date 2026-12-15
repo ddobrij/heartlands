@@ -29,7 +29,7 @@ import {
 import { cityAnimals } from "./world";
 import { gearBonus, wearsBow, wornPoison, heroSpellPower } from "./smithing";
 import { countKill } from "./guild";
-import { SPELLS, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, SPELL_RULES, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { manaPeriod, manaRegen } from "./character-view";
 import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
@@ -51,8 +51,16 @@ type FightChange =
   | ({ monsterHp: number } & FightGuards)
   | { create: MonsterKey; monsterHp: number; tile?: { x: number; y: number; slot: number } };
 /** Last Stand, Mirror and the summoned creature count down; a form lasts the whole fight. */
-type FightGuards = Partial<Guards> & { summonTurns?: number; form?: string; summon?: string };
+type FightGuards = Partial<Guards> & { summonTurns?: number; form?: string; summon?: string; sleep?: number };
 type Extra = (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<void>;
+
+/** A sleeping monster may wake after your turn (as in the old rules: Sleep 67%, deeper spells less). */
+function wakeRoll(fight: { sleep: number; monster: string }, raw: { outcome: string; log: string[] }) {
+  if (fight.sleep <= 0 || raw.outcome !== "continue") return 0;
+  if (!serverRng.chance(fight.sleep)) return fight.sleep;
+  raw.log.push(`The ${MONSTERS[fight.monster as MonsterKey].name} wakes up!`);
+  return 0;
+}
 
 /** Poison thrown last round bites now: its full strength, through any hide. */
 function venomBite(fight: { venom: number; monster: string; monsterHp: number }) {
@@ -114,6 +122,7 @@ async function commit(
             lastStand: fight.lastStand ?? 0,
             mirror: fight.mirror ?? 0,
             summonTurns: fight.summonTurns ?? 0,
+            sleep: fight.sleep ?? 0,
             // Thrown poison bites once, at the start of the next round.
             venom: 0,
             ...(fight.form ? { form: fight.form } : {}),
@@ -440,7 +449,7 @@ export async function cast(request: Request) {
   }
   const arrows = s.kind === "strike" ? await arrowsLeft(character.id) : 0;
   const raw = castRound(
-    armed(character, hp.value, arrows),
+    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0 },
     s,
     power,
     fight.monster,
@@ -455,9 +464,11 @@ export async function cast(request: Request) {
     lastStand: s.kind === "laststand" ? s.power : fight.lastStand,
     mirror: s.kind === "mirror" ? s.power : fight.mirror,
   };
+  const sleep = s.kind === "stun" ? (raw.slept ? (s.wake ?? SPELL_RULES.wake) : fight.sleep) : wakeRoll(fight, raw);
   const { round, guards } = guardRound(raw, hp.value, start, MONSTERS[fight.monster].name);
   return settleRound(character, fight.monster, round, hp.updatedAt, now, false, fightSlot(fight), spend, {
     ...guards,
+    sleep,
     summonTurns: s.kind === "summon" ? s.power : Math.max(0, fight.summonTurns - 1),
     form: s.kind === "form" ? key : undefined,
     summon: s.kind === "summon" ? key : undefined,
@@ -510,7 +521,7 @@ export async function attack(request: Request) {
   }
   const arrows = await arrowsLeft(character.id);
   const raw = attackRound(
-    armed(character, hp.value, arrows),
+    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0 },
     fight.monster,
     bite.monsterHp,
     serverRng,
@@ -519,9 +530,11 @@ export async function attack(request: Request) {
   );
   raw.log.unshift(...bite.log);
   raw.log.push(...(await shootArrow(character, arrows)));
+  const sleep = wakeRoll(fight, raw);
   const { round, guards } = guardRound(raw, hp.value, fight, MONSTERS[fight.monster].name);
   return settleRound(character, fight.monster, round, hp.updatedAt, now, false, fightSlot(fight), {}, {
     ...guards,
+    sleep,
     summonTurns: Math.max(0, fight.summonTurns - 1),
   });
 }
@@ -536,7 +549,7 @@ export async function flee(request: Request) {
 
   const now = new Date();
   const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
-  const round = fleeRound(armed(character, hp.value), fight.monster, serverRng);
+  const round = fleeRound({ ...armed(character, hp.value), asleep: fight.sleep > 0 }, fight.monster, serverRng);
   const log = [...round.log];
 
   const street = streetStep(fightSlot(fight), round.escaped || round.lost ? "fled" : "continue", now);
@@ -582,7 +595,12 @@ export async function tame(request: Request) {
     return failed ?? respond(character.id, now, log);
   }
 
-  // Failed: the monster gets a free blow.
+  // Failed: the monster gets a free blow, unless it sleeps.
+  if (fight.sleep > 0) {
+    log.unshift(`The ${m.name} will not be tamed.`, `The ${m.name} sleeps on.`);
+    const failed = await commit(character, data as CharacterData, "keep");
+    return failed ?? respond(character.id, now, log);
+  }
   const blow = strike(m, armed(character, hp.value), serverRng);
   const left = Math.max(0, hp.value - blow.damage);
   log.unshift(`The ${m.name} will not be tamed.`, blow.result === "miss" ? `The ${m.name} misses you.` : `The ${m.name} hits you for ${blow.damage}.`);
