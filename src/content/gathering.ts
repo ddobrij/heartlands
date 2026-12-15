@@ -7,8 +7,8 @@ export const GATHERING = {
   /** Every skill starts here. */
   startSkill: 10,
   maxSkill: 300,
-  /** Pause between two digs in a mine, in seconds; from skill 100 it is this minus √skill. Digging costs no stamina. */
-  cooldownSeconds: 30,
+  /** Pause between two digs in a mine, in seconds, at any skill. Digging costs no stamina. */
+  cooldownSeconds: 21,
   /** Experience for each new skill point: new skill × this. */
   xpPerSkillPoint: 100,
   /** Ore and gem mines: success is skill % below 50, then 50% up to 99, and always from 100. */
@@ -18,7 +18,7 @@ export const GATHERING = {
 };
 
 /** Seconds of rest after a dig in a mine. */
-export const digCooldown = (skill: number) => (skill > 100 ? Math.ceil(GATHERING.cooldownSeconds - Math.sqrt(skill)) : GATHERING.cooldownSeconds);
+export const digCooldown = (_skill?: number) => GATHERING.cooldownSeconds;
 
 export type SkillKey = "prospecting" | "mining" | "delving" | "herbalism" | "woodcutting" | "fishing";
 

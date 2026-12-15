@@ -25,11 +25,9 @@ describe("mining", () => {
     expect(mineChance(100)).toBe(100);
   });
 
-  it("the rest between digs shrinks only after skill 100", () => {
-    expect(digCooldown(10)).toBe(30);
-    expect(digCooldown(100)).toBe(30);
-    expect(digCooldown(144)).toBe(18);
-    expect(digCooldown(300)).toBe(13);
+  it("the rest between digs is the same at any skill", () => {
+    expect(digCooldown(10)).toBe(21);
+    expect(digCooldown(300)).toBe(21);
   });
 
   it("misses give nothing", () => {
