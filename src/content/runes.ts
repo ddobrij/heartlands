@@ -111,7 +111,7 @@ export const SIGNATURES: Signature[] = [
   // Hexlords
   { word: "A CURSED ROD OF THE HEX QUEENS FAVOURITE", boost: 60, bonus: { knowledge: 45 }, kinds: ["staff"], cls: "hexlord", description: "Hexlords' staff. Works only for Hexlords." },
   { word: "FINE BLACK ROBE OF THE GREAT HEX SPINNER", boost: 60, bonus: { mana: 380 }, kinds: ["armor"], cls: "hexlord", description: "Hexlords' armour. Works only for Hexlords." },
-  { word: "UNBREAKABLE WARD OF THE CRUEL HEX WEAVER", boost: 50, bonus: { mana: 320 }, kinds: ["shield"], cls: "hexlord", description: "Hexlords' shield. Works only for Hexlords." },
+  { word: "UNBREAKABLE WARD OF THE CRUEL HEX WEAVER", boost: 100, bonus: { mana: 444, life: 444 }, kinds: ["shield"], cls: "hexlord", description: "Hexlords' shield. Works only for Hexlords." },
   // Starseers
   { word: "SILVER STAR STAFF OF ONE WHO READS SKIES", boost: 60, bonus: { knowledge: 40 }, kinds: ["staff"], cls: "starseer", description: "Starseers' staff. Works only for Starseers." },
   { word: "FINE NIGHT ROBE OF THE ELDEST STARSEERS", boost: 75, bonus: { mana: 280 }, kinds: ["armor"], cls: "starseer", description: "Starseers' armour. Works only for Starseers." },

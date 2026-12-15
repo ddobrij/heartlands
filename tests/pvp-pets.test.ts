@@ -37,4 +37,11 @@ describe("pets in PvP", () => {
     expect(shield.boost).toBe(100);
     expect(shield.bonus).toEqual({ agility: 333 });
   });
+
+  it("the Hexlord's numbers", () => {
+    expect(MASTERIES.hexlord.bonus).toEqual({ attack: 0, defense: -20, magic: 40 });
+    const ward = SIGNATURES.find((s) => s.word === "UNBREAKABLE WARD OF THE CRUEL HEX WEAVER")!;
+    expect(ward.boost).toBe(100);
+    expect(ward.bonus).toEqual({ mana: 444, life: 444 });
+  });
 });
