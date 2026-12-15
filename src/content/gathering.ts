@@ -47,11 +47,11 @@ export type MineKind = "gold" | "ore" | "gem" | "pit";
 
 type Find = { item: ItemKey; minSkill: number; weight: number };
 
-/** Mines are shared by all players: when the stock runs out, it refills a day later. Every mine of a kind is the same. */
-export const MINES: Record<MineKey, { kind: MineKind; skill: SkillKey; action: string; stock: number; refillHours: number }> = {
-  copperpenny: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 50_000, refillHours: 24 },
-  sunreef: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 50_000, refillHours: 24 },
-  kingsgold: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 50_000, refillHours: 24 },
+/** Mines are shared by all players: when the stock runs out, it refills a day later. Ore and gem mines of a kind are all the same; the far gold mines give double and triple nuggets. */
+export const MINES: Record<MineKey, { kind: MineKind; skill: SkillKey; action: string; stock: number; refillHours: number; goldFactor?: number }> = {
+  copperpenny: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 20_000, refillHours: 24 },
+  sunreef: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 30_000, refillHours: 24, goldFactor: 2 },
+  kingsgold: { kind: "gold", skill: "prospecting", action: "Dig for gold", stock: 50_000, refillHours: 24, goldFactor: 3 },
   fivecoin: { kind: "ore", skill: "mining", action: "Mine ore", stock: 500, refillHours: 24 },
   irondeep: { kind: "ore", skill: "mining", action: "Mine ore", stock: 500, refillHours: 24 },
   starfall: { kind: "ore", skill: "mining", action: "Mine ore", stock: 500, refillHours: 24 },
@@ -61,5 +61,5 @@ export const MINES: Record<MineKey, { kind: MineKind; skill: SkillKey; action: s
   pit: { kind: "pit", skill: "mining", action: "Mine deep ore", stock: 500, refillHours: 24 },
 };
 
-/** Every ore mine gives any of the 20 ores, each as likely as the next (the Pit gives one kind a day). */
+/** Every ore mine (the Pit too) gives any of the 20 ores, each as likely as the next, on any day. */
 export const ORES: Find[] = ALL_ORES.map((item) => ({ item, minSkill: 0, weight: 1 }));

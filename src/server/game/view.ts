@@ -7,8 +7,6 @@ import { streetAnimals } from "./street";
 import { CAPITAL } from "@/content/world";
 import { worldTile } from "./world";
 import { harvestKey } from "@/content/nature";
-import { ITEMS } from "@/content/items";
-import { pitOreToday } from "./nature";
 
 /** Players count as "nearby" if they acted on your tile in the last minutes. */
 export const NEARBY_MINUTES = 15;
@@ -29,7 +27,6 @@ export async function loadView(characterId: string, now = new Date()) {
     const row = await db.mine.findUnique({ where: { key: mineKey } });
     const refilled = !row || now.getTime() - row.refilledAt.getTime() >= def.refillHours * 3600_000;
     mine = { key: mineKey, action: def.action, skill: def.skill, stock: refilled ? def.stock : row.stock, max: def.stock };
-    if (mineKey === "pit") mine.note = `Today the Pit gives ${ITEMS[pitOreToday(now)].name}.`;
   }
   const nearby = await db.character.findMany({
     where: {

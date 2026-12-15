@@ -552,13 +552,13 @@ function Book({ book }: { book: BookKey }) {
             );
           })}
           <P>
-            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) but costs no stamina. Every mine of a kind is the same.
+            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) but costs no stamina. Ore and gem mines of a kind are all the same.
           </P>
           <P>
-            {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill, so a skilled prospector digs far more.{" "}
+            {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill (twice and three times that in the far gold mines), so a skilled prospector digs far more.{" "}
             {SKILLS.mining.name} and {SKILLS.delving.name}: success chance is your skill in % up to {GATHERING.mineChanceCap}%, then{" "}
             {GATHERING.mineChanceCap}% until skill {GATHERING.sureFromSkill - 1}, and every dig succeeds from skill {GATHERING.sureFromSkill}. Every ore
-            mine gives any ore; the Pit gives one kind a day. Gem mines give only tiny stones, shards, crystal, rune stones and coal: bigger stones
+            mine, the Pit too, gives any ore on any day. Gem mines give only tiny stones, shards, crystal, rune stones and coal: bigger stones
             are made at the jeweller, five of one size into one of the next.
           </P>
           <P>

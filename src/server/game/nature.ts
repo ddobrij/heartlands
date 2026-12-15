@@ -1,4 +1,4 @@
-import { CATCH, GEMS, HERBS, NATURE, NUTS, PIT_ORES, WILD_SPOT_EVERY, WOODS, riverX } from "@/content/nature";
+import { CATCH, GEMS, HERBS, NATURE, NUTS, WILD_SPOT_EVERY, WOODS, riverX } from "@/content/nature";
 import type { ItemKey } from "@/content/items";
 import { TERRAINS } from "@/content/world";
 import { mineChance, skillUpChance } from "./gathering";
@@ -22,17 +22,6 @@ export function pickWeighted<T extends { weight: number }>(list: T[], rng: Rng):
 
 /** Distance from the capital in steps (the bigger of |x| and |y|). */
 export const distanceFromCapital = (x: number, y: number) => Math.max(Math.abs(x), Math.abs(y));
-
-/** Which ore the Pit gives today. */
-export function pitOreToday(now: Date): ItemKey {
-  return PIT_ORES[Math.floor(now.getTime() / 86_400_000) % PIT_ORES.length];
-}
-
-/** The Pit: like any ore mine, but one kind of ore a day. */
-export function digPit(skill: number, now: Date, rng: Rng): Find {
-  if (!rng.chance(mineChance(skill))) return { item: null, skillUp: false };
-  return { item: pitOreToday(now), skillUp: rng.chance(skillUpChance(skill)) };
-}
 
 /** Gem mines: like ore mining, but gems. */
 export function cutGem(skill: number, rng: Rng, table: typeof GEMS = GEMS): Find {

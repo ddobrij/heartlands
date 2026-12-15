@@ -93,7 +93,7 @@ describe("mines and ores", () => {
     expect(ORES).toHaveLength(20);
     expect(ORES.every((o) => o.weight === 1 && o.minSkill === 0)).toBe(true);
     // Every mine of a kind is the same.
-    for (const kind of ["gold", "ore", "gem"] as const) expect(new Set(Object.values(MINES).filter((m) => m.kind === kind).map((m) => m.stock)).size).toBe(1);
+    for (const kind of ["ore", "gem"] as const) expect(new Set(Object.values(MINES).filter((m) => m.kind === kind).map((m) => m.stock)).size).toBe(1);
   });
 
   it("three gold, three ore and three gem mines plus the Pit, each on the map", () => {

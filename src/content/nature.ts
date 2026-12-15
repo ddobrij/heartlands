@@ -35,11 +35,6 @@ export const GEMS: GemFind[] = (
   ] as ItemKey[]
 ).map((item) => ({ item, minSkill: 0, weight: 1 }));
 
-/** The Pit gives one ore a day, and the kind changes every day. */
-export const PIT_ORES: ItemKey[] = [
-  "copper_ore", "zinc_ore", "tin_ore", "nickel_ore", "lead_ore", "magnesium_ore", "iron_ore", "chromium_ore", "cobalt_ore", "manganese_ore",
-  "tungsten_ore", "beryllium_ore", "titanium_ore", "antimony_ore", "platinum_ore", "lithium_ore", "adamantite_ore", "palladium_ore", "starsteel_ore", "moonsilver_ore",
-];
 
 export type HerbKind = "life" | "mana" | "attack" | "defense" | "stamina" | "poison";
 
