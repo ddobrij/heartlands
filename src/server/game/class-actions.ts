@@ -1,6 +1,6 @@
 import "server-only";
 import { STARTING_STATS } from "@/content/character";
-import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, classTrainerAt, trialMonster } from "@/content/classes";
+import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, TRIAL_SCENES, classTrainerAt, trialMonster } from "@/content/classes";
 import { MONSTERS } from "@/content/monsters";
 import { serverRng } from "./rng";
 import { TRAINER_LORE } from "@/content/trainer-lore";
@@ -74,11 +74,9 @@ export async function heroClass(request: Request) {
     await db.fight.create({ data: { characterId: character.id, monster: foe, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
     return Response.json({
       character: await loadView(character.id),
-      log: [
-        foe === TRIAL.monster
-          ? `${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[foe].name} steps forward!`
-          : `${def.trainer.name}: «Show me what you are without your armour.» The gates grind open, and ${MONSTERS[foe].name} walks out onto the sand!`,
-      ],
+      log: TRIAL_SCENES[who.key]
+        ? [`${def.trainer.name}: «Show me what you are without your armour.»`, TRIAL_SCENES[who.key]!.intro]
+        : [`${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[foe].name} steps forward!`],
     });
   } else if (body.action === "master") {
     if (who.kind !== "mastery") return jsonError("This trainer does not teach a mastery.", 400);

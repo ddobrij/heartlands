@@ -336,6 +336,13 @@ export const MONSTERS = {
     hide: 5,
   },
   // The Pitfighter's trial: the same fight, a living foe on the sand.
+  // The Spiritcaller's trial: an old shaman and the spirits of his drum.
+  trial_shaman: {
+    ...wild("Ahto the Drum-Keeper", 50, "Grandmother Ulla's oldest pupil. The spirits of his drum take most of every blow; only poison slips past them."),
+    hp: 1300,
+    xp: 650,
+    hide: 5,
+  },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
     hp: 1300,

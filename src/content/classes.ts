@@ -35,18 +35,21 @@ export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300
  * after it, and the words of the victory.
  */
 export type TrialScene = {
-  monster: "trial_gladiator";
+  monster: "trial_gladiator" | "trial_shaman";
+  /** What happens as the foe comes out (after the trainer's words). */
+  intro: string;
   before: string;
   after: string;
   /** The fallen scene comes alive: glowing spots (% of the picture), dust and sparks. */
   glows: { x: number; y: number; r: number }[];
-  fx: ("fog" | "embers")[];
+  fx: ("fog" | "embers" | "souls" | "snow")[];
   glow: string;
   win: string[];
 };
 export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   pitfighter: {
     monster: "trial_gladiator",
+    intro: "The gates grind open, and Varro the Unbroken walks out onto the sand!",
     before: "/trials/pitfighter.webp",
     after: "/trials/pitfighter-down.webp",
     // The dropped helmet, the bloody blade and the light through the far arch.
@@ -61,6 +64,25 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
       "Varro the Unbroken staggers, drops his blade and sinks onto the sand. His helmet rolls away in the dust.",
       "For a heartbeat the stands are silent. Then the whole arena roars, and the roar is your name.",
       "«Twenty years nobody put me down,» Varro rasps, smiling through the blood. «The sand is yours now. Never stay down — that is the only rule.»",
+    ],
+  },
+  spiritcaller: {
+    monster: "trial_shaman",
+    intro: "Somewhere behind the stones a drum begins to beat. Ahto the Drum-Keeper steps out of the smoke, and the spirits of the forest come with him.",
+    before: "/trials/spiritcaller.webp",
+    after: "/trials/spiritcaller-down.webp",
+    // The drum, the embers of the fire and the totem in the smoke.
+    glows: [
+      { x: 69, y: 81, r: 9 },
+      { x: 68, y: 53, r: 6 },
+      { x: 85, y: 22, r: 7 },
+    ],
+    fx: ["fog", "souls", "snow"],
+    glow: "#a5f3fc",
+    win: [
+      "The drum falls silent. Ahto sinks down against a mossy stone, the beater slips from his fingers into the snow.",
+      "The smoke of the fire stops and hangs in the air. Then, one by one, the spirits leave him — and settle around you.",
+      "«So the drum has chosen,» the old man whispers, smiling with closed eyes. «Listen to them. They never lie — they only speak softly.»",
     ],
   },
 };
