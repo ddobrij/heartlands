@@ -64,12 +64,19 @@ describe("rare gear bonuses", () => {
     rollDrops("ice_troll", spy, 100);
     expect(seen[1]).toBe(Math.min(100, seen[0] * 2));
   });
-  it("knowledge on class gear adds magic only for that class", async () => {
-    const { heroMagic } = await import("@/server/game/sets");
-    const orb = { kind: "staff", equipped: true, signature: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", gems: [] };
-    const base = heroMagic({ heroClass: "grovekeeper", mastery: "stormcaller", gear: [] });
-    expect(heroMagic({ heroClass: "grovekeeper", mastery: "stormcaller", gear: [orb] })).toBeGreaterThan(base);
-    expect(heroMagic({ heroClass: "spellweaver", mastery: null, gear: [orb] })).toBe(heroMagic({ heroClass: "spellweaver", mastery: null, gear: [] }));
+  it("knowledge on class gear adds spell power only for that class", async () => {
+    const { heroSpellPower } = await import("@/server/game/smithing");
+    const orb = { kind: "staff", power: 10, durability: 10, equipped: true, signature: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", gems: [] };
+    const storm = { energy: 10, knowledge: 10, heroClass: "grovekeeper", mastery: "stormcaller" };
+    const mage = { energy: 10, knowledge: 10, heroClass: "spellweaver", mastery: null };
+    expect(heroSpellPower({ ...storm, gear: [orb] })).toBeGreaterThan(heroSpellPower({ ...storm, gear: [] }));
+    expect(heroSpellPower({ ...mage, gear: [orb] })).toBe(heroSpellPower({ ...mage, gear: [] }));
+  });
+
+  it("worn artifacts with Knowledge make spells stronger", async () => {
+    const { heroSpellPower } = await import("@/server/game/smithing");
+    const hero = { energy: 10, knowledge: 10, heroClass: null, mastery: null, gear: [] };
+    expect(heroSpellPower({ ...hero, art1: "dragonbone_ring_of_the_owl" })).toBeGreaterThan(heroSpellPower(hero));
   });
 });
 

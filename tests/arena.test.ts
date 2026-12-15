@@ -24,7 +24,7 @@ describe("arena", () => {
   });
 
   it("a mage uses spells", () => {
-    const mage: Duelist = { ...weak, name: "Mage", maxHp: 300, maxMana: 200, power: 10, spells: ["spark", "ember", "firebolt"] };
+    const mage: Duelist = { ...weak, name: "Mage", maxHp: 5000, maxMana: 200, power: 10, spells: ["spark", "ember", "firebolt"] };
     const r = duel(mage, strong, rng);
     expect(r.log.some((l) => l.includes("casts Firebolt"))).toBe(true);
   });

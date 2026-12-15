@@ -164,17 +164,17 @@ export const CLASSES: Record<ClassKey, { name: string; bonus: ClassBonus; perk?:
 };
 
 export const MASTERIES: Record<MasteryKey, { name: string; from: ClassKey; bonus: ClassBonus; tame?: number; perk?: string; gift?: Gift; trainer: Trainer; description: string }> = {
-  hexlord: { name: "Hexlord", from: "spellweaver", bonus: { attack: 0, defense: -20, magic: 40 }, trainer: { name: "The Hex Queen", x: -188, y: 161 }, description: "Curses that eat through any armour." },
-  starseer: { name: "Starseer", from: "spellweaver", bonus: { attack: -20, defense: 0, magic: 40 }, trainer: { name: "Old Sabeth the Stargazer", x: 153, y: 147 }, description: "Reads fate in the sky and rewrites it." },
-  nightblade: { name: "Nightblade", from: "sworn_blade", bonus: { attack: 50, defense: 0, magic: -20 }, perk: "a blade in each hand (soon)", trainer: { name: "The Masked One", x: -214, y: 14 }, description: "Strikes from the shadows, twice." },
+  hexlord: { name: "Hexlord", from: "spellweaver", bonus: { attack: 0, defense: -40, magic: 40 }, trainer: { name: "The Hex Queen", x: -188, y: 161 }, description: "Curses that eat through any armour." },
+  starseer: { name: "Starseer", from: "spellweaver", bonus: { attack: -40, defense: 0, magic: 40 }, trainer: { name: "Old Sabeth the Stargazer", x: 153, y: 147 }, description: "Reads fate in the sky and rewrites it." },
+  nightblade: { name: "Nightblade", from: "sworn_blade", bonus: { attack: 40, defense: -20, magic: -20 }, perk: "a blade in each hand (soon)", trainer: { name: "The Masked One", x: -214, y: 14 }, description: "Strikes from the shadows, twice." },
   ironknight: { name: "Ironknight", from: "sworn_blade", bonus: { attack: 20, defense: 20, magic: -40 }, trainer: { name: "Sir Gareth Steelhand", x: -221, y: -69 }, description: "A wall of steel that hits back." },
-  duskwarden: { name: "Duskwarden", from: "lightwarden", bonus: { attack: -20, defense: 0, magic: -30 }, trainer: { name: "Dame Ysolde", x: 198, y: -15 }, description: "Guards the border between light and night." },
+  duskwarden: { name: "Duskwarden", from: "lightwarden", bonus: { attack: -10, defense: 40, magic: -30 }, trainer: { name: "Dame Ysolde", x: 198, y: -15 }, description: "Guards the border between light and night." },
   truthseeker: { name: "Truthseeker", from: "lightwarden", bonus: { attack: -20, defense: -20, magic: 60 }, trainer: { name: "High Judge Corvane", x: 204, y: -203 }, description: "Burns lies away with holy fire." },
-  bonelord: { name: "Bonelord", from: "gravecaller", bonus: { attack: 10, defense: -25, magic: -10 }, trainer: { name: "The Pale Rider", x: -179, y: 123 }, description: "A dead knight's strength in living arms." },
+  bonelord: { name: "Bonelord", from: "gravecaller", bonus: { attack: 30, defense: -20, magic: -10 }, trainer: { name: "The Pale Rider", x: -179, y: 123 }, description: "A dead knight's strength in living arms." },
   soulbinder: { name: "Soulbinder", from: "gravecaller", bonus: { attack: -30, defense: -10, magic: 40 }, trainer: { name: "Vesh the Soulbinder", x: -189, y: 216 }, description: "Chains souls and spends them like coins." },
-  pitfighter: { name: "Pitfighter", from: "wildborn", bonus: { attack: 20, defense: -10, magic: -30 }, perk: "a blade in each hand (soon)", trainer: { name: "Brakka the Unbeaten", x: 168, y: 188 }, description: "The crowd's favourite. Never stays down." },
+  pitfighter: { name: "Pitfighter", from: "wildborn", bonus: { attack: 40, defense: -10, magic: -30 }, perk: "a blade in each hand (soon)", trainer: { name: "Brakka the Unbeaten", x: 168, y: 188 }, description: "The crowd's favourite. Never stays down." },
   spiritcaller: { name: "Spiritcaller", from: "wildborn", bonus: { attack: -10, defense: -30, magic: 40 }, tame: 2, perk: "tames beasts twice as well", trainer: { name: "Grandmother Ulla", x: 235, y: -126 }, description: "Drums, smoke and the voices of beasts." },
-  pathfinder: { name: "Pathfinder", from: "grovekeeper", bonus: { attack: 0, defense: 0, magic: -20 }, tame: 3, gift: { accuracy: 25, ripper: 100 }, perk: "tames beasts three times as well, Accuracy +25 and Ripper +100 for good", trainer: { name: "Rhun the Tracker", x: -160, y: -150 }, description: "No trail is too cold, no beast too wild." },
+  pathfinder: { name: "Pathfinder", from: "grovekeeper", bonus: { attack: -20, defense: 30, magic: -10 }, tame: 3, gift: { accuracy: 25, ripper: 100 }, perk: "tames beasts three times as well, Accuracy +25 and Ripper +100 for good", trainer: { name: "Rhun the Tracker", x: -160, y: -150 }, description: "No trail is too cold, no beast too wild." },
   stormcaller: { name: "Stormcaller", from: "grovekeeper", bonus: { attack: -20, defense: -20, magic: 40 }, trainer: { name: "Thessaly Stormborn", x: 5, y: -210 }, description: "Calls lightning down on those who wrong the woods." },
 };
 

@@ -25,7 +25,7 @@ import { CASTLE_KEYS, GUARDS, SIEGE } from "@/content/castles";
 import { HOUSE } from "@/content/houses";
 import { BAG } from "@/content/bag";
 import { bonusText } from "@/server/game/jewels";
-import { SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
+import { SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
 import { MAX_LEVEL, STAT_POINTS_PER_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { goodPrice } from "@/server/game/shop-rules";
 
@@ -82,11 +82,17 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Defense and Agility: the foe&apos;s blow is cut by a random number between them. Agility also makes foes miss more and helps you run away. A
           point of Agility adds 5 to both.
         </P>
-        <P>Energy: spell power. Every {SPELL_RULES.energyDivisor} Energy makes your spells hit and heal one time stronger (×2 at {SPELL_RULES.energyDivisor}, ×3 at {SPELL_RULES.energyDivisor * 2}). Each point adds 5.</P>
         <P>
-          Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, runes, class gear) adds{" "}
-          {SPECIAL.knowledgeMagic}% to magic, so 20 Knowledge gives +{Math.round(20 * SPECIAL.knowledgeMagic)}%. The 10 Knowledge every hero starts with
-          does nothing yet, and stat points cannot raise it.
+          Energy: spell power. Every {SPELL_RULES.energyBase} Energy adds the spell&apos;s base power once more. Each point adds 5.
+        </P>
+        <P>
+          Knowledge: also spell power, and stronger than Energy. Every {SPELL_RULES.knowledgeBase} Knowledge adds the spell&apos;s base power once
+          more. Your own 10 Knowledge counts, and so does every point from things you wear: chrysolite gems, Owl rings and amulets, runes and class
+          gear. Stat points cannot raise it.
+        </P>
+        <P>
+          Spell power = ((Knowledge + {SPELL_RULES.knowledgeBase}) / {SPELL_RULES.knowledgeBase} + (Energy + {SPELL_RULES.energyBase}) /{" "}
+          {SPELL_RULES.energyBase}) × (1 + class magic % / 100).
         </P>
         <P>These come only from things you wear (gems, rings, runes, class gear):</P>
         {SPECIAL_STATS.filter((k) => k !== "knowledge").map((k) => (
@@ -190,7 +196,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
     return (
       <>
         <P>
-          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back 1 point every {SPELL_RULES.manaRegenSeconds} s
+          Spell power = ((Knowledge + {SPELL_RULES.knowledgeBase}) / {SPELL_RULES.knowledgeBase} + (Energy + {SPELL_RULES.energyBase}) /{" "}
+          {SPELL_RULES.energyBase}) × (1 + magic % / 100). Mana comes back 1 point every {SPELL_RULES.manaRegenSeconds} s
           (Gravecallers twice as fast). Battle strikes and Last Stand cost stamina instead of mana.
         </P>
         <P>

@@ -23,8 +23,6 @@ export const STAT_LABEL: Record<BonusStat, string> = {
 
 /** What the rare bonuses do (our own numbers). */
 export const SPECIAL = {
-  /** Each Knowledge point adds this many % to magic, so spells hit and heal harder. */
-  knowledgeMagic: 0.5,
   /** Each Accuracy point: your foe's dodge (miss) chance −accuracyMiss %, your critical chance +accuracyCrit %. */
   accuracyMiss: 0.5,
   accuracyCrit: 0.25,
@@ -38,7 +36,7 @@ export const SPECIAL = {
 } as const;
 
 export const SPECIAL_HELP: Record<SpecialStat, string> = {
-  knowledge: `+${SPECIAL.knowledgeMagic}% spell strength per point`,
+  knowledge: "spells grow by 1% of their base power per point",
   accuracy: `foes dodge ${SPECIAL.accuracyMiss}% less and you crit ${SPECIAL.accuracyCrit}% more per point`,
   ripper: `monsters drop loot ${SPECIAL.ripperPercent}% more often per point`,
   poison: "each landed blow burns the foe, like poisoned weapons",

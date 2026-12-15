@@ -1,9 +1,10 @@
 import "server-only";
+import { heroSpellPower } from "./smithing";
 import { CRIER } from "@/content/arena";
 import { CASTLES, CASTLE_KEYS, GUARDS, SIEGE, castleAt, castleHp, castleLuck, guardOf, guardPrice, guardsOn, nextSiege, siegeNow, type CastleKey } from "@/content/castles";
 import { MONSTERS } from "@/content/monsters";
 import { clanRoom, mayInvite, rankOf } from "@/content/clans";
-import { SPELLS, duelSpell, isSpellKey, knownSpells, spellPower, paysStamina, type SpellDef } from "@/content/spells";
+import { SPELLS, duelSpell, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -16,7 +17,7 @@ import { loadAction } from "./load";
 import { clanLuck } from "./luck";
 import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
-import { heroMagic } from "./sets";
+
 import { activePet } from "./taming";
 import { Conflict, loadView } from "./view";
 
@@ -150,7 +151,7 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
 
   const me = armed(c, hp.value);
   const round = spell
-    ? castRound(me, spell, spellPower(c.energy, heroMagic(c)), monster, partHp, serverRng)
+    ? castRound(me, spell, heroSpellPower(c), monster, partHp, serverRng)
     : attackRound(me, monster, partHp, serverRng, activePet(c.pet, c.petUntil, now));
   const dealt = partHp - round.monsterHp;
   const log = round.log.filter((l) => !l.endsWith("is defeated!"));

@@ -1,7 +1,8 @@
 // Smithing rules. Pure functions; randomness comes in through `rng`.
 
 import { masteryGift } from "@/content/classes";
-import { setBonus } from "./sets";
+import { heroMagic, setBonus } from "./sets";
+import { spellPower } from "@/content/spells";
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
@@ -113,6 +114,19 @@ export function gearBonus(
     bonus[GEAR[g.kind].stat] += g.power;
   }
   return bonus;
+}
+
+/** Knowledge in all: the hero's own plus gems, runes, worn artifacts and mastery gifts. */
+export function heroKnowledge(c: { knowledge: number; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null }) {
+  return c.knowledge + gearBonus(c.gear ?? [], 1, c).knowledge;
+}
+
+/** Spell power as in the old game, with Knowledge from everything worn. */
+export function heroSpellPower(
+  c: { energy: number; knowledge: number; heroClass: string | null; mastery: string | null; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null },
+  extraMagic = 0,
+) {
+  return spellPower(c.energy, heroMagic(c) + extraMagic, heroKnowledge(c));
 }
 
 /** Is a bow worn (it shoots one arrow per round)? */

@@ -1,9 +1,10 @@
-import { heroMagic } from "./sets";
+
+import { heroSpellPower } from "./smithing";
 import "server-only";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
 import { classTitle } from "@/content/classes";
 import { ITEMS } from "@/content/items";
-import { SPELLS, duelSpell, isSpellKey, knownSpells, spellPower, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -40,7 +41,7 @@ export function duelist(c: Character): Duelist {
     maxHp: c.maxHp,
     maxMana: c.maxMana,
     maxStamina: c.maxStamina,
-    power: spellPower(c.energy, heroMagic(c)),
+    power: heroSpellPower(c),
     spells: knownSpells(c).filter((k) => duelSpell(SPELLS[k])),
   };
 }
@@ -252,7 +253,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
   }
   const me = armed(c, hp.value);
   const round = spell
-    ? castRound(me, spell, spellPower(c.energy, heroMagic(c)), BOSS.key, boss.hp, serverRng)
+    ? castRound(me, spell, heroSpellPower(c), BOSS.key, boss.hp, serverRng)
     : attackRound(me, BOSS.key, boss.hp, serverRng, activePet(c.pet, c.petUntil, now));
   const dealt = boss.hp - round.monsterHp;
   const log = round.log.filter((l) => !l.endsWith("is defeated!"));

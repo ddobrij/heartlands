@@ -1,4 +1,4 @@
-import { heroMagic } from "./sets";
+
 import { auraNow, formAttack, summonOf } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
@@ -27,9 +27,9 @@ import {
   type Guards,
 } from "./combat";
 import { cityAnimals } from "./world";
-import { gearBonus, wearsBow, wornPoison } from "./smithing";
+import { gearBonus, wearsBow, wornPoison, heroSpellPower } from "./smithing";
 import { countKill } from "./guild";
-import { SPELLS, isSpellKey, knownSpells, spellPower, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { manaPeriod, manaRegen } from "./character-view";
 import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
@@ -412,7 +412,7 @@ export async function cast(request: Request) {
     if (mana.value < s.cost) return jsonError(`You need ${s.cost} mana.`, 400);
     spend = { mana: mana.value - s.cost, manaUpdatedAt: mana.updatedAt };
   }
-  const power = spellPower(character.energy, heroMagic(character) + (auraNow(character, now)?.magic ?? 0));
+  const power = heroSpellPower(character, auraNow(character, now)?.magic ?? 0);
   if (s.kind === "aura") {
     spend = { ...(spend as object), aura: key, auraUntil: new Date(now.getTime() + (s.minutes ?? 0) * 60_000) };
   }

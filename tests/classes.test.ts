@@ -36,7 +36,7 @@ describe("classes", () => {
   it("mastery bonus replaces the class bonus", () => {
     expect(classBonus(null, null)).toEqual({ attack: 0, defense: 0, magic: 0 });
     expect(classBonus("sworn_blade", null).attack).toBe(20);
-    expect(classBonus("sworn_blade", "nightblade" as MasteryKey).attack).toBe(50);
+    expect(classBonus("sworn_blade", "nightblade" as MasteryKey).attack).toBe(40);
     expect(classTitle(null, null)).toBe("Commoner");
     expect(classTitle("grovekeeper", "pathfinder")).toBe("Pathfinder");
   });

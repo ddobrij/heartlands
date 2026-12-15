@@ -1,6 +1,7 @@
 import "server-only";
+import { heroSpellPower } from "./smithing";
 import { CLAN, clanRoom, clanScore, cleanClanName, cleanClanTag, isLeader, mayInvite, mayKick, rankOf, type ClanRank } from "@/content/clans";
-import { SPELLS, knownSpells, spellPower, type SpellDef, type SpellKey } from "@/content/spells";
+import { SPELLS, knownSpells, type SpellDef, type SpellKey } from "@/content/spells";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -10,7 +11,7 @@ import { positiveInt } from "./city";
 import { saveCharacter, type Tx } from "./inventory";
 import { loadAction } from "./load";
 import { regenNow, regenSettle } from "./regen";
-import { heroMagic } from "./sets";
+
 import { Conflict, loadView } from "./view";
 import { cleanText } from "./talk";
 import { atBuilding } from "./world";
@@ -393,7 +394,7 @@ export async function clanAction(request: Request) {
     if (mana.value < s.cost) return jsonError(`You need ${s.cost} mana.`, 400);
     const theirHp = regenSettle(hpRegen(target), now, hpPeriod(target));
     if (theirHp.value >= target.maxHp) return jsonError(`${target.name} is not hurt.`, 400);
-    const power = spellPower(me.energy, heroMagic(me) + (auraNow(me, now)?.magic ?? 0));
+    const power = heroSpellPower(me, auraNow(me, now)?.magic ?? 0);
     const amount = Math.min(target.maxHp - theirHp.value, Math.max(1, Math.round(s.power * power)));
     return run(me.id, async (tx) => {
       await saveCharacter(tx, me, { mana: mana.value - s.cost, manaUpdatedAt: mana.updatedAt });

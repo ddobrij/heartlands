@@ -1,16 +1,16 @@
 import { bagSize } from "@/content/bag";
 import { PVP, cityLockLeft } from "@/content/place";
 import { ARENA, DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
-import { heroMagic, setBonus } from "./sets";
+import { setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
-import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, spellPower } from "@/content/spells";
+import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor } from "@/content/spells";
 import { TRIAL_SCENES, classBonus, classTitle, healFactor, isMasteryKey, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
 import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
 import { elixirName, elixirPrice } from "./alchemy";
-import { gearBonus } from "./smithing";
+import { gearBonus, heroSpellPower } from "./smithing";
 import { activePet, canTame, tameChance } from "./taming";
 import { ITEMS, isItemKey, type ItemDef } from "@/content/items";
 import { currentTask, TUTORIAL } from "@/content/tutorial";
@@ -128,7 +128,7 @@ export function characterView(
     /** The open Door (null when none). */
     door: c.doorX !== null && c.doorY !== null ? { x: c.doorX, y: c.doorY, inCity: c.doorInCity ?? false, city: c.doorCity ?? c.city } : null,
     scrolls: c.scrolls,
-    spellPower: Math.round(spellPower(c.energy, heroMagic(c) + (auraNow(c, now)?.magic ?? 0)) * 10) / 10,
+    spellPower: Math.round(heroSpellPower(c, auraNow(c, now)?.magic ?? 0) * 10) / 10,
     /** The aura working on the hero now, with whole minutes left. */
     // The Town Crier calls out a tournament that starts soon.
     tournamentIn: (() => {

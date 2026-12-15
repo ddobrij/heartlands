@@ -2,8 +2,7 @@
 
 import { classBonus } from "@/content/classes";
 import { SETS, SET_PIECES } from "@/content/sets";
-import { SPECIAL } from "@/content/jewels";
-import { emptyBonus, gemBonus } from "./jewels";
+import { emptyBonus } from "./jewels";
 
 type Piece = { kind: string; equipped: boolean; signature?: string | null; gems?: string[] };
 
@@ -28,9 +27,8 @@ export function setBonus(gear: Piece[], heroClass: string | null = null) {
   return { bonus, magic, active };
 }
 
-/** Magic power % from class, sets and Knowledge on worn gear together. */
+/** Magic power % from class and sets. */
 export function heroMagic(c: { heroClass: string | null; mastery: string | null; gear?: Piece[] }) {
-  const knowledge = gemBonus(c.gear ?? [], c).knowledge;
-  return classBonus(c.heroClass, c.mastery).magic + setBonus(c.gear ?? [], c.heroClass).magic + Math.round(knowledge * SPECIAL.knowledgeMagic);
+  return classBonus(c.heroClass, c.mastery).magic + setBonus(c.gear ?? [], c.heroClass).magic;
 }
 

@@ -52,8 +52,8 @@ function blow(att: Duelist, def: Duelist, bonus: number, rng: Rng) {
   const k = 1 + bonus / 100;
   const hit = strike({ ...att, attack: Math.round(att.attack * k), strength: Math.round(att.strength * k) }, def, rng);
   const s = hit.result !== "miss" && blocks(def, rng) ? { result: "block" as const, damage: 0 } : hit;
-  const cap = Math.max(1, Math.floor((((att.maxHp + def.maxHp) / 2) * DUEL.maxBlowShare) / 100));
-  const dmg = s.damage > 0 ? Math.min(cap, s.damage + poisonDamage(att.poison ?? 0)) : 0;
+  // As in the old game: no cap, attack against defense decides.
+  const dmg = s.damage > 0 ? s.damage + poisonDamage(att.poison ?? 0) : 0;
   return { s, dmg };
 }
 
@@ -86,7 +86,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
     } else if (spell && spell.kind !== "strike") {
       mine.mana -= spell.cost;
       const dmg = Math.max(1, Math.round(spell.power * me.power * (rng.int(100 - SPELL_RULES.spread, 100 + SPELL_RULES.spread) / 100)));
-      let hit = Math.min(dmg, Math.floor((((me.maxHp + foe.maxHp) / 2) * DUEL.maxSpellShare) / 100));
+      let hit = dmg;
       let bounced = 0;
       if (theirs.mirror > 0) {
         bounced = Math.floor((hit * SPELL_RULES.mirrorDuel) / 100);

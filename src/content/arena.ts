@@ -12,10 +12,6 @@ export const DUEL = {
   maxStake: 100_000,
   /** Rating: Elo with this K. */
   eloK: 32,
-  /** In duels one blow takes at most this share (%) of the two heroes' average full health, so a duel lasts several blows. */
-  maxBlowShare: 25,
-  /** Spells cut deeper: one spell takes at most this share (%) of full health. */
-  maxSpellShare: 35,
   minLevel: 3,
 };
 

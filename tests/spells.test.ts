@@ -23,18 +23,20 @@ describe("spells", () => {
   });
 
   it("spell power grows with energy and class magic", () => {
-    expect(spellPower(0, 0)).toBe(1);
-    expect(spellPower(20, 0)).toBe(2);
-    expect(spellPower(20, 20)).toBeCloseTo(2.4);
+    // As in the old game: (Knowledge + 100) / 100 + (Energy + 1000) / 1000, times the class magic.
+    expect(spellPower(0, 0, 0)).toBe(2);
+    expect(spellPower(1000, 0, 0)).toBe(3);
+    expect(spellPower(0, 0, 100)).toBe(3);
+    expect(spellPower(1000, 20, 100)).toBeCloseTo(4.8);
   });
 
   it("damage, heal, drain and stun", () => {
     const dmg = castRound(hero, SPELLS.firebolt, 2, "ogre_brute", 9999, fixed(100, false));
-    expect(dmg.monsterHp).toBe(9999 - 60);
+    expect(dmg.monsterHp).toBe(9999 - 200);
     const heal = castRound(hero, SPELLS.mend, 2, "ogre_brute", 9999, fixed(100, true));
-    expect(heal.log[0]).toContain("heal 24");
+    expect(heal.log[0]).toContain("heal 30");
     const drain = castRound(hero, SPELLS.leech, 2, "ogre_brute", 9999, fixed(100, true));
-    expect(drain.log[0]).toContain("gives you 8 health");
+    expect(drain.log[0]).toContain("gives you 24 health");
     const stun = castRound(hero, SPELLS.slumber, 2, "ogre_brute", 9999, fixed(100, true));
     expect(stun.playerHp).toBe(100);
     expect(stun.log).toHaveLength(1);
