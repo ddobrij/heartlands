@@ -568,7 +568,7 @@ function Book({ book }: { book: BookKey }) {
       )}
       {book === "ores" && (
         <>
-          <P>Attack metals go into blades, defense metals into armor. Rarer ores need more Mining skill.</P>
+          <P>Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.</P>
           {ORES.map((o) => {
             const item: ItemDef = ITEMS[o.item];
             return (
@@ -576,7 +576,7 @@ function Book({ book }: { book: BookKey }) {
                 <p>
                   {item.name}{" "}
                   <span className="text-zinc-500">
-                    {item.metal?.kind} metal, power {item.metal?.power}, skill {o.minSkill}+
+                    {item.metal?.kind} metal, power {item.metal?.power}
                   </span>
                 </p>
                 <p className="text-xs text-zinc-500">{item.description}</p>

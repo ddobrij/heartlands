@@ -1,13 +1,10 @@
 import "server-only";
 import { placeNews } from "./place-feed";
 import { progressTutorial } from "./tutorial-progress";
-import { DEEP_ORES, GATHERING, MINES, ORES, SKILLS, STAR_ORES, type MineKey } from "@/content/gathering";
-import { EYE_GEMS, GEMS, HOLLOW_GEMS } from "@/content/nature";
+import { GATHERING, MINES, SKILLS, type MineKey } from "@/content/gathering";
 
-const MINE_ORES: Partial<Record<MineKey, typeof ORES>> = { irondeep: DEEP_ORES, starfall: STAR_ORES };
-const MINE_GEMS: Partial<Record<MineKey, typeof GEMS>> = { crystal_hollow: HOLLOW_GEMS, dragons_eye: EYE_GEMS };
 import { ITEMS, type ItemKey } from "@/content/items";
-import { catchFish, chopTree, cutGem, digPit, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
+import { catchFish, chopTree, cutGem, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
 import { NATURE } from "@/content/nature";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -72,15 +69,14 @@ export async function gather(request: Request) {
     const greed = auraNow(character)?.gold ?? 0;
     [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
   } else {
+    // Every ore mine (the Pit too) gives any ore; every gem mine any gem.
     const r =
       def.kind === "gem"
-        ? cutGem(skill, lucky, MINE_GEMS[key] ?? GEMS)
-        : def.kind === "pit"
-          ? digPit(skill, now, lucky)
-          : (() => {
-              const m = mineOre(skill, lucky, MINE_ORES[key] ?? ORES);
-              return { item: m.ore, skillUp: m.skillUp };
-            })();
+        ? cutGem(skill, lucky)
+        : (() => {
+            const m = mineOre(skill, lucky);
+            return { item: m.ore, skillUp: m.skillUp };
+          })();
     [ore, skillUp] = [r.item, r.skillUp];
   }
   const result = { skillUp };

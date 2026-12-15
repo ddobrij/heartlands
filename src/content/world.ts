@@ -82,15 +82,15 @@ export const PLACES: {
   opensInStep?: number;
 }[] = [
   { name: "Copperpenny Diggings", x: -3, y: -7, description: "A shallow gold mine. Prospectors dig here.", mine: "copperpenny" },
-  { name: "Fivecoin Mine", x: 5, y: 7, description: "An old ore mine with creaking supports.", mine: "fivecoin" },
-  { name: "Glimmerdeep", x: 11, y: -9, description: "A gem mine. Crystals glitter in the lamplight.", mine: "glimmerdeep" },
-  { name: "The Pit", x: -24, y: 4, description: "A deep shaft with good ore. Which ore, changes every day.", mine: "pit" },
+  { name: "Fivecoin Mine", x: 5, y: 7, description: "An old ore mine with creaking supports. Any ore can come out of it.", mine: "fivecoin" },
+  { name: "Glimmerdeep", x: 11, y: -9, description: "A gem mine. Crystals glitter in the lamplight. Any gem or shard can come out of it.", mine: "glimmerdeep" },
+  { name: "The Pit", x: -24, y: 4, description: "A deep shaft. Any ore can come out of it.", mine: "pit" },
   { name: "Sunreef Diggings", x: 47, y: 63, description: "Gold glints in a dry river bed. Twice the nuggets of Copperpenny.", mine: "sunreef" },
   { name: "Kingsgold", x: -138, y: -151, description: "The old royal gold mine. Three times the nuggets, and monsters at the door.", mine: "kingsgold" },
-  { name: "Irondeep", x: -71, y: 88, description: "A deep ore mine: cobalt, tungsten, titanium.", mine: "irondeep" },
-  { name: "Starfall Mine", x: 214, y: -187, description: "Where a star fell. Platinum, adamantite, starsteel.", mine: "starfall" },
-  { name: "Crystal Hollow", x: 93, y: 31, description: "A cave of clear crystal. Aquamarines and shards.", mine: "crystal_hollow" },
-  { name: "Dragon's Eye", x: -203, y: 176, description: "A gem cave shaped like a huge eye. The rarest stones.", mine: "dragons_eye" },
+  { name: "Irondeep", x: -71, y: 88, description: "A deep ore mine. Any ore can come out of it.", mine: "irondeep" },
+  { name: "Starfall Mine", x: 214, y: -187, description: "Where a star fell. Any ore can come out of it.", mine: "starfall" },
+  { name: "Crystal Hollow", x: 93, y: 31, description: "A cave of clear crystal. Any gem or shard can come out of it.", mine: "crystal_hollow" },
+  { name: "Dragon's Eye", x: -203, y: 176, description: "A gem cave shaped like a huge eye. Any gem or shard can come out of it.", mine: "dragons_eye" },
 ];
 
 export type CityKey =

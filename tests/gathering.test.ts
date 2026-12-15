@@ -25,10 +25,10 @@ describe("mining", () => {
     expect(mineOre(10, bottom)).toEqual({ found: false, ore: null, skillUp: false });
   });
 
-  it("rare ores need more skill", () => {
-    // Top roll picks the last open ore.
-    expect(mineOre(10, top).ore).toBe("zinc_ore");
-    expect(mineOre(25, top).ore).toBe("chromium_ore");
+  it("any ore can come out at any skill", () => {
+    // Top roll picks the last ore of the full list, even for a beginner.
+    expect(mineOre(10, top).ore).toBe(ORES[ORES.length - 1].item);
+    expect(mineOre(200, top).ore).toBe(ORES[ORES.length - 1].item);
   });
 
   it("every ore is a real item with a metal", () => {

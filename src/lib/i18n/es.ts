@@ -4139,4 +4139,13 @@ export const ES: Dict = {
   "The staff slips from Corwen's hand and rolls across the floor. The old man sinks down among his scattered pages.": "El bastón se escapa de la mano de Corwen y rueda por el suelo. El anciano se deja caer entre sus páginas esparcidas.",
   "Lightning flashes in the window — and for a moment it lights only you. The candles stand straight again.": "Un relámpago brilla en la ventana y por un instante solo te ilumina a ti. Las llamas de las velas vuelven a erguirse.",
   "«Thessaly was the last to do that,» he murmurs, smoothing a crumpled page. «Go to her. The storm listens to you now — so speak carefully.»": "«La última en lograrlo fue Thessaly», murmura, alisando una página arrugada. «Ve con ella. Ahora la tormenta te escucha, así que habla con cuidado.»",
+  "An old ore mine with creaking supports. Any ore can come out of it.": "Una vieja mina de mineral con puntales que crujen. De aquí puede salir cualquier mineral.",
+  "A gem mine. Crystals glitter in the lamplight. Any gem or shard can come out of it.": "Una mina de gemas. Los cristales brillan a la luz de las lámparas. De aquí puede salir cualquier gema o fragmento.",
+  "A deep shaft. Any ore can come out of it.": "Un pozo profundo. De aquí puede salir cualquier mineral.",
+  "A deep ore mine. Any ore can come out of it.": "Una mina profunda de mineral. De aquí puede salir cualquier mineral.",
+  "Where a star fell. Any ore can come out of it.": "Donde cayó una estrella. De aquí puede salir cualquier mineral.",
+  "A cave of clear crystal. Any gem or shard can come out of it.": "Una cueva de cristal claro. De aquí puede salir cualquier gema o fragmento.",
+  "A gem cave shaped like a huge eye. Any gem or shard can come out of it.": "Una cueva de gemas con forma de ojo enorme. De aquí puede salir cualquier gema o fragmento.",
+  "Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.": "Los metales de ataque van a las hojas y los de defensa a las armaduras. Cualquier mina de mineral da cualquiera de estos minerales, todos igual de probables, cualquier día; la Minería solo hace más probable una buena extracción.",
+  "{0} metal, power {1}": "metal de {0}, poder {1}",
 };

@@ -4134,4 +4134,13 @@ export const RU: Dict = {
   "The staff slips from Corwen's hand and rolls across the floor. The old man sinks down among his scattered pages.": "Посох выскальзывает из руки Корвена и катится по полу. Старик оседает среди рассыпанных страниц.",
   "Lightning flashes in the window — and for a moment it lights only you. The candles stand straight again.": "В окне вспыхивает молния — и на миг освещает только вас. Пламя свечей снова выпрямляется.",
   "«Thessaly was the last to do that,» he murmurs, smoothing a crumpled page. «Go to her. The storm listens to you now — so speak carefully.»": "«Последней это удалось Тессали», — бормочет он, разглаживая смятую страницу. «Иди к ней. Теперь буря тебя слушает — так что говори осторожно».",
+  "An old ore mine with creaking supports. Any ore can come out of it.": "Старый рудник со скрипучими подпорками. Здесь может попасться любая руда.",
+  "A gem mine. Crystals glitter in the lamplight. Any gem or shard can come out of it.": "Шахта самоцветов. Кристаллы блестят в свете ламп. Здесь может попасться любой камень или осколок.",
+  "A deep shaft. Any ore can come out of it.": "Глубокая шахта. Здесь может попасться любая руда.",
+  "A deep ore mine. Any ore can come out of it.": "Глубокий рудник. Здесь может попасться любая руда.",
+  "Where a star fell. Any ore can come out of it.": "Здесь упала звезда. Здесь может попасться любая руда.",
+  "A cave of clear crystal. Any gem or shard can come out of it.": "Пещера из чистого хрусталя. Здесь может попасться любой камень или осколок.",
+  "A gem cave shaped like a huge eye. Any gem or shard can come out of it.": "Пещера самоцветов в форме огромного глаза. Здесь может попасться любой камень или осколок.",
+  "Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.": "Металлы атаки идут на клинки, металлы защиты — на броню. Любой рудник в любой день даёт любую из этих руд с одинаковым шансом; горное дело лишь делает удачную добычу чаще.",
+  "{0} metal, power {1}": "металл: {0}, сила {1}",
 };

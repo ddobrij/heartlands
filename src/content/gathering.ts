@@ -1,6 +1,7 @@
 // Gathering: our own mines, ores and numbers. Change balance here.
 
 import type { ItemKey } from "./items";
+import { ALL_ORES } from "./smithing";
 
 export const GATHERING = {
   /** Every skill starts here. */
@@ -60,42 +61,5 @@ export const MINES: Record<
   pit: { kind: "pit", skill: "mining", action: "Mine deep ore", stock: 300, refillHours: 24 },
 };
 
-/** Ores in the Fivecoin Mine (quality 1–4). Higher skill unlocks rarer ores. */
-export const ORES: Find[] = [
-  { item: "copper_ore", minSkill: 0, weight: 40 },
-  { item: "zinc_ore", minSkill: 0, weight: 40 },
-  { item: "tin_ore", minSkill: 12, weight: 25 },
-  { item: "nickel_ore", minSkill: 12, weight: 25 },
-  { item: "lead_ore", minSkill: 16, weight: 18 },
-  { item: "magnesium_ore", minSkill: 16, weight: 18 },
-  { item: "iron_ore", minSkill: 20, weight: 12 },
-  { item: "chromium_ore", minSkill: 20, weight: 12 },
-];
-
-/** Irondeep, far out: quality 3–7. */
-export const DEEP_ORES: Find[] = [
-  { item: "lead_ore", minSkill: 0, weight: 30 },
-  { item: "magnesium_ore", minSkill: 0, weight: 30 },
-  { item: "iron_ore", minSkill: 20, weight: 25 },
-  { item: "chromium_ore", minSkill: 20, weight: 25 },
-  { item: "cobalt_ore", minSkill: 35, weight: 15 },
-  { item: "manganese_ore", minSkill: 35, weight: 15 },
-  { item: "tungsten_ore", minSkill: 50, weight: 9 },
-  { item: "beryllium_ore", minSkill: 50, weight: 9 },
-  { item: "titanium_ore", minSkill: 70, weight: 5 },
-  { item: "antimony_ore", minSkill: 70, weight: 5 },
-];
-
-/** Starfall, at the edge of the map: quality 6–10. */
-export const STAR_ORES: Find[] = [
-  { item: "tungsten_ore", minSkill: 0, weight: 30 },
-  { item: "beryllium_ore", minSkill: 0, weight: 30 },
-  { item: "titanium_ore", minSkill: 60, weight: 20 },
-  { item: "antimony_ore", minSkill: 60, weight: 20 },
-  { item: "platinum_ore", minSkill: 90, weight: 10 },
-  { item: "lithium_ore", minSkill: 90, weight: 10 },
-  { item: "adamantite_ore", minSkill: 120, weight: 5 },
-  { item: "palladium_ore", minSkill: 120, weight: 5 },
-  { item: "starsteel_ore", minSkill: 160, weight: 2 },
-  { item: "moonsilver_ore", minSkill: 160, weight: 2 },
-];
+/** Every ore mine (Fivecoin, the Pit, Irondeep, Starfall) gives any ore, each as likely as the next, on any day. */
+export const ORES: Find[] = ALL_ORES.map((item) => ({ item, minSkill: 0, weight: 1 }));

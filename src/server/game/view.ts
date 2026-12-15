@@ -4,8 +4,6 @@ import { db } from "@/server/db/client";
 import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./character-view";
 import { MINES } from "@/content/gathering";
 import { streetAnimals } from "./street";
-import { pitOreToday } from "./nature";
-import { ITEMS } from "@/content/items";
 import { CAPITAL } from "@/content/world";
 import { worldTile } from "./world";
 import { harvestKey } from "@/content/nature";
@@ -29,7 +27,6 @@ export async function loadView(characterId: string, now = new Date()) {
     const row = await db.mine.findUnique({ where: { key: mineKey } });
     const refilled = !row || now.getTime() - row.refilledAt.getTime() >= def.refillHours * 3600_000;
     mine = { key: mineKey, action: def.action, skill: def.skill, stock: refilled ? def.stock : row.stock, max: def.stock };
-    if (mineKey === "pit") mine.note = `Today the Pit gives ${ITEMS[pitOreToday(now)].name}.`;
   }
   const nearby = await db.character.findMany({
     where: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CATCH, GEMS, HERBS, NUT_GROVE, PATCHES, PIT_ORES, WOODS, riverX } from "@/content/nature";
+import { CATCH, GEMS, HERBS, NUT_GROVE, PATCHES, WOODS, riverX } from "@/content/nature";
 import { ITEMS } from "@/content/items";
-import { catchFish, chopTree, cutGem, fishWait, gatherHerb, herbChance, herbUpChance, pitOreToday } from "@/server/game/nature";
+import { catchFish, chopTree, cutGem, fishWait, gatherHerb, herbChance, herbUpChance } from "@/server/game/nature";
 import { worldTile } from "@/server/game/world";
 
 const always = { int: (min: number) => min, chance: () => true };
@@ -11,14 +11,13 @@ const top = { int: (_: number, max: number) => max, chance: () => true };
 describe("nature", () => {
   it("every gem, herb, wood and fish is a real item", () => {
     for (const e of [...GEMS, ...HERBS, ...WOODS, ...CATCH]) expect(ITEMS[e.item]).toBeDefined();
-    for (const o of PIT_ORES) expect(ITEMS[o]).toBeDefined();
   });
 
-  it("gems need luck and skill", () => {
+  it("gems need luck; any gem can come out, even at low skill", () => {
     expect(cutGem(10, never).item).toBeNull();
-    expect(cutGem(10, always).item).toBe("rune_stone");
-    expect(cutGem(10, top).item).toBe("crystal_shard"); // rubies need skill 15
-    expect(cutGem(100, top).item).toBe("tiny_jasper");
+    expect(cutGem(10, always).item).toBe(GEMS[0].item);
+    expect(cutGem(10, top).item).toBe(GEMS[GEMS.length - 1].item);
+    expect(new Set(GEMS.map((g) => g.weight))).toEqual(new Set([1]));
   });
 
   it("far lands give better herbs and wood", () => {
@@ -70,11 +69,6 @@ describe("nature", () => {
     expect(fishWait(400)).toBe(10);
   });
 
-  it("the Pit changes its ore every day", () => {
-    const d1 = pitOreToday(new Date("2026-12-10T10:00:00Z"));
-    const d2 = pitOreToday(new Date("2026-12-11T10:00:00Z"));
-    expect(d1).not.toBe(d2);
-  });
 
   it("the river runs across the whole map, with a bridge on the road", () => {
     for (const y of [-300, -100, 0, 100, 300]) expect(worldTile(riverX(y), y).river).toBe(true);
@@ -84,7 +78,7 @@ describe("nature", () => {
   });
 });
 
-import { MINES, ORES, DEEP_ORES, STAR_ORES } from "@/content/gathering";
+import { MINES, ORES } from "@/content/gathering";
 import { PLACES } from "@/content/world";
 
 describe("mines and ores", () => {
@@ -92,7 +86,10 @@ describe("mines and ores", () => {
     const metals = Object.values(ITEMS).filter((i) => "metal" in i && i.metal) as { metal: { kind: string; power: number } }[];
     expect(metals.filter((m) => m.metal.kind === "attack").map((m) => m.metal.power).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(metals.filter((m) => m.metal.kind === "defense").map((m) => m.metal.power).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    for (const t of [ORES, DEEP_ORES, STAR_ORES]) for (const o of t) expect(ITEMS[o.item]).toBeDefined();
+    for (const o of ORES) expect(ITEMS[o.item]).toBeDefined();
+    // Every ore mine gives all 20 ores, each as likely, with no skill gate.
+    expect(ORES).toHaveLength(20);
+    expect(ORES.every((o) => o.weight === 1 && o.minSkill === 0)).toBe(true);
   });
 
   it("three gold, three ore and three gem mines plus the Pit, each on the map", () => {

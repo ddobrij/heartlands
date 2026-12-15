@@ -3,65 +3,38 @@
 import type { ItemKey } from "./items";
 import { CITY_DEFS } from "./world";
 
-/** Glimmerdeep gem mine. Rarer stones need more Delving skill. */
-export const GEMS: { item: ItemKey; minSkill: number; weight: number }[] = [
-  { item: "rune_stone", minSkill: 0, weight: 30 },
-  { item: "lump_of_coal", minSkill: 0, weight: 28 },
-  { item: "crystal_shard", minSkill: 0, weight: 14 },
-  { item: "tiny_ruby", minSkill: 15, weight: 6 },
-  { item: "tiny_emerald", minSkill: 15, weight: 6 },
-  { item: "tiny_topaz", minSkill: 15, weight: 6 },
-  { item: "tiny_obsidian", minSkill: 20, weight: 5 },
-  { item: "tiny_diamond", minSkill: 25, weight: 4 },
-  { item: "shard_of_life", minSkill: 30, weight: 3 },
-  { item: "shard_of_magic", minSkill: 30, weight: 3 },
-  { item: "shard_of_luck", minSkill: 40, weight: 2 },
-  { item: "shard_of_knowledge", minSkill: 40, weight: 2 },
-  { item: "tiny_opal", minSkill: 35, weight: 2 },
-  { item: "tiny_amethyst", minSkill: 35, weight: 2 },
-  { item: "tiny_jasper", minSkill: 35, weight: 2 },
-];
-
-/** Crystal Hollow: more shards, aquamarines and bigger finds. */
-export const HOLLOW_GEMS: { item: ItemKey; minSkill: number; weight: number }[] = [
-  { item: "crystal_shard", minSkill: 0, weight: 25 },
-  { item: "rune_stone", minSkill: 0, weight: 20 },
-  { item: "tiny_aquamarine", minSkill: 25, weight: 10 },
-  { item: "tiny_ruby", minSkill: 20, weight: 8 },
-  { item: "tiny_emerald", minSkill: 20, weight: 8 },
-  { item: "tiny_topaz", minSkill: 20, weight: 8 },
-  { item: "shard_of_life", minSkill: 30, weight: 6 },
-  { item: "shard_of_magic", minSkill: 30, weight: 6 },
-  { item: "small_ruby", minSkill: 60, weight: 2 },
-  { item: "small_emerald", minSkill: 60, weight: 2 },
-  { item: "tiny_sapphire", minSkill: 40, weight: 4 },
-  { item: "tiny_chrysolite", minSkill: 40, weight: 4 },
-  { item: "tiny_jet", minSkill: 40, weight: 4 },
-];
-
-/** Dragon's Eye, far in the wild: the rarest stones. */
-export const EYE_GEMS: { item: ItemKey; minSkill: number; weight: number }[] = [
-  { item: "tiny_obsidian", minSkill: 0, weight: 20 },
-  { item: "tiny_diamond", minSkill: 0, weight: 20 },
-  { item: "tiny_aquamarine", minSkill: 0, weight: 15 },
-  { item: "shard_of_luck", minSkill: 40, weight: 10 },
-  { item: "shard_of_knowledge", minSkill: 40, weight: 10 },
-  { item: "small_obsidian", minSkill: 70, weight: 4 },
-  { item: "small_diamond", minSkill: 70, weight: 4 },
-  { item: "small_topaz", minSkill: 70, weight: 4 },
-  { item: "medium_ruby", minSkill: 120, weight: 1 },
-  { item: "tiny_opal", minSkill: 30, weight: 6 },
-  { item: "tiny_amethyst", minSkill: 30, weight: 6 },
-  { item: "tiny_sapphire", minSkill: 30, weight: 6 },
-  { item: "tiny_jasper", minSkill: 30, weight: 6 },
-  { item: "small_opal", minSkill: 80, weight: 2 },
-  { item: "small_sapphire", minSkill: 80, weight: 2 },
-];
-
-/** The Pit gives one kind of good ore, and the kind changes every day. */
-export const PIT_ORES: ItemKey[] = ["tin_ore", "nickel_ore", "lead_ore", "magnesium_ore", "iron_ore", "chromium_ore", "cobalt_ore", "manganese_ore"];
-/** Digging in the Pit is harder: this much lower success chance than the Fivecoin Mine. */
-export const PIT_PENALTY = 15;
+/** Every gem mine (Glimmerdeep, Crystal Hollow, Dragon's Eye) gives any of these, each as likely as the next. */
+export const GEMS: { item: ItemKey; minSkill: number; weight: number }[] = (
+  [
+    "rune_stone",
+    "lump_of_coal",
+    "crystal_shard",
+    "tiny_ruby",
+    "tiny_emerald",
+    "tiny_topaz",
+    "tiny_obsidian",
+    "tiny_diamond",
+    "shard_of_life",
+    "shard_of_magic",
+    "shard_of_luck",
+    "shard_of_knowledge",
+    "tiny_opal",
+    "tiny_amethyst",
+    "tiny_jasper",
+    "tiny_aquamarine",
+    "small_ruby",
+    "small_emerald",
+    "tiny_sapphire",
+    "tiny_chrysolite",
+    "tiny_jet",
+    "small_obsidian",
+    "small_diamond",
+    "small_topaz",
+    "medium_ruby",
+    "small_opal",
+    "small_sapphire",
+  ] as ItemKey[]
+).map((item) => ({ item, minSkill: 0, weight: 1 }));
 
 export type HerbKind = "life" | "mana" | "attack" | "defense" | "stamina" | "poison";
 
