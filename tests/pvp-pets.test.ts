@@ -101,4 +101,9 @@ describe("pets in PvP", () => {
     expect(swords.boost).toBe(100);
     expect(swords.bonus).toEqual({ strength: 300, life: 300 });
   });
+
+  it("the Lich's Grave Breath hits heroes at 120, monsters at 160", () => {
+    expect(SPELLS.grave_breath.power).toBe(160);
+    expect(SPELLS.grave_breath.pvp).toBe(120);
+  });
 });

@@ -142,7 +142,7 @@ export const SPELLS = {
   sentence: S("Sentence", "damage", 125, 105, 120, "truthseeker", "The court has spoken."),
   last_judgement: S("Last Judgement", "damage", 180, 150, 250, "truthseeker", "No appeal."),
   soul_feast: { ...S("Soul Feast", "drain", 110, 100, 120, "soulbinder", "A soul, eaten whole."), pvp: 55 },
-  grave_breath: S("Grave Breath", "drain", 160, 145, 250, "soulbinder", "The tomb breathes, and life flows to you."),
+  grave_breath: { ...S("Grave Breath", "drain", 160, 145, 250, "soulbinder", "The tomb breathes, and life flows to you."), pvp: 120 },
   ancestral_storm: S("Ancestral Storm", "damage", 115, 95, 120, "spiritcaller", "Every ancestor strikes at once."),
   death_rite: S("Death Rite", "damage", 170, 140, 250, "spiritcaller", "The drums stop. So does the foe."),
   ancestor_circle: S("Circle of Ancestors", "circle", 0, 120, 120, "spiritcaller", "The drums call the ancestors to mend the whole clan."),
