@@ -182,7 +182,7 @@ export function armed(character: Character, hp: number, arrows = 0) {
       agility: character.agility + bonus.agility,
       strength: character.strength + bonus.strength,
       poison: wornPoison(character.gear) + bonus.poison,
-      accuracy: bonus.accuracy,
+      accuracy: bonus.accuracy - (arrows > 0 && wearsBow(character.gear) && character.mastery !== "pathfinder" ? COMBAT.bowAccuracy : 0),
       block: bonus.block + (aura.block ?? 0),
       reflect: bonus.reflect + (aura.reflect ?? 0),
       critBonus: arrows > 0 && wearsBow(character.gear) ? COMBAT.bowCrit : 0,
@@ -201,9 +201,14 @@ export function armed(character: Character, hp: number, arrows = 0) {
   };
 }
 
-async function arrowsLeft(characterId: string) {
+export async function arrowsLeft(characterId: string) {
   const row = await db.inventoryItem.findUnique({ where: { characterId_item: { characterId, item: "arrow" } } });
   return row?.quantity ?? 0;
+}
+
+/** One arrow off the quiver, if there is any left (duels and attacks on heroes). */
+export async function spendArrow(characterId: string) {
+  await db.inventoryItem.updateMany({ where: { characterId, item: "arrow", quantity: { gt: 0 } }, data: { quantity: { decrement: 1 } } });
 }
 
 /** A worn bow shoots one arrow per round. Returns a note for the log. */

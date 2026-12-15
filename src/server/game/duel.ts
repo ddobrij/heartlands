@@ -1,13 +1,13 @@
 // A duel between two heroes, fought to the end in one go. Pure: randomness via rng.
 
 import { DUEL } from "@/content/arena";
-import { COMBAT } from "@/content/monsters";
+import { COMBAT, MONSTERS, type MonsterKey } from "@/content/monsters";
 import { PVP, pvpSoftCap } from "@/content/place";
 import { SPELLS, SPELL_RULES, type SpellDef, type SpellKey } from "@/content/spells";
 import { blocks, reflected, strike, type Fighter, type Rng } from "./combat";
 import { poisonDamage } from "./smithing";
 
-export type Duelist = Fighter & { name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
+export type Duelist = Fighter & { /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
 
 /** lastStand / mirror: the foe's actions they still cover. */
 type State = { hp: number; mana: number; stamina: number; lastStand: number; mirror: number };
@@ -55,6 +55,16 @@ function blow(att: Duelist, def: Duelist, bonus: number, rng: Rng) {
   // As in the old game: no cap, attack against defense decides.
   const dmg = s.damage > 0 ? s.damage + poisonDamage(att.poison ?? 0) : 0;
   return { s, dmg };
+}
+
+/** The owner's pet strikes too: its own blow, never harder than its owner's usual blow on this foe. */
+function petBlow(owner: Duelist, foe: Duelist, rng: Rng): { damage: number; line: string } | null {
+  if (!owner.pet) return null;
+  const pet = MONSTERS[owner.pet];
+  const s = strike(pet, foe, rng);
+  if (s.damage <= 0) return { damage: 0, line: `${owner.name}'s ${pet.name} misses.` };
+  const damage = Math.min(s.damage, Math.max(1, Math.round(meleeGuess(owner, foe))));
+  return { damage, line: `${owner.name}'s ${pet.name} strikes: ${damage} damage.` };
 }
 
 /** Fight it out. Both start with full health, mana and stamina. */
@@ -115,6 +125,11 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
         log.push(`${name}${me.name} ${s.result === "crit" ? "lands a critical hit" : "hits"}: ${dmg} damage.${drink ? ` +${drink} health.` : ""}${back ? ` ${foe.name}'s gear throws ${back} back.` : ""}`);
       }
     }
+    const bite = theirs.hp > 0 ? petBlow(me, foe, rng) : null;
+    if (bite) {
+      theirs.hp -= bite.damage;
+      log.push(bite.line);
+    }
     for (const [who2, st2] of [[foe, theirs], [me, mine]] as const) {
       if (st2.hp <= 0 && st2.lastStand > 0) {
         st2.hp = 1;
@@ -146,6 +161,15 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
  * the target does not strike back and its gear throws nothing back.
  */
 export function pvpStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng): { damage: number; heal: number; line: string } {
+  const hit = heroStrike(me, foe, spell, rng);
+  const bite = petBlow(me, foe, rng);
+  if (!bite) return hit;
+  const extra = bite.damage > 0 ? pvpSoftCap(bite.damage, foe.maxHp) : 0;
+  const line = bite.damage > 0 ? `Your ${MONSTERS[me.pet!].name} strikes ${foe.name}: ${extra} damage.` : `Your ${MONSTERS[me.pet!].name} misses.`;
+  return { ...hit, damage: hit.damage + extra, line: `${hit.line} ${line}` };
+}
+
+function heroStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng): { damage: number; heal: number; line: string } {
   if (spell && spell.kind !== "strike") {
     const crit = rng.chance(PVP.spellCritChance);
     const raw = spell.power * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1);

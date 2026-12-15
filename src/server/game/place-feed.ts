@@ -10,6 +10,8 @@ import { VITALS_SELECT, hpPeriod, hpRegen, manaPeriod, manaRegen, nearbyView } f
 import { SPELLS, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
+import { arrowsLeft, spendArrow } from "./fight-actions";
+import { wearsBow } from "./smithing";
 import { saveCharacter } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -125,7 +127,11 @@ export async function placeAction(request: Request) {
 
     const mine = regenSettle(hpRegen(c), now, hpPeriod(c));
     const foeHp = regenSettle(hpRegen(foe), now, hpPeriod(foe)).value;
-    const hit = pvpStrike(duelist(c), duelist(foe), spell, serverRng);
+    // A bow shoots one arrow per blow (not with a spell).
+    const blowWithBow = (!spell || spell.kind === "strike") && wearsBow(c.gear);
+    const arrows = blowWithBow ? await arrowsLeft(c.id) : 0;
+    const hit = pvpStrike(duelist(c, arrows, now), duelist(foe, 0, now), spell, serverRng);
+    if (arrows > 0) await spendArrow(c.id);
     const left = Math.max(0, foeHp - hit.damage);
     const myHp = Math.min(c.maxHp, mine.value + hit.heal);
     const killed = left === 0;

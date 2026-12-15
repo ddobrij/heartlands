@@ -4253,4 +4253,10 @@ export const ES: Dict = {
   "You drink while the monster sleeps.": "Bebes mientras el monstruo duerme.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Los hechizos de sueño solo funcionan con monstruos salvajes. Un monstruo dormido no golpea mientras lo atacas, bebes o lo domas, y siempre puedes alejarte de él. Tras cada uno de tus turnos puede despertar: {0}% con los hechizos de clase base, menos con los de maestría.",
   "Worn gear is not in the list: take it off first.": "El equipo puesto no está en la lista: quítatelo primero.",
+  "One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit, but everyone except a Pathfinder loses 25 Accuracy with it. A tamed pet fights beside you, even against the Horned Champion.": "Un golpe nunca quita más del 60% de tu salud máxima. Un arco con flechas añade +10% de probabilidad de golpe crítico, pero todos salvo el Rastreador pierden 25 de Precisión con él. Una mascota domada lucha a tu lado, incluso contra el Campeón Astado.",
+  "In duels, tournaments and attacks on other heroes your pet fights too: its blow is never harder than your own usual blow. A bow works there as well and uses one arrow per duel, or one per blow when you attack a hero.": "En duelos, torneos y ataques a otros héroes tu mascota también lucha: su golpe nunca es más fuerte que tu golpe habitual. El arco también funciona allí y gasta una flecha por duelo, o una por golpe cuando atacas a un héroe.",
+  "{0}'s {1} strikes: {2} damage.": "{0}: su mascota {1} golpea, {2} de daño.",
+  "{0}'s {1} misses.": "{0}: su mascota {1} falla.",
+  "{0} Your {1} strikes {2}: {3} damage.": "{0} Tu mascota {1} golpea a {2}: {3} de daño.",
+  "{0} Your {1} misses.": "{0} Tu mascota {1} falla.",
 };

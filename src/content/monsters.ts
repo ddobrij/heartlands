@@ -425,6 +425,8 @@ export const COMBAT = {
   maxBlowShare: 60,
   /** A bow with arrows: extra critical-hit chance (%). */
   bowCrit: 10,
+  /** A bow with arrows costs everyone but the Pathfinder this much Accuracy (in any fight). */
+  bowAccuracy: 25,
   fleeMax: 90,
   /** A killed city animal comes back to its street after this many seconds. */
   cityRespawnSeconds: 180,

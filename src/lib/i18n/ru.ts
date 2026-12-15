@@ -4248,4 +4248,10 @@ export const RU: Dict = {
   "You drink while the monster sleeps.": "Вы пьёте, пока монстр спит.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Заклинания сна действуют только на диких монстров. Спящий монстр не бьёт, пока вы его бьёте, пьёте зелья или приручаете, и от него всегда можно уйти. После каждого вашего хода он может проснуться: {0}% у заклинаний базовых классов, реже у заклинаний мастерств.",
   "Worn gear is not in the list: take it off first.": "Надетого снаряжения нет в списке: сначала снимите его.",
+  "One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit, but everyone except a Pathfinder loses 25 Accuracy with it. A tamed pet fights beside you, even against the Horned Champion.": "Один удар никогда не отнимает больше 60% полного здоровья. Лук со стрелами даёт +10% к шансу критического удара, но у всех, кроме Следопыта, с луком меткость −25. Прирученный питомец сражается рядом с вами, даже против Рогатого чемпиона.",
+  "In duels, tournaments and attacks on other heroes your pet fights too: its blow is never harder than your own usual blow. A bow works there as well and uses one arrow per duel, or one per blow when you attack a hero.": "В дуэлях, турнирах и при нападении на других героев питомец тоже сражается: его удар никогда не сильнее вашего обычного удара. Лук там тоже действует и тратит одну стрелу за дуэль или одну за удар, когда вы нападаете на героя.",
+  "{0}'s {1} strikes: {2} damage.": "{0}: питомец {1} бьёт, {2} урона.",
+  "{0}'s {1} misses.": "{0}: питомец {1} промахивается.",
+  "{0} Your {1} strikes {2}: {3} damage.": "{0} Ваш питомец {1} бьёт {2}: {3} урона.",
+  "{0} Your {1} misses.": "{0} Ваш питомец {1} промахивается.",
 };

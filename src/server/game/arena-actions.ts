@@ -1,5 +1,5 @@
 
-import { heroSpellPower } from "./smithing";
+import { heroSpellPower, wearsBow } from "./smithing";
 import "server-only";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
 import { classTitle } from "@/content/classes";
@@ -14,7 +14,7 @@ import { hpPeriod, hpRegen, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { activePet } from "./taming";
 import { duel, type Duelist } from "./duel";
-import { armed, deathData } from "./fight-actions";
+import { armed, arrowsLeft, deathData, spendArrow } from "./fight-actions";
 import { giveItems, saveCharacter } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -33,10 +33,12 @@ const ringOf = (c: { inCity: boolean; insideMine: string | null; x: number; y: n
 
 const wayWord = (w: string | null) => (w && isRingWay(w) ? RING_WAYS[w].word : null);
 
-export function duelist(c: Character): Duelist {
-  const f = armed(c, c.maxHp);
+/** A hero as a duellist: worn gear (a bow only with arrows) and the pet at their side. */
+export function duelist(c: Character, arrows = 0, now = new Date()): Duelist {
+  const f = armed(c, c.maxHp, arrows);
   return {
     ...f,
+    pet: activePet(c.pet, c.petUntil, now),
     name: c.name,
     maxHp: c.maxHp,
     maxMana: c.maxMana,
@@ -185,7 +187,10 @@ async function accept(c: Character, id: unknown, now: Date) {
   const foe = await db.character.findUnique({ where: { id: ch.characterId }, include: { fight: true, gear: true } });
   if (!foe) return jsonError("That challenge is gone.", 400);
 
-  const result = duel(duelist(c), duelist(foe), serverRng);
+  const [myArrows, foeArrows] = await Promise.all([arrowsLeft(c.id), arrowsLeft(foe.id)]);
+  const result = duel(duelist(c, myArrows, now), duelist(foe, foeArrows, now), serverRng);
+  // A bow shoots one arrow per duel.
+  for (const [h, n] of [[c, myArrows], [foe, foeArrows]] as const) if (n > 0 && wearsBow(h.gear)) await spendArrow(h.id);
   const iWon = result.winner === 0;
   const r = iWon ? elo(c.arenaRating, foe.arenaRating) : elo(foe.arenaRating, c.arenaRating);
   const pot = winnings(ch.stake);

@@ -151,10 +151,10 @@ export const SIGNATURES: Signature[] = [
   { word: "FEATHER CLOAK OF THE ELDEST SPIRITCALLER", boost: 75, bonus: { reflect: 22 }, kinds: ["armor"], cls: "spiritcaller", description: "Spiritcallers' armour. Works only for Spiritcallers." },
   { word: "TOTEM SHIELD OF THE BOUND BEASTS SPIRITS", boost: 77, bonus: { block: 18 }, kinds: ["shield"], cls: "spiritcaller", description: "Spiritcallers' shield. Works only for Spiritcallers." },
   // Pathfinders
-  { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 100, bonus: { ripper: 100 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
-  { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 80, bonus: { accuracy: 45 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
-  { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 80, bonus: { ripper: 90 }, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
-  { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 90, bonus: { agility: 290 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
+  { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 150, bonus: { ripper: 100 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
+  { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 133, bonus: { accuracy: 50 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
+  { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 100, bonus: { ripper: 100 }, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
+  { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 100, bonus: { agility: 333 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
   // Stormcallers
   { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 50, bonus: { knowledge: 55 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },
   { word: "FLAWLESS ROBE OF THE THUNDERING CALLERS", boost: 50, bonus: { knowledge: 45 }, kinds: ["armor"], cls: "stormcaller", description: "Stormcallers' armour. Works only for Stormcallers." },
