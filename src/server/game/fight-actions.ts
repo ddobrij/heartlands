@@ -69,7 +69,7 @@ function venomBite(fight: { venom: number; monster: string; monsterHp: number })
 export type Loot = { key: string } | { gear: { kind: string; name: string; power: number; level: number; durability: number } };
 
 async function respond(characterId: string, now: Date, log: string[], loot?: Loot[], picture?: string) {
-  return Response.json({ character: await loadView(characterId, now), log, ...(loot?.length ? { loot } : {}), ...(picture ? { picture } : {}) });
+  return Response.json({ character: await loadView(characterId, now), log, ...(loot?.length ? { loot } : {}), ...(picture ? { scene: picture } : {}) });
 }
 
 /** Runs all writes in one transaction, only if the character did not change meanwhile. */
@@ -327,7 +327,7 @@ async function settleRound(
     ]);
     log.push(...(await progressTutorial(character.id, slot ? "kill_city" : "kill_wild")));
     const loot: Loot[] = [...drops.map((key) => ({ key })), ...(foundGear ? [{ gear: foundGear }] : [])];
-    return respond(character.id, now, log, loot, scene ? scene.after : undefined);
+    return respond(character.id, now, log, loot, trial && scene ? trial : undefined);
   }
 
   // Everyone on this place sees the blows, not only the kill.

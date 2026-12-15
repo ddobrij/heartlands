@@ -34,11 +34,29 @@ export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300
  * painted scenes: the foe before the fight (public/trials/<key>.webp), fallen
  * after it, and the words of the victory.
  */
-export const TRIAL_SCENES: Partial<Record<MasteryKey, { monster: "trial_gladiator"; before: string; after: string; win: string[] }>> = {
+export type TrialScene = {
+  monster: "trial_gladiator";
+  before: string;
+  after: string;
+  /** The fallen scene comes alive: glowing spots (% of the picture), dust and sparks. */
+  glows: { x: number; y: number; r: number }[];
+  fx: ("fog" | "embers")[];
+  glow: string;
+  win: string[];
+};
+export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   pitfighter: {
     monster: "trial_gladiator",
     before: "/trials/pitfighter.webp",
     after: "/trials/pitfighter-down.webp",
+    // The dropped helmet, the bloody blade and the light through the far arch.
+    glows: [
+      { x: 76, y: 62, r: 7 },
+      { x: 30, y: 80, r: 8 },
+      { x: 90, y: 9, r: 7 },
+    ],
+    fx: ["fog", "embers"],
+    glow: "#fbbf24",
     win: [
       "Varro the Unbroken staggers, drops his blade and sinks onto the sand. His helmet rolls away in the dust.",
       "For a heartbeat the stands are silent. Then the whole arena roars, and the roar is your name.",

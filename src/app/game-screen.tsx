@@ -43,7 +43,8 @@ import { TraderStall } from "./quests";
 import { ClassTrainer } from "./classes";
 import { ArenaPanel } from "./arena";
 import { SpellPicker } from "./spells";
-import { CLASSES, MASTERIES, UNBINDER, heroMark } from "@/content/classes";
+import { CLASSES, MASTERIES, TRIAL_SCENES, UNBINDER, heroMark, isMasteryKey, type TrialScene } from "@/content/classes";
+import { LivingPortrait } from "./living-portrait";
 import { ARENA } from "@/content/arena";
 import { CASTLES, SIEGE } from "@/content/castles";
 import { CastlePanel } from "./castle";
@@ -59,7 +60,7 @@ import { WorldMap } from "./world-map";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
 import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
 
-type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[]; picture?: string };
+type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[]; scene?: string };
 type View =
   | "here"
   | "hero"
@@ -114,13 +115,8 @@ export function GameScreen({
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [loot, setLoot] = useState<Loot[]>([]);
-  // A painted scene that came with the last result (a won trial).
+  // A won trial with a painted scene (its mastery key).
   const [picture, setPicture] = useState<string | null>(null);
-  const pictureRef = useRef<HTMLImageElement>(null);
-  // A won trial: bring the scene and its words into view once.
-  useEffect(() => {
-    if (picture) pictureRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [picture]);
   // A new fight result closes any open loot details.
   const [lootId, setLootId] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +134,7 @@ export function GameScreen({
       queryClient.setQueryData(["character"], { character: data.character });
       setLog(data.log?.length ? data.log : done ? [done] : []);
       setLoot(data.loot ?? []);
-      setPicture(data.picture ?? null);
+      setPicture(data.scene ?? null);
       setLootId((n) => n + 1);
       return true;
     } catch (err) {
@@ -154,13 +150,8 @@ export function GameScreen({
 
   const messages = (
     <>
-      {picture && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={picture}
-          alt=""
-          ref={pictureRef}
-          className="mx-auto w-full max-w-[18rem] rounded border-2 border-amber-600 shadow-lg shadow-amber-900/40" />
+      {picture && isMasteryKey(picture) && TRIAL_SCENES[picture] && (
+        <TrialScenePicture key={picture + lootId} scene={TRIAL_SCENES[picture]!} seed={picture} />
       )}
       {log.length > 0 && (
         <div className="flex flex-col gap-1 text-amber-300">
@@ -511,6 +502,25 @@ function Guide({
 }
 
 /** One line of the action log; level-ups, guide tasks and skill growth stand out. */
+/** A won trial: the fallen foe, coming alive with a flash, brought into view once. */
+function TrialScenePicture({ scene, seed }: { scene: TrialScene; seed: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [alive, setAlive] = useState(false);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const t = setTimeout(() => setAlive(true), 400);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="relative mx-auto aspect-[608/826] w-full max-w-[18rem] overflow-hidden rounded border-2 border-amber-600 shadow-lg shadow-amber-900/40"
+    >
+      <LivingPortrait src={scene.after} glows={scene.glows} fx={scene.fx} color={scene.glow} alive={alive} seed={seed} />
+    </div>
+  );
+}
+
 function LogLine({ line }: { line: string }) {
   if (
     line.startsWith("Task done:") ||
