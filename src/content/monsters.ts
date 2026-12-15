@@ -350,6 +350,13 @@ export const MONSTERS = {
     xp: 650,
     hide: 5,
   },
+  // The Stormcaller's trial: Thessaly's old teacher in his tower.
+  trial_sage: {
+    ...wild("Old Corwen of the Tower", 50, "Thessaly's first teacher. A ward of storm-wind turns most blows aside; only poison creeps past it."),
+    hp: 1300,
+    xp: 650,
+    hide: 5,
+  },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
     hp: 1300,

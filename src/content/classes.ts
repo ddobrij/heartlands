@@ -35,14 +35,14 @@ export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300
  * after it, and the words of the victory.
  */
 export type TrialScene = {
-  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter";
+  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter" | "trial_sage";
   /** What happens as the foe comes out (after the trainer's words). */
   intro: string;
   before: string;
   after: string;
   /** The fallen scene comes alive: glowing spots (% of the picture), dust and sparks. */
   glows: { x: number; y: number; r: number }[];
-  fx: ("fog" | "embers" | "souls" | "snow" | "rain" | "fireflies")[];
+  fx: ("fog" | "embers" | "souls" | "snow" | "rain" | "fireflies" | "lightning")[];
   /** Width / height of the fallen picture. */
   ratio: number;
   glow: string;
@@ -107,6 +107,27 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
       "Kell slides down against a mossy rock. His bow clatters into the ferns, the arrows scatter across the wet path.",
       "For a long moment there is only the rain and the stream. Then he laughs quietly, without opening his eyes.",
       "«Nobody has followed me this far in ten winters,» he says. «The forest will show you every trail now. Do not make it regret it.»",
+    ],
+  },
+  stormcaller: {
+    monster: "trial_sage",
+    intro: "Thunder rolls over the forest outside the tower window. Old Corwen closes his book, takes up his staff, and the candle flames bend towards you.",
+    before: "/trials/stormcaller.webp",
+    after: "/trials/stormcaller-down.webp",
+    // The two candlesticks, the fire basket and the storm light in the window.
+    glows: [
+      { x: 20, y: 45, r: 6 },
+      { x: 81, y: 42, r: 6 },
+      { x: 93, y: 72, r: 6 },
+      { x: 8, y: 30, r: 8 },
+    ],
+    fx: ["lightning", "embers"],
+    glow: "#fde68a",
+    ratio: 612 / 826,
+    win: [
+      "The staff slips from Corwen's hand and rolls across the floor. The old man sinks down among his scattered pages.",
+      "Lightning flashes in the window — and for a moment it lights only you. The candles stand straight again.",
+      "«Thessaly was the last to do that,» he murmurs, smoothing a crumpled page. «Go to her. The storm listens to you now — so speak carefully.»",
     ],
   },
 };

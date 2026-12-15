@@ -104,7 +104,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
           {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:
           poison goes through any hide. Losing the trial is a death like any other: you lose the experience of your current level. A Pitfighter-to-be
-          meets no stone warden but a living one on the sand: Varro the Unbroken, Brakka&apos;s old champion, just as strong and just as hard to wound. A Spiritcaller-to-be faces Ahto the Drum-Keeper and the spirits of his drum; a Pathfinder-to-be, Kell the Silent in the rainy woods.
+          meets no stone warden but a living one on the sand: Varro the Unbroken, Brakka&apos;s old champion, just as strong and just as hard to wound. A Spiritcaller-to-be faces Ahto the Drum-Keeper and the spirits of his drum; a Pathfinder-to-be, Kell the Silent in the rainy woods; a Stormcaller-to-be, Old Corwen in his tower.
         </P>
         <P>
           Whenever you take a class, take a mastery or go to {UNBINDER.name} at {at(UNBINDER.x, UNBINDER.y)}, your stats go back to a fresh
