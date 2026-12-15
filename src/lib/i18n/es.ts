@@ -4259,4 +4259,5 @@ export const ES: Dict = {
   "{0}'s {1} misses.": "{0}: su mascota {1} falla.",
   "{0} Your {1} strikes {2}: {3} damage.": "{0} Tu mascota {1} golpea a {2}: {3} de daño.",
   "{0} Your {1} misses.": "{0} Tu mascota {1} falla.",
+  "from level 250 takes 44% less damage from other heroes' spells and 33% less from their blows and pets": "desde el nivel 250 recibe un 44% menos de daño de los hechizos de otros héroes y un 33% menos de sus golpes y mascotas",
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { duel, pvpStrike, type Duelist } from "@/server/game/duel";
-import { MASTERIES } from "@/content/classes";
+import { MASTERIES, heroWard } from "@/content/classes";
 import { SIGNATURES } from "@/content/runes";
 
 const rng = { int: (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)), chance: (p: number) => Math.random() * 100 < p };
@@ -43,5 +43,14 @@ describe("pets in PvP", () => {
     const ward = SIGNATURES.find((s) => s.word === "UNBREAKABLE WARD OF THE CRUEL HEX WEAVER")!;
     expect(ward.boost).toBe(100);
     expect(ward.bonus).toEqual({ mana: 444, life: 444 });
+  });
+
+  it("from level 250 a Hexlord takes less damage from heroes", () => {
+    expect(heroWard({ mastery: "hexlord", level: 249 })).toBeNull();
+    expect(heroWard({ mastery: "hexlord", level: 250 })).toEqual({ spell: 44, blow: 33 });
+    expect(heroWard({ mastery: "starseer", level: 300 })).toBeNull();
+    const fixed = { int: (a: number, b: number) => Math.round((a + b) / 2), chance: () => false };
+    const hit = (ward: { spell: number; blow: number } | null) => pvpStrike(hero, { ...hero, ward }, null, fixed).damage;
+    expect(hit({ spell: 44, blow: 33 })).toBe(Math.max(1, Math.round((hit(null) * 67) / 100)));
   });
 });

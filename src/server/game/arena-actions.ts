@@ -2,7 +2,7 @@
 import { heroSpellPower, wearsBow } from "./smithing";
 import "server-only";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
-import { classTitle } from "@/content/classes";
+import { classTitle, heroWard } from "@/content/classes";
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
@@ -39,6 +39,7 @@ export function duelist(c: Character, arrows = 0, now = new Date()): Duelist {
   return {
     ...f,
     pet: activePet(c.pet, c.petUntil, now),
+    ward: heroWard(c),
     name: c.name,
     maxHp: c.maxHp,
     maxMana: c.maxMana,

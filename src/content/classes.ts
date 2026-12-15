@@ -164,7 +164,7 @@ export const CLASSES: Record<ClassKey, { name: string; bonus: ClassBonus; perk?:
 };
 
 export const MASTERIES: Record<MasteryKey, { name: string; from: ClassKey; bonus: ClassBonus; tame?: number; perk?: string; gift?: Gift; trainer: Trainer; description: string }> = {
-  hexlord: { name: "Hexlord", from: "spellweaver", bonus: { attack: 0, defense: -20, magic: 40 }, trainer: { name: "The Hex Queen", x: -188, y: 161 }, description: "Curses that eat through any armour." },
+  hexlord: { name: "Hexlord", from: "spellweaver", bonus: { attack: 0, defense: -20, magic: 40 }, perk: "from level 250 takes 44% less damage from other heroes' spells and 33% less from their blows and pets", trainer: { name: "The Hex Queen", x: -188, y: 161 }, description: "Curses that eat through any armour." },
   starseer: { name: "Starseer", from: "spellweaver", bonus: { attack: -40, defense: 0, magic: 40 }, trainer: { name: "Old Sabeth the Stargazer", x: 153, y: 147 }, description: "Reads fate in the sky and rewrites it." },
   nightblade: { name: "Nightblade", from: "sworn_blade", bonus: { attack: 40, defense: -20, magic: -20 }, perk: "a blade in each hand (soon)", trainer: { name: "The Masked One", x: -214, y: 14 }, description: "Strikes from the shadows, twice." },
   ironknight: { name: "Ironknight", from: "sworn_blade", bonus: { attack: 20, defense: 20, magic: -40 }, trainer: { name: "Sir Gareth Steelhand", x: -221, y: -69 }, description: "A wall of steel that hits back." },
@@ -254,3 +254,11 @@ export const MASTERY_MARK: Record<MasteryKey, string> = {
 };
 export const heroMark = (heroClass: string | null, mastery: string | null = null) =>
   mastery && mastery in MASTERY_MARK ? MASTERY_MARK[mastery as MasteryKey] : heroClass && heroClass in CLASS_MARK ? CLASS_MARK[heroClass as ClassKey] : "@";
+
+/** The Hexlord's dark ward: from this level, less damage from other heroes (%): spells, and blows and pets. */
+export const HEX_WARD = { mastery: "hexlord", level: 250, spell: 44, blow: 33 } as const;
+
+/** A hero's ward against other heroes, if they have one. */
+export function heroWard(c: { mastery: string | null; level: number }) {
+  return c.mastery === HEX_WARD.mastery && c.level >= HEX_WARD.level ? { spell: HEX_WARD.spell, blow: HEX_WARD.blow } : null;
+}

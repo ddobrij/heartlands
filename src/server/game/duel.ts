@@ -7,10 +7,14 @@ import { SPELLS, SPELL_RULES, type SpellDef, type SpellKey } from "@/content/spe
 import { blocks, reflected, strike, type Fighter, type Rng } from "./combat";
 import { poisonDamage } from "./smithing";
 
-export type Duelist = Fighter & { /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
+export type Duelist = Fighter & { /** A tamed pet fights at its owner's side. */ pet?: MonsterKey | null; /** Less damage from other heroes (%), see HEX_WARD. */ ward?: { spell: number; blow: number } | null; name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
 
 /** lastStand / mirror: the foe's actions they still cover. */
 type State = { hp: number; mana: number; stamina: number; lastStand: number; mirror: number };
+
+/** Damage after the target's ward, if any. */
+const warded = (foe: Duelist, kind: "spell" | "blow", n: number) =>
+  foe.ward && n > 0 ? Math.max(1, Math.round((n * (100 - foe.ward[kind])) / 100)) : n;
 
 const meleeGuess = (a: Fighter, d: Fighter) => {
   const at = (a.strength + a.attack) / 2;
@@ -63,7 +67,7 @@ function petBlow(owner: Duelist, foe: Duelist, rng: Rng): { damage: number; line
   const pet = MONSTERS[owner.pet];
   const s = strike(pet, foe, rng);
   if (s.damage <= 0) return { damage: 0, line: `${owner.name}'s ${pet.name} misses.` };
-  const damage = Math.min(s.damage, Math.max(1, Math.round(meleeGuess(owner, foe))));
+  const damage = warded(foe, "blow", Math.min(s.damage, Math.max(1, Math.round(meleeGuess(owner, foe)))));
   return { damage, line: `${owner.name}'s ${pet.name} strikes: ${damage} damage.` };
 }
 
@@ -96,7 +100,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
     } else if (spell && spell.kind !== "strike") {
       mine.mana -= spell.cost;
       const dmg = Math.max(1, Math.round(spell.power * me.power * (rng.int(100 - SPELL_RULES.spread, 100 + SPELL_RULES.spread) / 100)));
-      let hit = dmg;
+      let hit = warded(foe, "spell", dmg);
       let bounced = 0;
       if (theirs.mirror > 0) {
         bounced = Math.floor((hit * SPELL_RULES.mirrorDuel) / 100);
@@ -112,7 +116,8 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
       } else log.push(`${me.name} casts ${spell.name}: ${hit} damage.${mirrorText}`);
     } else {
       if (spell) mine.stamina -= spell.cost;
-      const { s, dmg } = blow(me, foe, spell?.power ?? 0, rng);
+      const { s, dmg: raw } = blow(me, foe, spell?.power ?? 0, rng);
+      const dmg = warded(foe, "blow", raw);
       const name = spell ? `${spell.name}! ` : "";
       if (s.result === "miss") log.push(`${name}${me.name} misses.`);
       else if (s.result === "block") log.push(`${name}${foe.name} blocks the blow.`);
@@ -173,7 +178,7 @@ function heroStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng)
   if (spell && spell.kind !== "strike") {
     const crit = rng.chance(PVP.spellCritChance);
     const raw = spell.power * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1);
-    const hit = pvpSoftCap(Math.max(1, Math.round(raw)), foe.maxHp);
+    const hit = warded(foe, "spell", pvpSoftCap(Math.max(1, Math.round(raw)), foe.maxHp));
     const heal = spell.kind === "drain" ? Math.floor((hit * SPELL_RULES.drainShare) / 100) : 0;
     const what = crit ? `${spell.name}! A critical hit on ${foe.name}: ${hit} damage.` : `${spell.name}: ${hit} damage to ${foe.name}.`;
     return { damage: hit, heal, line: heal ? `${what} +${heal} health.` : what };
@@ -186,7 +191,7 @@ function heroStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng)
   const top = Math.max(att.attack, att.strength), low = Math.min(foe.agility, foe.defense);
   const hit = rolled.result === "crit" ? { result: "crit" as const, damage: Math.round(((top * top) / Math.max(1, top + low)) * COMBAT.critMultiplier) } : rolled;
   const s = hit.result !== "miss" && blocks(foe, rng) ? { result: "block" as const, damage: 0 } : hit;
-  const dmg = s.damage > 0 ? pvpSoftCap(s.damage + poisonDamage(me.poison ?? 0), foe.maxHp) : 0;
+  const dmg = s.damage > 0 ? warded(foe, "blow", pvpSoftCap(s.damage + poisonDamage(me.poison ?? 0), foe.maxHp)) : 0;
   const name = spell ? `${spell.name}! ` : "";
   if (s.result === "miss") return { damage: 0, heal: 0, line: `${name}You miss ${foe.name}.` };
   if (s.result === "block") return { damage: 0, heal: 0, line: `${name}${foe.name} blocks the blow.` };

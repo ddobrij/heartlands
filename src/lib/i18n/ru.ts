@@ -4254,4 +4254,5 @@ export const RU: Dict = {
   "{0}'s {1} misses.": "{0}: питомец {1} промахивается.",
   "{0} Your {1} strikes {2}: {3} damage.": "{0} Ваш питомец {1} бьёт {2}: {3} урона.",
   "{0} Your {1} misses.": "{0} Ваш питомец {1} промахивается.",
+  "from level 250 takes 44% less damage from other heroes' spells and 33% less from their blows and pets": "с 250 уровня получает на 44% меньше урона от заклинаний других героев и на 33% меньше от их ударов и питомцев",
 };
