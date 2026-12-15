@@ -132,6 +132,7 @@ export const MONSTER_ICON: Record<string, string> = {
   trial_warden: "metal-golem-head",
   trial_gladiator: "crested-helmet",
   trial_shaman: "wolf-howl",
+  trial_hunter: "pocket-bow",
   griffin: "griffin-symbol",
   unicorn: "unicorn",
   emerald_dragon: "spiked-dragon-head",

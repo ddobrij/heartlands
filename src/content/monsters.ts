@@ -343,6 +343,13 @@ export const MONSTERS = {
     xp: 650,
     hide: 5,
   },
+  // The Pathfinder's trial: a hunter who has never lost a trail.
+  trial_hunter: {
+    ...wild("Kell the Silent", 50, "Rhun's best tracker, wet with rain and quick as a lynx. He slips aside from almost every blow; only poison finds him."),
+    hp: 1300,
+    xp: 650,
+    hide: 5,
+  },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
     hp: 1300,

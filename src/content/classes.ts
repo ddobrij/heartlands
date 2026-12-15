@@ -35,14 +35,16 @@ export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300
  * after it, and the words of the victory.
  */
 export type TrialScene = {
-  monster: "trial_gladiator" | "trial_shaman";
+  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter";
   /** What happens as the foe comes out (after the trainer's words). */
   intro: string;
   before: string;
   after: string;
   /** The fallen scene comes alive: glowing spots (% of the picture), dust and sparks. */
   glows: { x: number; y: number; r: number }[];
-  fx: ("fog" | "embers" | "souls" | "snow")[];
+  fx: ("fog" | "embers" | "souls" | "snow" | "rain" | "fireflies")[];
+  /** Width / height of the fallen picture. */
+  ratio: number;
   glow: string;
   win: string[];
 };
@@ -60,6 +62,7 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
     ],
     fx: ["fog", "embers"],
     glow: "#fbbf24",
+    ratio: 608 / 826,
     win: [
       "Varro the Unbroken staggers, drops his blade and sinks onto the sand. His helmet rolls away in the dust.",
       "For a heartbeat the stands are silent. Then the whole arena roars, and the roar is your name.",
@@ -79,10 +82,31 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
     ],
     fx: ["fog", "souls", "snow"],
     glow: "#a5f3fc",
+    ratio: 508 / 590,
     win: [
       "The drum falls silent. Ahto sinks down against a mossy stone, the beater slips from his fingers into the snow.",
       "The smoke of the fire stops and hangs in the air. Then, one by one, the spirits leave him — and settle around you.",
       "«So the drum has chosen,» the old man whispers, smiling with closed eyes. «Listen to them. They never lie — they only speak softly.»",
+    ],
+  },
+  pathfinder: {
+    monster: "trial_hunter",
+    intro: "A twig snaps somewhere in the ferns — on purpose. Kell the Silent steps out of the rain with an arrow already on the string.",
+    before: "/trials/pathfinder.webp",
+    after: "/trials/pathfinder-down.webp",
+    // The stream behind him, his knife in the moss and the fallen bow.
+    glows: [
+      { x: 42, y: 46, r: 7 },
+      { x: 80, y: 71, r: 6 },
+      { x: 70, y: 87, r: 7 },
+    ],
+    fx: ["fog", "rain", "fireflies"],
+    glow: "#d9f99d",
+    ratio: 742 / 986,
+    win: [
+      "Kell slides down against a mossy rock. His bow clatters into the ferns, the arrows scatter across the wet path.",
+      "For a long moment there is only the rain and the stream. Then he laughs quietly, without opening his eyes.",
+      "«Nobody has followed me this far in ten winters,» he says. «The forest will show you every trail now. Do not make it regret it.»",
     ],
   },
 };

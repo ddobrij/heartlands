@@ -514,7 +514,8 @@ function TrialScenePicture({ scene, seed }: { scene: TrialScene; seed: string })
   return (
     <div
       ref={ref}
-      className="relative mx-auto aspect-[608/826] w-full max-w-[18rem] overflow-hidden rounded border-2 border-amber-600 shadow-lg shadow-amber-900/40"
+      style={{ aspectRatio: scene.ratio }}
+      className="relative mx-auto w-full max-w-[18rem] overflow-hidden rounded border-2 border-amber-600 shadow-lg shadow-amber-900/40"
     >
       <LivingPortrait src={scene.after} glows={scene.glows} fx={scene.fx} color={scene.glow} alive={alive} seed={seed} />
     </div>
