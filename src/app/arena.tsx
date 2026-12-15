@@ -138,7 +138,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
             ),
           )}
         </div>
-        <RingMap at={me} boss={!!b?.here} mark={heroMark(c.heroClass)} />
+        <RingMap at={me} boss={!!b?.here} mark={heroMark(c.heroClass, c.mastery)} />
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (

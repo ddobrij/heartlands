@@ -124,7 +124,7 @@ export function withClass<T extends { strength: number; attack: number; agility:
   return { ...f, strength: Math.round(f.strength * a), attack: Math.round(f.attack * a), agility: Math.round(f.agility * d), defense: Math.round(f.defense * d) };
 }
 
-/** The hero's mark on the mini map: one sign per class (masteries keep their class's). */
+/** The hero's mark on the mini map: one sign per class (a mastery has its own, below). */
 export const CLASS_MARK: Record<ClassKey, string> = {
   spellweaver: "✧", // a star of power
   sworn_blade: "†", // a sword
@@ -133,4 +133,20 @@ export const CLASS_MARK: Record<ClassKey, string> = {
   wildborn: "Ψ", // claws and horns
   grovekeeper: "❦", // a leaf
 };
-export const heroMark = (heroClass: string | null) => (heroClass && heroClass in CLASS_MARK ? CLASS_MARK[heroClass as ClassKey] : "@");
+/** Each mastery has its own sign. */
+export const MASTERY_MARK: Record<MasteryKey, string> = {
+  hexlord: "⛧", // an upturned star: curses
+  starseer: "☾", // the moon and stars
+  nightblade: "‡", // two blades
+  ironknight: "♞", // a knight
+  duskwarden: "☯\uFE0E", // light and night
+  truthseeker: "☀\uFE0E", // holy fire
+  bonelord: "♰", // a dead knight's cross
+  soulbinder: "⚰\uFE0E", // a coffin
+  pitfighter: "ж", // crossed fists
+  spiritcaller: "ᛟ", // a rune of the spirits
+  pathfinder: "➶", // an arrow
+  stormcaller: "ϟ", // lightning
+};
+export const heroMark = (heroClass: string | null, mastery: string | null = null) =>
+  mastery && mastery in MASTERY_MARK ? MASTERY_MARK[mastery as MasteryKey] : heroClass && heroClass in CLASS_MARK ? CLASS_MARK[heroClass as ClassKey] : "@";

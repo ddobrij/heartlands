@@ -939,7 +939,7 @@ function Here({
         onMove={onMove}
         diagonal={show("diagonal")}
       />
-      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass)} />}
+      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass, c.mastery)} />}
       {players}
       {messages}
       {kit}
@@ -1537,7 +1537,7 @@ function WorldList({ pos }: { pos: Pos }) {
       <p className="text-xs text-zinc-500">
         The world map is 600 × 600; the capital is its centre [0, 0]. The
         further from it, the stronger the monsters. Legend: @ you (or your
-        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper), ■ building or city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
+        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper; masteries: ⛧ Hexlord, ☾ Starseer, ‡ Nightblade, ♞ Ironknight, ☯︎ Duskwarden, ☀︎ Truthseeker, ♰ Bonelord, ⚰︎ Soulbinder, ж Pitfighter, ᛟ Spiritcaller, ➶ Pathfinder, ϟ Stormcaller), ■ building or city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
       </p>
     </div>
   );
