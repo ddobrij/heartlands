@@ -446,8 +446,8 @@ export const ripperUpChance = (skill: number) => (skill >= RIPPER.maxSkill ? 0 :
 export const HUNTING = {
   startSkill: 10,
   maxSkill: 500,
-  /** Encounter chance (%) = factor × √skill, rounded down: 9% at 10, 30% at 100, 67% at 500. */
-  factor: 3,
+  /** Encounter chance (%) = factor × √skill, rounded down: 6% at 10, 21% at 100, 46% at 500 (was 3 ×, cut by 30% on 17.12.2026). */
+  factor: 2.1,
 };
 
 /** Encounter chance (%) for a Hunting skill. */
