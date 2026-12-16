@@ -1427,6 +1427,7 @@ export const RU: Dict = {
   "Yarrow": "Тысячелистник",
   "Yellow flowers from wet ground. Clears the head.": "Жёлтые цветы с сырой земли. Проясняют голову.",
   "Yew Log": "Тисовое бревно",
+  "To the bottom": "Вниз страницы",
   "Zander": "Судак",
   "Zinc Ore": "Цинковая руда",
   "+{0}% spell strength per point": "+{0}% к силе заклинаний за очко",

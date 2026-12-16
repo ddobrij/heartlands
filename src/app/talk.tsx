@@ -22,6 +22,7 @@ import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./
 import { ClanPage } from "./clan";
 import { Online } from "./hero";
 import { Top } from "./ahead";
+import { ScrollDown } from "./scroll-down";
 
 type Page =
   | { kind: "menu" }
@@ -117,6 +118,7 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
       {page.kind === "topic" && <ForumTopic id={page.id} onWrite={(to) => setPage({ kind: "mail", to })} />}
       {page.kind === "library" && <Library open={(book) => setPage({ kind: "book", book })} />}
       {page.kind === "book" && <Book book={page.book} />}
+      {(page.kind === "library" || page.kind === "book" || page.kind === "mail" || page.kind === "gold" || page.kind === "parcel") && <ScrollDown />}
 
       <Divider />
       <Menu>

@@ -1427,6 +1427,7 @@ export const ES: Dict = {
   "Yarrow": "Milenrama",
   "Yellow flowers from wet ground. Clears the head.": "Flores amarillas de tierra húmeda. Despeja la cabeza.",
   "Yew Log": "Tronco de tejo",
+  "To the bottom": "Al final de la página",
   "Zander": "Lucioperca",
   "Zinc Ore": "Mineral de zinc",
   "+{0}% spell strength per point": "+{0}% de fuerza de hechizo por punto",
