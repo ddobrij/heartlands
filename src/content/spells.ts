@@ -152,14 +152,6 @@ export const SPELLS = {
   // Scrolls: found on wild monsters, read once to learn for good.
   greed: { ...S("Greed", "aura", 0, 50, 15, "all", "Coins seem to find your purse."), scroll: true, aura: { gold: 100 }, minutes: 30 },
   regeneration: { ...S("Regeneration", "aura", 0, 30, 15, "all", "Wounds close while you walk."), scroll: true, aura: { regen: 3 }, minutes: 20 },
-  hunter: { ...S("Hunter", "aura", 0, 60, 25, "all", "You know where the good parts are."), scroll: true, aura: { ripper: 60 }, minutes: 30 },
-  war_totem: { ...S("War Totem", "aura", 0, 70, 30, "all", "A painted pole hums with battle."), scroll: true, aura: { attack: 15, defense: 15 }, minutes: 15 },
-  thorns: { ...S("Thorns", "aura", 0, 70, 35, "all", "Whoever strikes you bleeds."), scroll: true, aura: { reflect: 20 }, minutes: 15 },
-  wisdom: { ...S("Wisdom", "aura", 0, 80, 40, "all", "Old words come easily."), scroll: true, aura: { magic: 20 }, minutes: 15 },
-  guardian: { ...S("Guardian", "aura", 0, 90, 45, "all", "A quiet shape stands at your shoulder."), scroll: true, aura: { block: 15, defense: 10 }, minutes: 15 },
-  berserker_form: { ...S("Berserker Form", "form", 25, 60, 20, "all", "Your blood runs hot."), scroll: true, formAttack: 15 },
-  beast_form: { ...S("Beast Form", "form", 40, 100, 40, "all", "Claws, fur and a hunter's heart."), scroll: true, formAttack: 25 },
-  storm_lord_form: { ...S("Storm Lord Form", "form", 60, 150, 60, "all", "Lightning wears your face."), scroll: true, formAttack: 35 },
   door: {
     ...S("Door", "door", 0, 30, 15, "all", "Leave a door where you stand, walk anywhere, and step back through it."),
     scroll: true,
@@ -167,7 +159,6 @@ export const SPELLS = {
   },
   summon_wolf: { ...S("Summon Wolf", "summon", 5, 50, 25, "all", "A spirit wolf runs out of the mist."), scroll: true, creature: "Spirit Wolf", share: 35 },
   summon_golem: { ...S("Summon Golem", "summon", 6, 90, 45, "all", "Stones stand up and walk."), scroll: true, creature: "Stone Golem", share: 45 },
-  summon_shade: { ...S("Summon Shade", "summon", 7, 130, 60, "all", "Your shadow steps off the ground."), scroll: true, creature: "Shade", share: 55 },
 } satisfies Record<string, SpellDef>;
 
 export type SpellKey = keyof typeof SPELLS;

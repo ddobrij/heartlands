@@ -206,7 +206,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>
           Scrolls drop from wild monsters ({SPELL_RULES.scrollChance}% a kill, more with Ripper), at most {SPELL_RULES.scrollLevelGap} levels above the
           monster. Read one in Inventory → Scrolls to learn its spell for good; anyone can, from the spell&apos;s level. Auras last some minutes and
-          can be cast anywhere; forms and summons work in monster fights only, not in duels. One aura at a time: a new one replaces the old.
+          can be cast anywhere; summons work in monster fights only, not in duels. One aura at a time: a new one replaces the old.
         </P>
         {Object.values(SPELLS).map((s: SpellDef) => (
           <div key={s.name}>
@@ -242,11 +242,11 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           An aura is cast anywhere, in a fight or on the road, and lasts some minutes. You see it in the top line with the minutes left. One aura at a
           time: a new one replaces the old. Auras work in duels and tournaments too.
         </P>
-        <H>Forms and summons</H>
+        <H>Summons</H>
         <P>
-          A form heals you at once and raises your attack until the fight ends. A summoned creature hits the monster after you each round, with a share of
-          your attack, for a few rounds. Both work only against monsters: not in duels, not in tournaments, not against the Horned Champion. Outside a
-          fight they wait («Save it for a fight»).
+          A summoned creature hits the monster after you each round, with a share of your attack, for a few rounds. It works only against monsters: not in
+          duels, not in tournaments, not against the Horned Champion. Outside a fight it waits («Save it for a fight»). Scrolls never hold a mastery&apos;s
+          spells, auras, forms or strikes.
         </P>
         <H>All scrolls</H>
         {SCROLL_SPELLS.map((k) => {

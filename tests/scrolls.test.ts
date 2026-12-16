@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ITEMS } from "@/content/items";
 import { SCROLL_SPELLS, SPELLS, duelSpell, knownSpells, scrollItem, scrollSpell, spellText, type SpellDef } from "@/content/spells";
-import { attackRound, castRound, rollScroll } from "@/server/game/combat";
+import { attackRound, rollScroll } from "@/server/game/combat";
 import { auraNow, formAttack, summonOf } from "@/server/game/auras";
 
 const fixed = (int: number, chance: boolean) => ({ int: (a: number, b: number) => Math.min(b, Math.max(a, int)), chance: () => chance });
@@ -9,7 +9,7 @@ const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxH
 
 describe("scrolls", () => {
   it("every scroll spell has its scroll item, and back", () => {
-    expect(SCROLL_SPELLS.length).toBe(15);
+    expect(SCROLL_SPELLS.length).toBe(6);
     for (const k of SCROLL_SPELLS) {
       expect(scrollItem(k) in ITEMS).toBe(true);
       expect(scrollSpell(scrollItem(k))).toBe(k);
@@ -55,6 +55,9 @@ describe("scrolls", () => {
       expect(["all", "spellweaver", "sworn_blade", "lightwarden", "gravecaller", "wildborn", "grovekeeper"]).toContain(s.for);
     }
     expect(SCROLL_SPELLS).not.toContain("learning");
+    for (const gone of ["hunter", "war_totem", "thorns", "wisdom", "guardian", "berserker_form", "beast_form", "storm_lord_form", "summon_shade"]) {
+      expect(gone in SPELLS).toBe(false);
+    }
   });
 
   it("the Door: its class lines know it from level 15, anyone else from its scroll", () => {
@@ -67,8 +70,8 @@ describe("scrolls", () => {
   });
 
   it("auras, forms and summons stay out of duels", () => {
-    expect(duelSpell(SPELLS.war_totem)).toBe(false);
-    expect(duelSpell(SPELLS.beast_form)).toBe(false);
+    expect(duelSpell(SPELLS.greed)).toBe(false);
+    expect(formAttack({ form: null })).toBe(0);
     expect(duelSpell(SPELLS.summon_wolf)).toBe(false);
     expect(duelSpell(SPELLS.firebolt)).toBe(true);
   });
@@ -79,15 +82,6 @@ describe("scrolls", () => {
     expect(auraNow({ aura: "greed", auraUntil: later }, now)).toEqual({ gold: 100 });
     expect(auraNow({ aura: "greed", auraUntil: now }, now)).toBeNull();
     expect(auraNow({ aura: null, auraUntil: later }, now)).toBeNull();
-  });
-
-  it("a form heals a share of max health", () => {
-    const r = castRound(hero, SPELLS.beast_form as SpellDef, 1, "field_vole", 100, fixed(1, false));
-    expect(r.log[0]).toContain("you heal 80 health");
-    expect(r.playerHp).toBeLessThanOrEqual(180);
-    expect(r.playerHp).toBeGreaterThan(150);
-    expect(formAttack({ form: "beast_form" })).toBe(25);
-    expect(formAttack({ form: null })).toBe(0);
   });
 
   it("a summoned creature strikes after you", () => {
