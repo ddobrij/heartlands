@@ -779,7 +779,7 @@ function Here({
         <Act onClick={() => onView("bag")}>
           <Icon name={UI_ICON.inventory} className="mr-1 text-amber-600" />»
           Inventory{" "}
-          <span className={c.bag.used >= c.bag.size ? "text-red-400" : c.bag.size - c.bag.used < BAG.warnBelow ? "text-amber-400" : "text-zinc-500"}>
+          <span className={c.bag.used >= c.bag.size ? "text-red-400" : c.bag.size - c.bag.used <= BAG.warnAt ? "text-amber-400" : "text-zinc-500"}>
             ({c.bag.used}/{c.bag.size})
           </span>
         </Act>

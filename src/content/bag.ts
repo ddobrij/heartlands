@@ -9,8 +9,8 @@ export const BAG = {
   classed: 100,
   /** A hero with a mastery (Lich, Pathfinder, …): no bigger than a class's. */
   mastery: 100,
-  /** "Fewer than this many places left": the warning under the stats. */
-  warnBelow: 10,
+  /** From this many free places down, the warning under the stats counts them: 10, 9, 8… */
+  warnAt: 10,
 };
 
 /** Things that take no place in the bag: arrows ride in the quiver. */

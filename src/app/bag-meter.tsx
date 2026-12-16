@@ -1,7 +1,7 @@
 "use client";
 
 // How full the bag is: a bar on the Inventory page and a warning under the stats
-// when fewer than ten places are left (like the stamina one).
+// from ten free places down, counting them (like the stamina one).
 
 import { BAG } from "@/content/bag";
 import type { CharacterView } from "@/server/game/character-view";
@@ -11,7 +11,7 @@ type Bag = CharacterView["bag"];
 function tone(bag: Bag) {
   const free = bag.size - bag.used;
   if (free <= 0) return { text: "text-red-400", bar: "bg-red-500" };
-  if (free < BAG.warnBelow) return { text: "text-amber-400", bar: "bg-amber-400" };
+  if (free <= BAG.warnAt) return { text: "text-amber-400", bar: "bg-amber-400" };
   return { text: "text-zinc-400", bar: "bg-emerald-500" };
 }
 
@@ -36,10 +36,10 @@ export function BagMeter({ bag }: { bag: Bag }) {
   );
 }
 
-/** Nothing while there is room; amber under ten free places; red when full. */
+/** Nothing while there is room; amber from ten free places down; red when full. */
 export function BagWarning({ bag }: { bag: Bag }) {
   const free = bag.size - bag.used;
-  if (free >= BAG.warnBelow) return null;
+  if (free > BAG.warnAt) return null;
   if (free < 0)
     return (
       <p className="text-red-400">
@@ -54,7 +54,7 @@ export function BagWarning({ bag }: { bag: Bag }) {
     );
   return (
     <p className="text-amber-400">
-      ⚠ Fewer than {BAG.warnBelow} places left in your bag ({free} free).
+      ⚠ Your bag is filling up: {free} places left.
     </p>
   );
 }
