@@ -4253,4 +4253,12 @@ export const RU: Dict = {
   "Spells from scrolls: {0}/{1}. To learn a new one when the book is full, forget one (free).": "Заклинаний со свитков: {0}/{1}. Чтобы выучить новое, когда книга полна, забудьте одно (бесплатно).",
   "Forget it?": "Забыть его?",
   "You forget {0}. Room for a new scroll.": "Вы забываете: {0}. Есть место для нового свитка.",
+  "Learning": "Обучение",
+  "Every foe is a lesson.": "Каждый враг — это урок.",
+  "Masteries": "Экстра-классы",
+  "Class lines": "Классы",
+  "Old Scroll: War School": "Старый свиток: Школа войны",
+  "War School is no longer learned from scrolls: the class lines know it. Traders still buy it.": "«Школу войны» больше не учат по свиткам: её знают классы. Торговцы всё ещё покупают этот свиток.",
+  "Two auras give more experience: cast one and for {0} minutes every monster you kill gives more. War School is known by the Spellweaver, Sworn Blade, Lightwarden, Gravecaller and Grovekeeper lines until they take a mastery (not by the Wildborn), and of the masteries only by the Ironknight and the Pitfighter. Learning is known by every mastery. Only one aura works at a time.": "Две ауры дают больше опыта: прочитайте одну, и {0} минут каждый убитый монстр даёт больше. «Школу войны» знают Маг, Воин, Паладин, Некромант и Друид, пока не возьмут экстра-класс (Варвар её не знает), а из экстра-классов — только Рыцарь и Гладиатор. «Обучение» знают все экстра-классы. Одновременно работает только одна аура.",
+  "{0}: +{1}% experience from monsters, from level {2}, {3} mana.": "{0}: +{1}% опыта с монстров, с уровня {2}, {3} маны.",
 };

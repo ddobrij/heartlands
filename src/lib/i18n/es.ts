@@ -4258,4 +4258,12 @@ export const ES: Dict = {
   "Spells from scrolls: {0}/{1}. To learn a new one when the book is full, forget one (free).": "Hechizos de pergaminos: {0}/{1}. Para aprender uno nuevo con el libro lleno, olvida uno (gratis).",
   "Forget it?": "¿Olvidarlo?",
   "You forget {0}. Room for a new scroll.": "Olvidas {0}. Hay sitio para un pergamino nuevo.",
+  "Learning": "Aprendizaje",
+  "Every foe is a lesson.": "Cada enemigo es una lección.",
+  "Masteries": "Maestrías",
+  "Class lines": "Líneas de clase",
+  "Old Scroll: War School": "Pergamino viejo: Escuela de guerra",
+  "War School is no longer learned from scrolls: the class lines know it. Traders still buy it.": "La Escuela de guerra ya no se aprende con pergaminos: la conocen las clases. Los comerciantes aún lo compran.",
+  "Two auras give more experience: cast one and for {0} minutes every monster you kill gives more. War School is known by the Spellweaver, Sworn Blade, Lightwarden, Gravecaller and Grovekeeper lines until they take a mastery (not by the Wildborn), and of the masteries only by the Ironknight and the Pitfighter. Learning is known by every mastery. Only one aura works at a time.": "Dos auras dan más experiencia: lanza una y durante {0} minutos cada monstruo que mates da más. La Escuela de guerra la conocen el Mago, el Guerrero, el Paladín, el Nigromante y el Druida hasta tomar una maestría (el Bárbaro no), y de las maestrías solo el Caballero y el Gladiador. El Aprendizaje lo conocen todas las maestrías. Solo funciona un aura a la vez.",
+  "{0}: +{1}% experience from monsters, from level {2}, {3} mana.": "{0}: +{1}% de experiencia de los monstruos, desde el nivel {2}, {3} de maná.",
 };

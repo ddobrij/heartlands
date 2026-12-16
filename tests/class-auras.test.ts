@@ -8,13 +8,15 @@ const xpAura = (heroClass: string | null, mastery: string | null) =>
     .map((s) => s.aura?.xp);
 
 describe("class auras", () => {
-  it("give each class its own experience bonus", () => {
-    expect(xpAura("spellweaver", null)).toEqual([100]);
-    expect(xpAura("spellweaver", "starseer")).toEqual([100]);
-    expect(xpAura("spellweaver", "hexlord")).toEqual([88]);
-    expect(xpAura("wildborn", "spiritcaller")).toEqual([120]);
-    expect(xpAura("gravecaller", "bonelord")).toEqual([50]);
-    expect(xpAura("grovekeeper", "pathfinder")).toEqual([44]);
-    expect(xpAura("sworn_blade", null)).toEqual([]);
+  it("War School for the class lines and two masteries, Learning for every mastery", () => {
+    expect(xpAura("spellweaver", null)).toEqual([50]);
+    expect(xpAura("sworn_blade", null)).toEqual([50]);
+    expect(xpAura("wildborn", null)).toEqual([]);
+    expect(xpAura(null, null)).toEqual([]);
+    expect(xpAura("spellweaver", "starseer")).toEqual([250]);
+    expect(xpAura("sworn_blade", "ironknight")).toEqual([50, 250]);
+    expect(xpAura("wildborn", "pitfighter")).toEqual([50, 250]);
+    expect(xpAura("wildborn", "spiritcaller")).toEqual([250]);
+    expect(xpAura("grovekeeper", "pathfinder")).toEqual([250]);
   });
 });

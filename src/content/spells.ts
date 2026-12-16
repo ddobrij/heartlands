@@ -36,8 +36,10 @@ export type SpellDef = {
   share?: number;
   /** Also known without a scroll by these class lines and masteries. */
   classes?: (ClassKey | MasteryKey)[];
-  /** Known only before a mastery is taken (the mastery brings its own). */
-  baseOnly?: boolean;
+  /** Known by these class lines only until they take a mastery. */
+  beforeMastery?: ClassKey[];
+  /** Known by every mastery (and no one else). */
+  anyMastery?: boolean;
 };
 
 export const SPELL_RULES = {
@@ -135,16 +137,18 @@ export const SPELLS = {
   ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
 
-  // Class auras: more experience from monsters, each class its own.
-  arcane_insight: { ...S("Arcane Insight", "aura", 0, 40, 1, "spellweaver", "Every foe is a lesson in the Art."), aura: { xp: 100 }, minutes: 30, baseOnly: true },
-  starlit_wisdom: { ...S("Starlit Wisdom", "aura", 0, 40, 1, "starseer", "The stars show what each fight teaches."), aura: { xp: 100 }, minutes: 30 },
-  hex_of_knowing: { ...S("Hex of Knowing", "aura", 0, 40, 1, "hexlord", "A curse that steals the secrets of the dying."), aura: { xp: 88 }, minutes: 30 },
-  ancestral_drums: { ...S("Ancestral Drums", "aura", 0, 40, 1, "spiritcaller", "The ancestors drum and remember every hunt."), aura: { xp: 120 }, minutes: 30 },
-  grave_lessons: { ...S("Grave Lessons", "aura", 0, 40, 1, "bonelord", "The dead teach the living how to kill."), aura: { xp: 50 }, minutes: 30 },
-  trail_lore: { ...S("Trail Lore", "aura", 0, 40, 1, "pathfinder", "Every track tells a story."), aura: { xp: 44 }, minutes: 30 },
+  // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter.
+  // Learning: every mastery.
+  war_school: {
+    ...S("War School", "aura", 0, 25, 25, "all", "Every fight teaches you more."),
+    aura: { xp: 50 },
+    minutes: 30,
+    beforeMastery: ["spellweaver", "sworn_blade", "lightwarden", "gravecaller", "grovekeeper"],
+    classes: ["ironknight", "pitfighter"],
+  },
+  learning: { ...S("Learning", "aura", 0, 100, 50, "all", "Every foe is a lesson."), aura: { xp: 250 }, minutes: 30, anyMastery: true },
 
   // Scrolls: found on wild monsters, read once to learn for good.
-  war_school: { ...S("War School", "aura", 0, 40, 10, "all", "Every fight teaches you more."), scroll: true, aura: { xp: 50 }, minutes: 30 },
   greed: { ...S("Greed", "aura", 0, 50, 15, "all", "Coins seem to find your purse."), scroll: true, aura: { gold: 100 }, minutes: 30 },
   regeneration: { ...S("Regeneration", "aura", 0, 30, 15, "all", "Wounds close while you walk."), scroll: true, aura: { regen: 3 }, minutes: 20 },
   hunter: { ...S("Hunter", "aura", 0, 60, 25, "all", "You know where the good parts are."), scroll: true, aura: { ripper: 60 }, minutes: 30 },
@@ -177,9 +181,10 @@ export function knownSpells(c: { level: number; heroClass: string | null; master
     const s: SpellDef = SPELLS[k];
     if (c.level < s.level) return false;
     if (s.classes?.some((w) => w === c.heroClass || w === c.mastery)) return true;
+    if (s.beforeMastery) return !c.mastery && s.beforeMastery.some((w) => w === c.heroClass);
+    if (s.anyMastery) return !!c.mastery;
     if (s.scroll) return c.scrolls?.includes(k) ?? false;
     if (s.for === "all") return true;
-    if (s.baseOnly && c.mastery) return false;
     if (isClassKey(s.for)) return c.heroClass === s.for;
     return c.mastery === s.for;
   });
@@ -232,6 +237,8 @@ export function spellText(s: SpellDef) {
 /** Who teaches it (for the book). */
 export function spellSchool(s: SpellDef) {
   if (s.scroll) return "Scroll";
+  if (s.anyMastery) return "Masteries";
+  if (s.beforeMastery) return "Class lines";
   if (s.for === "all") return "Everyone";
   if (isClassKey(s.for)) return CLASSES[s.for].name;
   if (isMasteryKey(s.for)) return MASTERIES[s.for].name;

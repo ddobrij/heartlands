@@ -17,7 +17,7 @@ import { SHOP_GOODS, goodName } from "@/content/shop";
 import { ALL_ORES, SMITHING } from "@/content/smithing";
 import { SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
 
-const CLASS_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll);
+const XP_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll && s.aura?.xp);
 import { BUILDINGS, CITIES, PLACES, TOWN_BUILDINGS } from "@/content/world";
 import { NATURE, NUT_GROVE, PATCHES, WILD_SPOT_EVERY } from "@/content/nature";
 import { CLAN } from "@/content/clans";
@@ -143,12 +143,13 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         </P>
         <P>A class changes attack, defense and magic power by a percentage; magic power makes spells stronger.</P>
         <P>
-          Some classes have their own aura: cast it and for {CLASS_AURAS[0]?.minutes ?? 30} minutes every monster you kill gives more experience. A mastery
-          brings its own aura in place of its class&apos;s.
+          Two auras give more experience: cast one and for {XP_AURAS[0]?.minutes ?? 30} minutes every monster you kill gives more. War School is
+          known by the Spellweaver, Sworn Blade, Lightwarden, Gravecaller and Grovekeeper lines until they take a mastery (not by the Wildborn), and of the
+          masteries only by the Ironknight and the Pitfighter. Learning is known by every mastery. Only one aura works at a time.
         </P>
-        {CLASS_AURAS.map((s) => (
+        {XP_AURAS.map((s) => (
           <Small key={s.name}>
-            {s.name} ({spellSchool(s)}): +{s.aura?.xp}% experience from monsters, {s.cost} mana.
+            {s.name}: +{s.aura?.xp}% experience from monsters, from level {s.level}, {s.cost} mana.
           </Small>
         ))}
         {(Object.keys(CLASSES) as ClassKey[]).map((k) => {
