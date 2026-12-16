@@ -110,9 +110,12 @@ describe("three shared artifact slots", () => {
   });
   it("two alike are fine, a unique artifact only once", () => {
     expect(wearRefusal({ art1: "silver_ring" }, "art2", "silver_ring", 50)).toBeNull();
-    expect(isUnique("crystal_of_creation")).toBe(true);
-    expect(wearRefusal({ art1: "crystal_of_creation" }, "art2", "crystal_of_creation", 50)).toMatch(/unique/);
-    expect(wearRefusal({ art1: "crystal_of_creation" }, "art1", "crystal_of_creation", 50)).toBeNull();
+    // Crafted crystals are not unique: two alike are fine. Boss drops and custom pieces are.
+    expect(isUnique("crystal_of_creation")).toBe(false);
+    expect(wearRefusal({ art1: "crystal_of_creation" }, "art2", "crystal_of_creation", 50)).toBeNull();
+    expect(isUnique("star_of_heaven")).toBe(true);
+    expect(wearRefusal({ art1: "star_of_heaven" }, "art2", "star_of_heaven", 60)).toMatch(/unique/);
+    expect(wearRefusal({ art1: "star_of_heaven" }, "art1", "star_of_heaven", 60)).toBeNull();
     expect(wearRefusal({}, "art1", "silver_ring", 1)).toMatch(/from level/);
   });
 });

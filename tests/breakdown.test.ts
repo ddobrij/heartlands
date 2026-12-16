@@ -50,9 +50,10 @@ describe("experience and gold from worn things", () => {
     expect(ITEMS.crystal_of_happiness.wear!.bonus).toEqual({ xp: 30, gold: 30 });
     expect(RECIPES.find((r) => r.make === "rock_of_knowledge")!.parts).toEqual({ boulder_of_knowledge: 5 });
   });
-  it("all worn things together add at most +100%", async () => {
+  it("experience from worn things adds up with no cap; gold stops at +100%", async () => {
     const { wornBoost } = await import("@/server/game/smithing");
-    expect(wornBoost({ art1: "rock_of_knowledge", art2: "rock_of_knowledge", art3: "rock_of_knowledge" }).xp).toBe(100);
+    expect(wornBoost({ art1: "rock_of_knowledge", art2: "rock_of_knowledge", art3: "rock_of_knowledge" }).xp).toBe(120);
+    expect(wornBoost({ art1: "rock_of_luck", art2: "rock_of_luck", art3: "rock_of_luck" }).gold).toBe(100);
     expect(wornBoost({ art1: "crystal_of_happiness" })).toEqual({ xp: 30, gold: 30 });
   });
   it("newcomers' words fall silent past level 50", async () => {
@@ -61,5 +62,16 @@ describe("experience and gold from worn things", () => {
     expect(gemBonus(piece, { level: 50 }).xp).toBe(40);
     expect(gemBonus(piece, { level: 51 }).xp).toBe(0);
     expect(gemBonus([{ equipped: true, signature: "LIGHT" }], { level: 200 }).xp).toBe(20);
+  });
+});
+
+describe("unique artifacts", () => {
+  it("only boss drops and custom pieces are unique; crafted ones are not", async () => {
+    const { isUnique } = await import("@/server/game/jewels");
+    expect(isUnique("champions_horn")).toBe(true);
+    expect(isUnique("star_of_heaven")).toBe(true);
+    expect(isUnique("rock_of_knowledge")).toBe(false);
+    expect(isUnique("crystal_of_happiness")).toBe(false);
+    expect((ITEMS.rock_of_luck as ItemDef).wear!.level).toBe(50);
   });
 });

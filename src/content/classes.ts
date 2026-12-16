@@ -18,8 +18,8 @@ export const CLASS_RULES = {
   /** Experience to choose a class, and gold per level. */
   classXp: 55_555,
   classGoldPerLevel: 100,
-  /** Experience to take a mastery (free of gold). Before it, win the trial: a boss fight without any gear. */
-  masteryXp: 1_000_000,
+  /** Level to take a mastery (free of gold). Before it, win the trial: a boss fight without any gear. */
+  masteryLevel: 100,
   /** Resetting your stats (and class) at the Unbinder: gold per level. */
   resetGoldPerLevel: 1000,
   /** Wildborn line: health comes back this many times faster. */

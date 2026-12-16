@@ -184,8 +184,8 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
               {k === "xp" || k === "gold" ? `+${c.gearBonus[k]}` : c.gearBonus[k]}
               {PERCENT_STATS.includes(k) ? "%" : ""}
             </span>
-            {((k === "xp" && c.gearBonus.xp > SPECIAL.xpMax) || (k === "gold" && c.gearBonus.gold > SPECIAL.goldMax)) && (
-              <span className="text-xs text-zinc-500">{` (works up to +${k === "xp" ? SPECIAL.xpMax : SPECIAL.goldMax}%)`}</span>
+            {k === "gold" && c.gearBonus.gold > SPECIAL.goldMax && (
+              <span className="text-xs text-zinc-500">{` (works up to +${SPECIAL.goldMax}%)`}</span>
             )}
           </Line>
         ))}

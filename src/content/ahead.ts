@@ -108,7 +108,7 @@ export const CLASSES: { name: string; bonus: string; masteries: { name: string; 
 export const CLASS_RULES = [
   "Every hero starts as a Commoner.",
   `With ${RULES.classXp.toLocaleString("en")} experience you can choose one of six classes at its trainer (level × ${RULES.classGoldPerLevel} gold).`,
-  `With ${RULES.masteryXp.toLocaleString("en")} experience each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.`,
+  `From level ${RULES.masteryLevel} each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.`,
   `A class can be changed by resetting your stats at ${UNBINDER.name} (level × ${RULES.resetGoldPerLevel.toLocaleString("en")} gold).`,
   "Trainers are listed on the World map. Each class and mastery has its own spells (see the Spellbook in your hero panel).",
 ];

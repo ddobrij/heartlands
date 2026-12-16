@@ -49,7 +49,7 @@ export function canSet(gems: string[], gem: string): string | null {
 
 /** All worn-artifact keys, by level. */
 /** Rare-recipe artifacts never come out of melting. */
-/** One-of-a-kind artifacts: not made, melted or broken. */
+/** One-of-a-kind artifacts (boss drops and custom pieces): not made, melted or broken, one worn at a time. */
 export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", "star_of_heaven"];
 export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && !ONE_OF_A_KIND.includes(k) && !RECIPES.some((r) => r.make === k));
 
@@ -63,7 +63,8 @@ export function meltArtifacts(skill: number, rng: Rng): ItemKey {
 export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0 });
 
 /** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
-export const isUnique = (key: string) => ONE_OF_A_KIND.includes(key) || RECIPES.some((r) => r.make === key);
+/** Unique: boss drops and custom pieces only. Crafted artifacts are not unique: wear as many as you like. */
+export const isUnique = (key: string) => ONE_OF_A_KIND.includes(key);
 
 /** What a thing gives when worn in an artifact slot: rings, bracelets, amulets and also plain gems. */
 export function wornStats(key: string): { level: number; bonus: Bonus; gem: boolean } | null {

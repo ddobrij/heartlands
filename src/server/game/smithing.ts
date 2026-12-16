@@ -117,10 +117,10 @@ export function gearBonus(
   return bonus;
 }
 
-/** Experience and gold (%) from everything worn, each within its cap (auras come on top). */
+/** Experience and gold (%) from everything worn (auras come on top); only gold has a cap. */
 export function wornBoost(c: { gear?: Parameters<typeof gearBonus>[0] } & Parameters<typeof gearBonus>[2]) {
   const b = gearBonus(c.gear ?? [], 1, c);
-  return { xp: Math.min(SPECIAL.xpMax, Math.max(0, b.xp)), gold: Math.min(SPECIAL.goldMax, Math.max(0, b.gold)) };
+  return { xp: Math.max(0, b.xp), gold: Math.min(SPECIAL.goldMax, Math.max(0, b.gold)) };
 }
 
 /** Spell power: Energy, class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */

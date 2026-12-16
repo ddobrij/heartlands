@@ -135,7 +135,7 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
   }
 
   const def = MASTERIES[who.key];
-  const ready = c.heroClass === def.from && !c.mastery && c.xp >= CLASS_RULES.masteryXp;
+  const ready = c.heroClass === def.from && !c.mastery && c.level >= CLASS_RULES.masteryLevel;
   const passed = c.trialPassed === who.key;
   const ok = ready && passed;
   const bare = !c.gear.some((g) => g.equipped);
@@ -152,7 +152,7 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
         )}
       </p>
       <p className="text-zinc-500">
-        Only for: {CLASSES[def.from].name}. Needs {n(CLASS_RULES.masteryXp)} experience (you have {n(c.xp)}). No gold: the trial is the price.
+        Only for: {CLASSES[def.from].name}. Needs level {CLASS_RULES.masteryLevel} (you are level {c.level}). No gold: the trial is the price.
       </p>
       <p className="text-zinc-500">
         First win the trial: fight the Warden of the Trial without any gear, at full health. Blows barely scratch it: bring poison vials from the

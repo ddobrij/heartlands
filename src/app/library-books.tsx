@@ -107,7 +107,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         </P>
         <P>If you fall in a fight you lose only the experience gathered inside your current level; the level itself stays.</P>
         <P>
-          A class can be taken from {n(CLASS_RULES.classXp)} experience, a mastery from {n(CLASS_RULES.masteryXp)}.
+          A class can be taken from {n(CLASS_RULES.classXp)} experience, a mastery from level {CLASS_RULES.masteryLevel}.
         </P>
         <H>Total experience to reach a level</H>
         {[5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].map((l) => (
@@ -126,7 +126,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           From {n(CLASS_RULES.classXp)} experience you can choose a class at its trainer ({CLASS_RULES.classGoldPerLevel} gold × your level).
         </P>
         <P>
-          From {n(CLASS_RULES.masteryXp)} experience you can take one of its two masteries for free. First you
+          From level {CLASS_RULES.masteryLevel} you can take one of its two masteries for free. First you
           must win the trial at the mastery trainer: take off all your gear and, at full health, beat the {MONSTERS[TRIAL.monster].name} (level{" "}
           {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
           {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:

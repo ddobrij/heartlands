@@ -39,8 +39,7 @@ export const SPECIAL = {
   blockMax: 40,
   /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. */
   reflectMax: 40,
-  /** Experience (%) from monsters and gold (%) from gold mines that all worn things together can add; auras come on top. */
-  xpMax: 100,
+  /** Gold (%) from gold mines that all worn things together can add; auras come on top. Experience has no cap. */
   goldMax: 100,
 } as const;
 
@@ -51,7 +50,7 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   poison: "each landed blow burns the foe, like poisoned weapons",
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
-  xp: `more experience (%) from monsters; all worn things together give at most +${SPECIAL.xpMax}%, auras come on top`,
+  xp: "more experience (%) from monsters; everything worn adds up, auras come on top",
   gold: `more gold (%) from gold mines; all worn things together give at most +${SPECIAL.goldMax}%, auras come on top`,
 };
 

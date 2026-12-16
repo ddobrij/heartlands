@@ -187,10 +187,10 @@ export const ITEMS = {
   // Five of a size make one of the next at the Jeweller.
   stone_of_knowledge: { name: "Stone of Knowledge", description: "Five shards grown into one. It hums when you learn.", price: 300, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { xp: 20 } } },
   boulder_of_knowledge: { name: "Boulder of Knowledge", description: "Heavy with old lessons.", price: 1800, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { xp: 30 } } },
-  rock_of_knowledge: { name: "Rock of Knowledge", description: "A whole hill's memory in one stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 80, bonus: { xp: 40 } } },
+  rock_of_knowledge: { name: "Rock of Knowledge", description: "A whole hill's memory in one stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { xp: 40 } } },
   stone_of_luck: { name: "Stone of Luck", description: "Five shards grown into one. Coins roll towards it.", price: 300, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { gold: 20 } } },
   boulder_of_luck: { name: "Boulder of Luck", description: "Miners rub it before a long day.", price: 1800, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { gold: 30 } } },
-  rock_of_luck: { name: "Rock of Luck", description: "Fortune itself, set in stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 80, bonus: { gold: 40 } } },
+  rock_of_luck: { name: "Rock of Luck", description: "Fortune itself, set in stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { gold: 40 } } },
   // One of a kind: never dropped, sold or made; given by the realm's keepers.
   star_of_heaven: { name: "Star of Heaven", description: "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.", price: 50000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { attack: 333, xp: 100 } } },
   crystal_of_happiness: { name: "Crystal of Happiness", description: "Knowledge and luck grown together. It is hard to be sad near it.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { xp: 30, gold: 30 } } },
