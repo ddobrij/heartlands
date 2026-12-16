@@ -17,7 +17,7 @@ import { currentTask, TUTORIAL } from "@/content/tutorial";
 import type { SkillKey } from "@/content/gathering";
 import { COMBAT, MONSTERS } from "@/content/monsters";
 import { isMonsterKey } from "./combat";
-import { auraNow, formAttack, personalAura, summonOf } from "./auras";
+import { auraNow, formAttack, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
@@ -141,11 +141,6 @@ export function characterView(
       auraNow(c, now) && isSpellKey(c.aura) && c.auraUntil
         ? { name: SPELLS[c.aura].name, text: auraText(auraNow(c, now)!), minutesLeft: Math.max(1, Math.ceil((c.auraUntil.getTime() - now.getTime()) / 60_000)) }
         : null,
-    /** A personal aura that never fades. */
-    personalAura: (() => {
-      const p = personalAura(c);
-      return p ? { name: p.name, text: auraText(p.aura) } : null;
-    })(),
     maxMana: c.maxMana,
     stamina: currentStamina(c, now),
     maxStamina: c.maxStamina,

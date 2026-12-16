@@ -2541,8 +2541,6 @@ export const RU: Dict = {
   "Clans, Castles and Companions (next)": "Кланы, замки и спутники (следующий)",
   "Aura": "Аура",
   "min left": "мин осталось",
-  "✦ {0}: {1} · always": "✦ {0}: {1} · навсегда",
-  "Personal aura": "Личная аура",
   "✦ {0}: {1} · {2} min left": "✦ {0}: {1} · осталось {2} мин",
   "⚡ {0}: attack +{1}%": "⚡ {0}: атака +{1}%",
   "fights beside you (": "сражается рядом с вами (",

@@ -7,16 +7,6 @@ export function auraNow(c: { aura: string | null; auraUntil: Date | null }, now 
   return (SPELLS[c.aura] as SpellDef).aura ?? null;
 }
 
-/** Personal auras that never fade, by hero name (lowercase). */
-export const PERSONAL_AURAS: Record<string, { name: string; aura: AuraEffect }> = {
-  imhustlemaleikum: { name: "imhustle", aura: { xp: 175 } },
-};
-
-/** This hero's personal aura, if any. */
-export function personalAura(c: { nameKey: string }) {
-  return PERSONAL_AURAS[c.nameKey] ?? null;
-}
-
 /** Extra attack (%) from a form taken in this fight. */
 export function formAttack(fight: { form: string | null } | null | undefined): number {
   if (!fight?.form || !isSpellKey(fight.form)) return 0;
