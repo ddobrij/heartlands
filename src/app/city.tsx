@@ -483,6 +483,52 @@ function Bank({ c, busy, act, messages }: Props) {
 
 // ---------- Pawnshop ----------
 
+/** Elixirs for the pawnbroker: choose one, how many, and sell. */
+function ElixirSale({ elixirs, busy, act }: { elixirs: CharacterView["elixirs"]; busy: boolean; act: ActFn }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const chosen = elixirs.find((e) => e.id === picked) ?? elixirs[0];
+  const n = Number(amount || 1);
+  const ok = n >= 1 && n <= chosen.quantity;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="font-bold text-zinc-300">
+        <span aria-hidden>🧪</span> <span>Elixirs</span>
+      </p>
+      <select
+        value={chosen.id}
+        onChange={(e) => {
+          setPicked(e.target.value);
+          setAmount("");
+        }}
+        aria-label="Choose a thing"
+        className="min-w-0 rounded border border-sky-800 bg-zinc-900 px-2 py-2 text-sky-300"
+      >
+        {elixirs.map((e) => (
+          <option key={e.id} value={e.id}>
+            {`${e.name} ×${e.quantity}`}
+          </option>
+        ))}
+      </select>
+      <p className="text-amber-400">{ok ? `${chosen.price} g each · ${chosen.price * n} g in all` : `${chosen.price} g each`}</p>
+      <div className="flex items-center gap-2">
+        <Amount value={amount} onChange={setAmount} placeholder="1" />
+        <Btn onClick={() => setAmount(String(chosen.quantity))} disabled={busy} className="px-2.5 py-1.5 text-sm">
+          all
+        </Btn>
+        <Btn
+          onClick={async () => (await act("/api/elixir", { id: chosen.id, action: "sell", quantity: n })) && setAmount("")}
+          disabled={busy || !ok}
+          tone="go"
+          className="flex-1"
+        >
+          Sell
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
 function Pawnshop({ c, busy, act, messages }: Props) {
   const sellable = c.gear.filter((g) => !g.equipped && !g.listed);
   return (
@@ -510,17 +556,7 @@ function Pawnshop({ c, busy, act, messages }: Props) {
       {c.elixirs.length > 0 && (
         <>
           <Divider />
-          {c.elixirs.map((e) => (
-            <Act
-              key={e.id}
-              onClick={() => act("/api/elixir", { id: e.id, action: "sell" })}
-              disabled={busy}
-            >
-              » Sell {e.name}{" "}
-              <span className="text-zinc-500">×{e.quantity}</span>{" "}
-              <span className="text-amber-400">{e.price} g</span>
-            </Act>
-          ))}
+          <ElixirSale elixirs={c.elixirs} busy={busy} act={act} />
         </>
       )}
       {sellable.length > 0 && (

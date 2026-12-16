@@ -4429,4 +4429,8 @@ export const RU: Dict = {
   "Skills": "Навыки",
   "Hunting: {0}% monsters a step.": "Охота: {0}% встретить монстра за шаг.",
   "Ripper: loot +{0}% more often; gear and auras add more.": "Потрошитель: добыча на {0}% чаще; вещи и ауры добавляют ещё.",
+  "Elixirs": "Эликсиры",
+  "{0} g each · {1} g in all": "{0} з за штуку · всего {1} з",
+  "The pawnbroker pays {0} gold for {1} × {2}.": "Ростовщик платит {0} золота за {2} ×{1}.",
+  "You have only {0}.": "У вас только {0}.",
 };

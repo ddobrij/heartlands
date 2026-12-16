@@ -4434,4 +4434,8 @@ export const ES: Dict = {
   "Skills": "Habilidades",
   "Hunting: {0}% monsters a step.": "Caza: {0}% de monstruos por paso.",
   "Ripper: loot +{0}% more often; gear and auras add more.": "Destripador: botín un {0}% más a menudo; el equipo y las auras añaden más.",
+  "Elixirs": "Elixires",
+  "{0} g each · {1} g in all": "{0} o cada uno · {1} o en total",
+  "The pawnbroker pays {0} gold for {1} × {2}.": "El prestamista paga {0} de oro por {2} ×{1}.",
+  "You have only {0}.": "Solo tienes {0}.",
 };

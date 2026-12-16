@@ -97,7 +97,7 @@ export async function brew(request: Request) {
   return Response.json({ character: await loadView(character.id, now), log });
 }
 
-/** POST /api/elixir — { id, action: "drink" | "sell" | "drop" }. Drinking in a fight gives the monster a free blow. */
+/** POST /api/elixir — { id, action: "drink" | "sell" | "drop", quantity? (selling only) }. Drinking in a fight gives the monster a free blow. */
 export async function useElixir(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
@@ -108,6 +108,9 @@ export async function useElixir(request: Request) {
   const elixir = await db.elixir.findFirst({ where: { id: body.id, characterId: character.id, quantity: { gt: 0 } } });
   if (!elixir) return jsonError("You don't have that elixir.", 400);
   if (action === "sell" && !atBuilding(character, "pawnshop")) return jsonError("The pawnshop buys elixirs.", 400);
+  // Only selling takes several at once; drinking, throwing and pouring out are one at a time.
+  const count = action === "sell" ? Math.floor(Number(body.quantity ?? 1)) : 1;
+  if (!Number.isFinite(count) || count < 1 || count > elixir.quantity) return jsonError(`You have only ${elixir.quantity}.`, 400);
   if (action !== "drink" && character.fight) return jsonError("You are in a fight!", 400);
 
   const now = new Date();
@@ -146,8 +149,8 @@ export async function useElixir(request: Request) {
       data = { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 };
     }
   } else if (action === "sell") {
-    const gold = elixirPrice(elixir);
-    log.push(`The pawnbroker pays ${gold} gold for the ${elixirName(elixir)}.`);
+    const gold = elixirPrice(elixir) * count;
+    log.push(count > 1 ? `The pawnbroker pays ${gold} gold for ${count} × ${elixirName(elixir)}.` : `The pawnbroker pays ${gold} gold for the ${elixirName(elixir)}.`);
     data = { gold: { increment: gold } };
   } else {
     log.push(`You pour the ${elixirName(elixir)} out.`);
@@ -159,7 +162,7 @@ export async function useElixir(request: Request) {
   try {
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, data);
-      const taken = await tx.elixir.updateMany({ where: { id: elixir.id, quantity: { gt: 0 } }, data: { quantity: { decrement: 1 } } });
+      const taken = await tx.elixir.updateMany({ where: { id: elixir.id, quantity: { gte: count } }, data: { quantity: { decrement: count } } });
       if (taken.count !== 1) throw new Conflict();
       await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
       if (lost) await tx.fight.deleteMany({ where: { characterId: character.id } });
