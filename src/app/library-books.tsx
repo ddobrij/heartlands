@@ -478,6 +478,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         knowledge), Fox (agility, accuracy), Wolf (agility, Ripper), Doe (life, mana), Viper (attack, poison), Stag (defense, block), Hedgehog (life,
         reflect) and Lion (attack, defense, life).
       </Small>
+      <Small>
+        A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster&apos;s rarest own loot.
+      </Small>
       <H>Ripper</H>
       <Small>
         A skill like Hunting: every point makes monsters drop loot and scrolls 1% more often. It starts at {RIPPER.startSkill} and grows after kills

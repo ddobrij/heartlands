@@ -1473,6 +1473,7 @@ export const RU: Dict = {
   "offline": "не в игре",
   "✉ Write": "✉ Написать",
   "Remove {0}": "Удалить {0}",
+  "A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster's rarest own loot.": "За одну победу выпадает не больше одной вещи. Если могло выпасть несколько, вы получаете самую редкую: сначала счастливую находку, потом свиток, потом самую редкую добычу самого монстра.",
   "To the bottom": "Вниз страницы",
   "Zander": "Судак",
   "Zinc Ore": "Цинковая руда",

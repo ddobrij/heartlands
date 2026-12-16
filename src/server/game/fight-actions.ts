@@ -7,7 +7,7 @@ import { progressTutorial } from "./tutorial-progress";
 import { ITEMS } from "@/content/items";
 import { CAPITAL, CITY_DEFS, isCityKey } from "@/content/world";
 import { COMBAT, HUNTING, MONSTERS, ripperUpChance } from "@/content/monsters";
-import type { MonsterKey } from "@/content/monsters";
+import type { MonsterDef, MonsterKey } from "@/content/monsters";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
@@ -255,6 +255,13 @@ async function settleRound(
       // Anything at most the monster's level may drop too: √Ripper % a kill.
       found = rollWildLoot(def.level, serverRng, ripper);
       if (found && "item" in found) drops.push(found.item as (typeof drops)[number]);
+    }
+    // One thing a kill at most, the rarest one: a lucky find, else a scroll, else the monster's rarest own drop.
+    if (found) drops.splice(0, drops.length, ...("item" in found ? [found.item as (typeof drops)[number]] : []));
+    else if (drops.length > 1) {
+      const chanceOf = (k: string) => (def as MonsterDef).drops?.find((d) => d.item === k)?.chance ?? 0;
+      drops.sort((x, y) => chanceOf(x) - chanceOf(y));
+      drops.splice(1);
     }
     // A full bag: new kinds of things and found gear stay on the ground.
     const fit = fitLoot(await bagRoom(character.id), drops, found && "gear" in found ? 1 : 0);
