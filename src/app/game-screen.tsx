@@ -111,6 +111,10 @@ export function GameScreen({
 }) {
   const queryClient = useQueryClient();
   const [view, setView] = useState<View>("here");
+  /** Bumped by the ✉ mark: opens Info straight on the Mail page (a new key starts it afresh). */
+  const [mailOpen, setMailOpen] = useState(0);
+  /** Whether Info was opened by the ✉ mark (then it starts on Mail) or from the menu. */
+  const [toMail, setToMail] = useState(false);
   // Inside a house: only the house is shown; stepping anywhere leaves it.
   const [houseAt, setHouseAt] = useState<string | null>(null);
   // The hero you tapped: their screen replaces the place until you act or go back.
@@ -183,7 +187,15 @@ export function GameScreen({
   return (
     <GoHome.Provider value={!c.fight && view !== "here" ? goHome : null}>
     <section className="flex flex-col gap-3">
-      <StatusLine c={c} />
+      <StatusLine
+        c={c}
+        onMail={() => {
+          setMailOpen((n) => n + 1);
+          setToMail(true);
+          setView("talk");
+          window.scrollTo({ top: 0 });
+        }}
+      />
       <Divider />
 
       {!c.fight && view === "hero" && (
@@ -256,6 +268,8 @@ export function GameScreen({
 
       {!c.fight && view === "talk" && (
         <Talk
+          key={mailOpen}
+          start={toMail ? "mail" : undefined}
           c={c}
           busy={busy}
           act={act}
@@ -381,7 +395,10 @@ export function GameScreen({
           onReleasePet={() => act("/api/pet", { action: "release" })}
           onTreasure={() => act("/api/treasure")}
           onWild={(action) => act("/api/wild", { action })}
-          onView={setView}
+          onView={(v) => {
+            setToMail(false);
+            setView(v);
+          }}
         />
       )}
     </section>
@@ -653,7 +670,7 @@ function CrierLine({ minutes }: { minutes: number }) {
   );
 }
 
-function StatusLine({ c }: { c: CharacterView }) {
+function StatusLine({ c, onMail }: { c: CharacterView; onMail: () => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
   return (
@@ -680,6 +697,18 @@ function StatusLine({ c }: { c: CharacterView }) {
             <span className="text-zinc-500"> +1 in {live.next}s</span>
           )}
         </span>
+        {c.unreadMail > 0 && (
+          <button
+            type="button"
+            onClick={onMail}
+            title="New letters"
+            aria-label={`New letters: ${c.unreadMail}`}
+            className="inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-amber-950/50 px-2 font-bold text-amber-300 hover:border-amber-400 active:scale-95"
+          >
+            <span aria-hidden>✉</span>
+            <span>+{c.unreadMail}</span>
+          </button>
+        )}
       </p>
       {!c.inCity && c.stamina <= 10 && (
         <p className="text-red-400">

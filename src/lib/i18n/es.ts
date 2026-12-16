@@ -1448,6 +1448,8 @@ export const ES: Dict = {
   "Read": "Leer",
   "· broken": "· roto",
   "· unique": "· único",
+  "New letters": "Cartas nuevas",
+  "New letters: {0}": "Cartas nuevas: {0}",
   "To the bottom": "Al final de la página",
   "Zander": "Lucioperca",
   "Zinc Ore": "Mineral de zinc",

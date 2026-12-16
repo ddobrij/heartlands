@@ -4,7 +4,7 @@
 
 import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
 import { GATHERING, MINES, SKILLS } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
@@ -44,9 +44,9 @@ type Page =
   | { kind: "top" }
   | { kind: "hero"; name: string; from: "ratings" | "online" | "top" };
 
-export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
+export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" }) {
   const unreadMail = props.c.unreadMail;
-  const [page, setPage] = useState<Page>({ kind: "menu" });
+  const [page, setPage] = useState<Page>({ kind: start ?? "menu" });
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
 
@@ -248,6 +248,10 @@ function PostTabs({ on, unread, go }: { on: "mail" | "gold" | "parcel"; unread: 
 function Mail({ to: initialTo }: { to?: string }) {
   const queryClient = useQueryClient();
   const mail = useQuery({ queryKey: ["mail"], queryFn: () => getJson<MailData>("/api/mail") });
+  // Opening the mail reads the letters: refresh the hero so the ✉ mark on top goes away at once.
+  useEffect(() => {
+    if (mail.dataUpdatedAt) queryClient.invalidateQueries({ queryKey: ["character"] });
+  }, [mail.dataUpdatedAt, queryClient]);
   const [to, setTo] = useState(initialTo ?? "");
   const [text, setText] = useState("");
   const [tab, setTab] = useState<"inbox" | "sent">("inbox");

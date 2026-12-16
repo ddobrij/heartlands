@@ -1448,6 +1448,8 @@ export const RU: Dict = {
   "Read": "Прочитать",
   "· broken": "· сломано",
   "· unique": "· уникальный",
+  "New letters": "Новые письма",
+  "New letters: {0}": "Новые письма: {0}",
   "To the bottom": "Вниз страницы",
   "Zander": "Судак",
   "Zinc Ore": "Цинковая руда",
