@@ -437,10 +437,10 @@ export const COMBAT = {
 };
 
 /** Hunting: a skill like the others. Chance (%) that a monster jumps at you on a step = factor × √skill. */
-/** Ripper skill: loot drops more often. Each new point is harder: chance (%) after a wild kill = upPerSkill / skill. */
+/** Ripper skill: loot drops more often. Each new point is harder: chance (%) after a kill that drops something (wilds or city) = upPerSkill / skill. */
 export const RIPPER = { startSkill: 10, maxSkill: 300, upPerSkill: 3 }; // skill-up chance: upPerSkill / skill %
 
-/** Chance (%) that Ripper grows after a wild kill. */
+/** Chance (%) that Ripper grows after a kill that drops something. */
 export const ripperUpChance = (skill: number) => (skill >= RIPPER.maxSkill ? 0 : Math.round((RIPPER.upPerSkill / Math.max(1, skill)) * 100) / 100);
 
 export const HUNTING = {

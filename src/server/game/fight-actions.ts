@@ -267,9 +267,9 @@ async function settleRound(
     // Hunting grows after wild kills, like any other skill.
     const huntUp = !slot && character.hunting < HUNTING.maxSkill && serverRng.chance(100 / Math.max(1, character.hunting)) ? character.hunting + 1 : null;
     const huntXp = huntUp ? skillUpXp(huntUp) : 0;
-    // Ripper grows slowly, only when something was cut from the kill; each next point is harder.
+    // Ripper grows slowly, only when something was cut from the kill (in the wilds or on city streets); each next point is harder.
     const dropped = drops.length > 0 || found !== null;
-    const ripUp = !slot && dropped && serverRng.chance(ripperUpChance(character.ripper)) ? character.ripper + 1 : null;
+    const ripUp = dropped && serverRng.chance(ripperUpChance(character.ripper)) ? character.ripper + 1 : null;
     const ripXp = ripUp ? skillUpXp(ripUp) : 0;
     const progress = addExperience(character, xp + huntXp + ripXp);
     const rewards = [
