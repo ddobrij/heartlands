@@ -19,6 +19,7 @@ import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
+import { wornBoost } from "./smithing";
 import { BagFull, ensureRoom } from "./inventory";
 import { harvestKey, regrowSeconds } from "@/content/nature";
 
@@ -65,7 +66,7 @@ export async function gather(request: Request) {
   if (def.kind === "gold") {
     const r = prospect(skill, serverRng); // the nugget size is not a success roll, so luck stays out
     // Greed: more gold from every nugget while it lasts.
-    const greed = auraNow(character)?.gold ?? 0;
+    const greed = (auraNow(character)?.gold ?? 0) + wornBoost(character).gold;
     [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
   } else {
     // Every ore mine (the Pit too) gives any ore, every gem mine any tiny stone.

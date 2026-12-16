@@ -55,6 +55,8 @@ export type Signature = {
   description: string;
   /** Class or mastery word: only heroes of that class line can sign it, and only they get its bonus. */
   cls?: ClassKey | MasteryKey;
+  /** Newcomers' word: its bonus works only up to this hero level. */
+  maxLevel?: number;
 };
 
 const ARMS: SignableKind[] = ["weapon", "bow", "staff"];
@@ -77,6 +79,13 @@ export const SIGNATURES: Signature[] = [
   { word: "GREEN HAND", boost: 5, bonus: { life: 15 }, kinds: ALL, description: "Herbalists' word. While worn, Herbalism grows about twice as fast." },
   // Hunters' word: monsters drop loot more often.
   { word: "SHARP EYE", boost: 15, bonus: { ripper: 15 }, kinds: ALL, description: "Hunters' word. Monsters drop loot more often." },
+  // Experience words: more experience from monsters (all worn things together at most +100%).
+  { word: "LIGHT", boost: 10, bonus: { xp: 20 }, kinds: ALL, description: "Every fight teaches a little more." },
+  { word: "DUSK", boost: 10, bonus: { xp: 10 }, kinds: ALL, description: "Lessons learned in the half-dark." },
+  // Newcomers' words: strong, but silent once the hero is past level 50.
+  { word: "JOY", boost: 5, bonus: { xp: 25 }, kinds: ALL, maxLevel: 50, description: "Newcomers' word. Works up to level 50." },
+  { word: "GREAT JOY", boost: 5, bonus: { xp: 30 }, kinds: ALL, maxLevel: 50, description: "Newcomers' word. Works up to level 50." },
+  { word: "SHEER LUCK", boost: 5, bonus: { xp: 40 }, kinds: ALL, maxLevel: 50, description: "Newcomers' word. Works up to level 50." },
   // Class words: a full set of three only works for heroes of that class line.
   { word: "SPELLBOUND", boost: 30, bonus: { mana: 60 }, kinds: ALL, description: "Spellweavers' word. A full set strengthens spells." },
   { word: "OATHSWORN", boost: 30, bonus: { attack: 30 }, kinds: ALL, description: "Sworn Blades' word." },

@@ -27,7 +27,7 @@ import {
   type Guards,
 } from "./combat";
 import { cityAnimals } from "./world";
-import { gearBonus, wearsBow, wornPoison, heroSpellPower } from "./smithing";
+import { gearBonus, wearsBow, wornBoost, wornPoison, heroSpellPower } from "./smithing";
 import { countKill } from "./guild";
 import { SPELLS, SPELL_RULES, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
@@ -262,7 +262,8 @@ async function settleRound(
     if (found && "item" in found && fit.left.includes(found.item as (typeof drops)[number])) found = null;
     const leftBehind = [...fit.left.map((d) => ITEMS[d].name), ...(found && "gear" in found && !fit.gearFits ? [found.gear.name] : [])];
     if (found && "gear" in found && !fit.gearFits) found = null;
-    const xp = Math.round(def.xp * (1 + (aura.xp ?? 0) / 100));
+    // Auras and worn things (Knowledge stones, experience words) add their percents together.
+    const xp = Math.round(def.xp * (1 + ((aura.xp ?? 0) + wornBoost(character).xp) / 100));
     // Hunting grows after wild kills, like any other skill.
     const huntUp = !slot && character.hunting < HUNTING.maxSkill && serverRng.chance(100 / Math.max(1, character.hunting)) ? character.hunting + 1 : null;
     const huntXp = huntUp ? skillUpXp(huntUp) : 0;

@@ -102,7 +102,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
 export function gearBonus(
   gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null }[],
   arrows = 1,
-  worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null } = {},
+  worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null; level?: number } = {},
 ) {
   const bonus = emptyBonus();
   for (const extra of [gemBonus(gear, worn), artifactBonus(worn), setBonus(gear, worn.heroClass ?? null).bonus]) {
@@ -115,6 +115,12 @@ export function gearBonus(
     bonus[GEAR[g.kind].stat] += g.power;
   }
   return bonus;
+}
+
+/** Experience and gold (%) from everything worn, each within its cap (auras come on top). */
+export function wornBoost(c: { gear?: Parameters<typeof gearBonus>[0] } & Parameters<typeof gearBonus>[2]) {
+  const b = gearBonus(c.gear ?? [], 1, c);
+  return { xp: Math.min(SPECIAL.xpMax, Math.max(0, b.xp)), gold: Math.min(SPECIAL.goldMax, Math.max(0, b.gold)) };
 }
 
 /** Spell power: Energy, class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */

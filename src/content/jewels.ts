@@ -2,8 +2,10 @@
 
 export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | SpecialStat;
 /** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
-export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect";
-export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect"];
+export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold";
+export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold"];
+/** Bonuses shown as percents. */
+export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "xp", "gold"];
 export type Bonus = Partial<Record<BonusStat, number>>;
 
 export const STAT_LABEL: Record<BonusStat, string> = {
@@ -19,6 +21,8 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   poison: "Poison",
   block: "Block",
   reflect: "Reflect",
+  xp: "Experience",
+  gold: "Gold",
 };
 
 /** What the rare bonuses do (our own numbers). */
@@ -35,6 +39,9 @@ export const SPECIAL = {
   blockMax: 40,
   /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. */
   reflectMax: 40,
+  /** Experience (%) from monsters and gold (%) from gold mines that all worn things together can add; auras come on top. */
+  xpMax: 100,
+  goldMax: 100,
 } as const;
 
 export const SPECIAL_HELP: Record<SpecialStat, string> = {
@@ -44,6 +51,8 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   poison: "each landed blow burns the foe, like poisoned weapons",
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
+  xp: `more experience (%) from monsters; all worn things together give at most +${SPECIAL.xpMax}%, auras come on top`,
+  gold: `more gold (%) from gold mines; all worn things together give at most +${SPECIAL.goldMax}%, auras come on top`,
 };
 
 export type Stone = "ruby" | "pearl" | "emerald" | "topaz" | "obsidian" | "diamond" | "opal" | "amethyst" | "sapphire" | "chrysolite" | "jasper" | "jet";
@@ -91,6 +100,14 @@ export const RECIPES: { make: string; skill: number; parts: Record<string, numbe
   { make: "crystal_of_the_deep", skill: 140, parts: { medium_diamond: 2, medium_pearl: 2, sturgeon: 1 } },
   { make: "crystal_of_fury", skill: 150, parts: { great_obsidian: 1, medium_emerald: 2, shard_of_life: 2 } },
   { make: "crystal_of_eternity", skill: 170, parts: { great_ruby: 1, great_diamond: 1, river_pearl: 1, shard_of_knowledge: 2 } },
+  // Knowledge (experience) and Luck (gold): five of a size make one of the next, worn as artifacts.
+  { make: "stone_of_knowledge", skill: 30, parts: { shard_of_knowledge: 5 } },
+  { make: "boulder_of_knowledge", skill: 60, parts: { stone_of_knowledge: 5 } },
+  { make: "rock_of_knowledge", skill: 100, parts: { boulder_of_knowledge: 5 } },
+  { make: "stone_of_luck", skill: 30, parts: { shard_of_luck: 5 } },
+  { make: "boulder_of_luck", skill: 60, parts: { stone_of_luck: 5 } },
+  { make: "rock_of_luck", skill: 100, parts: { boulder_of_luck: 5 } },
+  { make: "crystal_of_happiness", skill: 120, parts: { shard_of_knowledge: 1, stone_of_knowledge: 1, boulder_of_knowledge: 1, shard_of_luck: 1, stone_of_luck: 1, boulder_of_luck: 1 } },
 ];
 
 /** Breaking a worn artifact at the Jeweller: gems of its main stone and shards, by its level. */

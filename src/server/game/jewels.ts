@@ -1,7 +1,7 @@
 // Gems and worn artifacts: pure rules, randomness through `rng`.
 
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
-import { ARTIFACT_SLOTS, BREAKDOWN, JEWELS, RECIPES, SIZES, STAT_LABEL, STONES, type ArtifactSlot, type Bonus, type BonusStat, type Stone } from "@/content/jewels";
+import { ARTIFACT_SLOTS, BREAKDOWN, JEWELS, PERCENT_STATS, RECIPES, SIZES, STAT_LABEL, STONES, type ArtifactSlot, type Bonus, type BonusStat, type Stone } from "@/content/jewels";
 import type { Rng } from "./combat";
 import { signatureBonus, signatureOf, sigFor } from "./runes";
 
@@ -58,7 +58,7 @@ export function meltArtifacts(skill: number, rng: Rng): ItemKey {
   return open[rng.int(0, open.length - 1)];
 }
 
-export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0 });
+export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0 });
 
 /** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
 export const isUnique = (key: string) => key === "champions_horn" || RECIPES.some((r) => r.make === key);
@@ -96,12 +96,14 @@ export function artifactBonus(c: Worn) {
 }
 
 /** What gems and signatures on worn gear add (they keep working even if the piece breaks). */
-export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null } = {}) {
+export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null; level?: number } = {}) {
   const total = emptyBonus();
   for (const g of gear) {
     if (!g.equipped) continue;
     const sig = signatureOf(g.signature);
-    const sb = sig && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature) : emptyBonus();
+    // A newcomers' word falls silent past its level (a hero of unknown level counts as past it).
+    const young = !sig?.maxLevel || (hero.level !== undefined && hero.level <= sig.maxLevel);
+    const sb = sig && young && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature) : emptyBonus();
     for (const k of Object.keys(total) as BonusStat[]) total[k] += sb[k];
     for (const key of g.gems ?? []) {
       const s = gemStats(key);
@@ -115,7 +117,7 @@ export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?:
 export function bonusText(b: Bonus) {
   return (Object.entries(b) as [BonusStat, number][])
     .filter(([, n]) => n)
-    .map(([s, n]) => `${STAT_LABEL[s] ?? s} +${n}${s === "block" || s === "reflect" ? "%" : ""}`)
+    .map(([s, n]) => `${STAT_LABEL[s] ?? s} +${n}${PERCENT_STATS.includes(s) ? "%" : ""}`)
     .join(", ");
 }
 
@@ -125,7 +127,9 @@ export function breakdownOf(key: string, rng: Rng): Partial<Record<ItemKey, numb
   if (!w || key === "champions_horn") return null;
   const tier = BREAKDOWN.find((t) => w.level >= t.fromLevel)!;
   const main = (Object.entries(w.bonus) as [BonusStat, number][]).sort((a, b) => b[1] - a[1])[0][0];
-  const stone = (Object.keys(STONES) as Stone[]).find((st) => STONES[st].stat === main)!;
+  // Knowledge and Luck stones are no gem settings: they cannot be broken into gems.
+  const stone = (Object.keys(STONES) as Stone[]).find((st) => STONES[st].stat === main);
+  if (!stone) return null;
   const out: Partial<Record<ItemKey, number>> = { [`${tier.size}_${stone}` as ItemKey]: tier.gems };
   const shards: ItemKey[] = [w.bonus.life ? "shard_of_life" : null, w.bonus.mana ? "shard_of_magic" : null, "shard_of_luck", "shard_of_knowledge"].filter(Boolean) as ItemKey[];
   for (let i = 0; i < tier.shards; i++) {

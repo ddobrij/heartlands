@@ -5,7 +5,7 @@ import { encounterChance } from "@/content/monsters";
 import { SETS, SET_PIECES } from "@/content/sets";
 import { AVATARS } from "@/content/avatars";
 import { bonusText } from "@/server/game/jewels";
-import { SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
+import { PERCENT_STATS, SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
 
 import { SpellBook } from "./spells";
 import { bonusLine } from "@/content/classes";
@@ -181,9 +181,12 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
         {SPECIAL_STATS.filter((k) => k !== "knowledge" && c.gearBonus[k] > 0).map((k) => (
           <Line key={k} label={STAT_LABEL[k]}>
             <span className="text-emerald-400" title={SPECIAL_HELP[k]}>
-              {c.gearBonus[k]}
-              {k === "block" || k === "reflect" ? "%" : ""}
+              {k === "xp" || k === "gold" ? `+${c.gearBonus[k]}` : c.gearBonus[k]}
+              {PERCENT_STATS.includes(k) ? "%" : ""}
             </span>
+            {((k === "xp" && c.gearBonus.xp > SPECIAL.xpMax) || (k === "gold" && c.gearBonus.gold > SPECIAL.goldMax)) && (
+              <span className="text-xs text-zinc-500">{` (works up to +${k === "xp" ? SPECIAL.xpMax : SPECIAL.goldMax}%)`}</span>
+            )}
           </Line>
         ))}
         <Line label="Energy">{c.energy}</Line>
