@@ -97,7 +97,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
     return (
       <>
         <P>
-          Level L needs about L³ experience, 1.5% less than the old table. Each level gives {STAT_POINTS_PER_LEVEL} stat points. The highest level is{" "}
+          Level L needs about L⁴/4 experience in total, 1.5% less than the old table. Each level gives {STAT_POINTS_PER_LEVEL} stat points. The highest level is{" "}
           {MAX_LEVEL}.
         </P>
         <P>

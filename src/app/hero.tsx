@@ -215,7 +215,7 @@ function XpTable({ level }: { level: number }) {
   return (
     <div className="flex flex-col">
       <h2 className="mb-1 font-bold">Experience table</h2>
-      <p className="mb-1 text-xs text-zinc-500">Level L needs about L³ experience, 1.5% less; the table shows the total from the start.</p>
+      <p className="mb-1 text-xs text-zinc-500">Level L needs about L⁴/4 experience in total, 1.5% less; the table shows the total from the start.</p>
       {nav}
       <div className="my-2">
         {rows.map((l) => (
