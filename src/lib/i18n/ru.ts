@@ -1444,6 +1444,7 @@ export const RU: Dict = {
   "from level {0}": "с уровня {0}",
   "{0} gold each at the pawnshop": "{0} золота за штуку в ломбарде",
   "poison {0}": "яд {0}",
+  "Close": "Закрыть",
   "To the bottom": "Вниз страницы",
   "Zander": "Судак",
   "Zinc Ore": "Цинковая руда",

@@ -1444,6 +1444,7 @@ export const ES: Dict = {
   "from level {0}": "desde el nivel {0}",
   "{0} gold each at the pawnshop": "{0} de oro cada uno en la casa de empeños",
   "poison {0}": "veneno {0}",
+  "Close": "Cerrar",
   "To the bottom": "Al final de la página",
   "Zander": "Lucioperca",
   "Zinc Ore": "Mineral de zinc",

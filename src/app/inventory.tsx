@@ -1,9 +1,9 @@
 "use client";
 
-// The inventory: everything you carry in one list. Filter by group, search
+// The inventory: everything you carry in one list (what is worn lives on the Equipment page). Filter by group, search
 // by name, tick several things and apply one action to all of them.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GEAR, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
 import { Icon } from "./ui";
@@ -11,7 +11,6 @@ import { ScrollDown } from "./scroll-down";
 import { GEAR_ICON, itemIcon, type IconRef } from "@/content/icons";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { SPELLS, scrollSpell } from "@/content/spells";
-import { ARTIFACT_SLOTS } from "@/content/jewels";
 import { bonusText, isUnique, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
 import { GEAR_KEY, itemKind } from "@/content/item-kinds";
@@ -22,7 +21,7 @@ import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
 import { STAT_LABEL } from "@/content/jewels";
 
 type Group = KindChoice;
-type Action = "wear" | "takeoff" | "drop";
+type Action = "wear" | "drop";
 type Act = (url: string, body?: unknown) => Promise<boolean>;
 
 type Row = {
@@ -37,7 +36,6 @@ type Row = {
   buttons: ReactNode;
   note: string;
   gear: boolean;
-  worn?: boolean;
   broken?: boolean;
   quantity?: number;
   color?: string;
@@ -103,16 +101,29 @@ export function Inventory({
   const [opened, setOpened] = useState<string | null>(null);
   /** Which card the last answer belongs to: it shows under that card. */
   const [lastId, setLastId] = useState<string | null>(null);
+  /** A short-lived note at the bottom with the answer, when the card it belongs to is gone (worn, eaten up…). */
+  const [toast, setToast] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const matches = useNameMatch();
-  const on = (id: string | null): Act => (url, body) => {
+  const on = (id: string | null): Act => async (url, body) => {
     setLastId(id);
-    return rawAct(url, body);
+    setToast(false);
+    const ok = await rawAct(url, body);
+    clearTimeout(toastTimer.current);
+    setToast(true);
+    toastTimer.current = setTimeout(() => setToast(false), 6000);
+    return ok;
   };
+  // The page opens from its top; the timer stops with it.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    return () => clearTimeout(toastTimer.current);
+  }, []);
 
   const rows: Row[] = [
     // Gear on sale lives at the market, not in the bag.
     ...c.gear
-      .filter((g) => !g.listed)
+      .filter((g) => !g.listed && !g.equipped)
       .map((g) => {
         const broken = g.durability <= 0;
         const id = `g:${g.id}`;
@@ -121,10 +132,9 @@ export function Inventory({
         return {
           id,
           group: "gear" as const,
-          icon: { name: GEAR_ICON[g.kind] ?? "broadsword", tint: broken ? "text-red-400" : g.equipped ? "text-emerald-300" : "text-zinc-300" },
+          icon: { name: GEAR_ICON[g.kind] ?? "broadsword", tint: broken ? "text-red-400" : "text-zinc-300" },
           name: (g.title ? `«${g.title}» ` : "") + g.name + (g.grade ? ` +${g.grade}` : "") + (g.tempered ? ` (tempered ${g.tempered})` : ""),
           gear: true,
-          worn: g.equipped,
           broken,
           line: (
             <>
@@ -135,22 +145,17 @@ export function Inventory({
           ),
           badges: (
             <>
-              {g.equipped && <Badge tone="border-emerald-600/60 bg-emerald-950/60 text-emerald-300">worn</Badge>}
               {broken && <Badge tone="border-rose-600/60 bg-rose-950/60 text-rose-300">broken</Badge>}
               {tooHigh && <Badge tone="border-zinc-700 bg-zinc-900 text-zinc-400">{`from level ${g.level}`}</Badge>}
             </>
           ),
-          buttons: g.equipped ? (
-            <CardBtn tone="plain" disabled={busy} onClick={() => act("/api/bag", { action: "takeoff", gear: [g.id], items: [] })}>
-              Take off
-            </CardBtn>
-          ) : (
+          buttons: (
             <CardBtn tone="green" disabled={busy || tooHigh || broken} onClick={() => act("/api/bag", { action: "wear", gear: [g.id], items: [] })}>
               Wear
             </CardBtn>
           ),
           details: (close: () => void) => <GearDetails g={g} heroLevel={c.level} onClose={close} />,
-          note: `${g.metals.startsWith("Found on") ? g.metals : `Made by ${g.maker} from ${g.metals}`}.${g.signedBy ? ` Signed by ${g.signedBy}.` : ""}${g.gemmedBy ? ` Stones set by ${g.gemmedBy}.` : ""}`,
+          note: `${g.metals.startsWith("Found on") ? g.metals : `Made by ${g.maker} from ${g.metals}.`}${g.signedBy ? ` Signed by ${g.signedBy}.` : ""}${g.gemmedBy ? ` Stones set by ${g.gemmedBy}.` : ""}`,
         };
       }),
     ...c.items.map((i) => {
@@ -212,7 +217,9 @@ export function Inventory({
   const chosen = rows.filter((r) => picked.has(r.id));
   const allShownPicked = shown.length > 0 && shown.every((r) => picked.has(r.id));
   const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || elixirs.some((e) => `e:${e.id}` === id));
-  const answerOnTop = !lastId || !answerHere(lastId);
+  /** Answers to the last action go under its card; if the card is gone, into the note at the bottom. Older answers (from other pages) stay on top. */
+  const answerOnTop = !lastId;
+  const answerInToast = !!lastId && !answerHere(lastId) && toast;
 
   function toggle(id: string) {
     setSure(false);
@@ -252,7 +259,6 @@ export function Inventory({
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
         <BagMeter bag={c.bag} />
       </div>
-      <Worn c={c} busy={busy} act={on("top")} />
 
       {(rows.length > 0 || c.elixirs.length > 0) && (
         <div className="flex gap-2">
@@ -336,7 +342,7 @@ export function Inventory({
             <div
               key={r.id}
               className={`rounded-xl border p-3 transition-colors ${
-                isPicked ? "border-sky-400 bg-sky-950/40" : r.broken ? "border-rose-900/70 bg-zinc-900/40" : r.worn ? "border-emerald-700/60 bg-emerald-950/20" : "border-zinc-800 bg-zinc-900/40"
+                isPicked ? "border-sky-400 bg-sky-950/40" : r.broken ? "border-rose-900/70 bg-zinc-900/40" : "border-zinc-800 bg-zinc-900/40"
               } ${selecting ? "cursor-pointer" : ""}`}
               onClick={selecting ? () => toggle(r.id) : undefined}
             >
@@ -405,12 +411,9 @@ export function Inventory({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
-                <CardBtn tone="green" disabled={busy || chosen.length === 0} onClick={() => apply("wear")}>
+              <div className="grid grid-cols-2 gap-2">
+                <CardBtn tone="green" disabled={busy || chosen.length === 0 || !chosen.some((r) => r.gear)} onClick={() => apply("wear")}>
                   Wear
-                </CardBtn>
-                <CardBtn tone="plain" disabled={busy || chosen.length === 0} onClick={() => apply("takeoff")}>
-                  Take off
                 </CardBtn>
                 <CardBtn tone="red" disabled={busy || chosen.length === 0} onClick={() => apply("drop")}>
                   Throw away
@@ -420,7 +423,19 @@ export function Inventory({
           </div>
         </div>
       )}
-      <ScrollDown lift={selecting ? (sure ? 120 : 96) : 0} />
+      {answerInToast && (
+        <div
+          role="status"
+          className="fixed inset-x-3 z-40 mx-auto max-w-xl rounded-xl border border-amber-700/60 bg-zinc-950/95 p-3 pr-9 shadow-lg backdrop-blur"
+          style={{ bottom: selecting ? (sure ? 132 : 108) : 16 }}
+        >
+          {messages}
+          <button type="button" aria-label="Close" onClick={() => setToast(false)} className="absolute right-2 top-1.5 px-1 text-lg text-zinc-500 hover:text-zinc-200">
+            ×
+          </button>
+        </div>
+      )}
+      {!answerInToast && <ScrollDown lift={selecting ? (sure ? 120 : 96) : 0} />}
     </div>
   );
 }
@@ -434,8 +449,6 @@ function MetalTag({ m }: { m: NonNullable<ItemDef["metal"]> }) {
     </span>
   );
 }
-
-const SLOT_LABEL: Record<string, string> = { art1: "Artifact 1:", art2: "Artifact 2:", art3: "Artifact 3:" };
 
 /** "Strength +15, Life +20" with each part on its own, so each is translated. */
 function Bonus({ text }: { text: string }) {
@@ -470,38 +483,5 @@ function EatControl({ item, have, busy, act }: { item: string; have: number; bus
         Eat
       </CardBtn>
     </span>
-  );
-}
-
-/** The three artifact slots: rings, bracelets, amulets or gems. */
-function Worn({ c, busy, act }: { c: CharacterView; busy: boolean; act: Act }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-sm font-semibold text-zinc-400">Artifacts</p>
-      <div className="grid grid-cols-3 gap-2">
-        {ARTIFACT_SLOTS.map((slot) => {
-          const key = c.worn[slot];
-          const w = key ? wornStats(key) : null;
-          const icon = key ? itemIcon(key) : null;
-          return key && w && icon ? (
-            <div key={slot} className="flex flex-col items-center gap-1 rounded-xl border border-amber-700/50 bg-amber-950/20 p-2 text-center">
-              <Icon name={icon.name} size="1.6em" className={icon.tint} />
-              <span className="text-xs font-semibold leading-tight text-amber-300">{(ITEMS as Record<string, ItemDef>)[key]?.name}</span>
-              <span className="text-[11px] leading-tight text-zinc-500">
-                <Bonus text={bonusText(w.bonus)} />
-              </span>
-              <button type="button" onClick={() => act("/api/artifact", { action: "remove", slot })} disabled={busy} className="mt-auto text-xs text-sky-400 hover:underline disabled:opacity-40">
-                take off
-              </button>
-            </div>
-          ) : (
-            <div key={slot} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-zinc-700 p-2 text-center text-xs text-zinc-600">
-              <span aria-hidden className="text-lg">◇</span>
-              <span>{SLOT_LABEL[slot].slice(0, -1)}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
   );
 }

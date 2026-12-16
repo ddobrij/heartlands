@@ -6,7 +6,7 @@
 import { withClass } from "@/content/classes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DISPLAY_GROUPS, type DisplayKey } from "@/content/display";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HeroLink } from "./hero-page";
 import { LoginWays } from "./login-ways";
 import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
@@ -39,6 +39,8 @@ export function HeroMenu({
   back: ReactNode;
 }) {
   const [page, setPage] = useState<HeroPage | "bag" | "equip">("menu");
+  // Each page opens from its top, not where the last one was scrolled to.
+  useEffect(() => window.scrollTo({ top: 0 }), [page]);
   const toMenu = (
     <Menu>
       <Act onClick={() => setPage("menu")}>« Hero</Act>
