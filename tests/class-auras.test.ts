@@ -4,7 +4,7 @@ import { SPELLS, knownSpells, type SpellDef } from "@/content/spells";
 const xpAura = (heroClass: string | null, mastery: string | null) =>
   knownSpells({ level: 60, heroClass, mastery })
     .map((k): SpellDef => SPELLS[k])
-    .filter((s) => s.kind === "aura" && !s.scroll)
+    .filter((s) => s.kind === "aura" && !!s.aura?.xp)
     .map((s) => s.aura?.xp);
 
 describe("class auras", () => {

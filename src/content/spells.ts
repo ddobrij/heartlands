@@ -137,10 +137,11 @@ export const SPELLS = {
   ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
 
-  // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter.
-  // Learning: every mastery.
+  // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter;
+  // anyone else can learn it from its scroll. Learning: every mastery, never from a scroll.
   war_school: {
     ...S("War School", "aura", 0, 25, 25, "all", "Every fight teaches you more."),
+    scroll: true,
     aura: { xp: 50 },
     minutes: 30,
     beforeMastery: ["spellweaver", "sworn_blade", "lightwarden", "gravecaller", "grovekeeper"],
@@ -181,9 +182,10 @@ export function knownSpells(c: { level: number; heroClass: string | null; master
     const s: SpellDef = SPELLS[k];
     if (c.level < s.level) return false;
     if (s.classes?.some((w) => w === c.heroClass || w === c.mastery)) return true;
-    if (s.beforeMastery) return !c.mastery && s.beforeMastery.some((w) => w === c.heroClass);
-    if (s.anyMastery) return !!c.mastery;
+    if (s.beforeMastery?.some((w) => w === c.heroClass) && !c.mastery) return true;
+    if (s.anyMastery && c.mastery) return true;
     if (s.scroll) return c.scrolls?.includes(k) ?? false;
+    if (s.beforeMastery || s.anyMastery) return false;
     if (s.for === "all") return true;
     if (isClassKey(s.for)) return c.heroClass === s.for;
     return c.mastery === s.for;
@@ -196,7 +198,9 @@ export function spellPower(energy: number, magicPercent: number) {
 }
 
 /** Scroll spells, and the scroll item that teaches each one. */
-export const SCROLL_SPELLS = (Object.keys(SPELLS) as SpellKey[]).filter((k) => (SPELLS[k] as SpellDef).scroll);
+/** Scrolls never hold a mastery's spells, auras or strikes. */
+export const masterySpell = (s: SpellDef) => !!s.anyMastery || isMasteryKey(s.for);
+export const SCROLL_SPELLS = (Object.keys(SPELLS) as SpellKey[]).filter((k) => (SPELLS[k] as SpellDef).scroll && !masterySpell(SPELLS[k]));
 export const scrollItem = (k: SpellKey) => `scroll_${k}`;
 export const scrollSpell = (item: string): SpellKey | null => {
   const k = item.startsWith("scroll_") ? item.slice(7) : "";
@@ -236,9 +240,9 @@ export function spellText(s: SpellDef) {
 
 /** Who teaches it (for the book). */
 export function spellSchool(s: SpellDef) {
-  if (s.scroll) return "Scroll";
   if (s.anyMastery) return "Masteries";
-  if (s.beforeMastery) return "Class lines";
+  if (s.beforeMastery) return "Class lines, scroll";
+  if (s.scroll) return "Scroll";
   if (s.for === "all") return "Everyone";
   if (isClassKey(s.for)) return CLASSES[s.for].name;
   if (isMasteryKey(s.for)) return MASTERIES[s.for].name;

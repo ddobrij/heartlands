@@ -145,7 +145,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>
           Two auras give more experience: cast one and for {XP_AURAS[0]?.minutes ?? 30} minutes every monster you kill gives more. War School is
           known by the Spellweaver, Sworn Blade, Lightwarden, Gravecaller and Grovekeeper lines until they take a mastery (not by the Wildborn), and of the
-          masteries only by the Ironknight and the Pitfighter. Learning is known by every mastery. Only one aura works at a time.
+          masteries only by the Ironknight and the Pitfighter; anyone else can learn it from its scroll. Learning is known by every mastery and never comes on a scroll. Only one aura works at a time.
         </P>
         {XP_AURAS.map((s) => (
           <Small key={s.name}>

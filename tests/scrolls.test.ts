@@ -9,7 +9,7 @@ const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxH
 
 describe("scrolls", () => {
   it("every scroll spell has its scroll item, and back", () => {
-    expect(SCROLL_SPELLS.length).toBe(14);
+    expect(SCROLL_SPELLS.length).toBe(15);
     for (const k of SCROLL_SPELLS) {
       expect(scrollItem(k) in ITEMS).toBe(true);
       expect(scrollSpell(scrollItem(k))).toBe(k);
@@ -31,6 +31,9 @@ describe("scrolls", () => {
     expect(knows(24, "sworn_blade", null)).not.toContain("war_school");
     expect(knows(60, "wildborn", null)).not.toContain("war_school");
     expect(knows(60, null, null)).not.toContain("war_school");
+    expect(knownSpells({ level: 25, heroClass: null, mastery: null, scrolls: ["war_school"] })).toContain("war_school");
+    expect(knownSpells({ level: 60, heroClass: "wildborn", mastery: "spiritcaller", scrolls: ["war_school"] })).toContain("war_school");
+    expect(knownSpells({ level: 24, heroClass: null, mastery: null, scrolls: ["war_school"] })).not.toContain("war_school");
     expect(knows(60, "sworn_blade", "ironknight")).toContain("war_school");
     expect(knows(60, "wildborn", "pitfighter")).toContain("war_school");
     expect(knows(60, "sworn_blade", "nightblade")).not.toContain("war_school");
@@ -41,7 +44,17 @@ describe("scrolls", () => {
     expect(knows(60, null, null)).not.toContain("learning");
     expect(SPELLS.learning.aura).toEqual({ xp: 250 });
     expect(SPELLS.war_school.aura).toEqual({ xp: 50 });
-    expect(scrollSpell("scroll_war_school")).toBeNull();
+    expect(scrollSpell("scroll_war_school")).toBe("war_school");
+    expect(knownSpells({ level: 60, heroClass: null, mastery: null, scrolls: ["learning"] })).not.toContain("learning");
+  });
+
+  it("scrolls never hold a mastery's spells, auras or strikes", () => {
+    for (const k of SCROLL_SPELLS) {
+      const s: SpellDef = SPELLS[k];
+      expect(s.anyMastery).toBeFalsy();
+      expect(["all", "spellweaver", "sworn_blade", "lightwarden", "gravecaller", "wildborn", "grovekeeper"]).toContain(s.for);
+    }
+    expect(SCROLL_SPELLS).not.toContain("learning");
   });
 
   it("the Door: its class lines know it from level 15, anyone else from its scroll", () => {
@@ -89,7 +102,7 @@ describe("scrolls", () => {
     const always = { int: (a: number) => a, chance: () => true };
     const lowest = rollScroll(5, always);
     expect(rollScroll(1, always)).toBeNull();
-    expect(lowest).toBe(scrollItem(SCROLL_SPELLS[0]));
+    expect(lowest).toBe(scrollItem(SCROLL_SPELLS.find((k) => SPELLS[k].level <= 15)!));
     expect(rollScroll(5, { ...always, chance: () => false })).toBeNull();
     for (let l = 5; l < 60; l += 7) {
       const item = rollScroll(l, { int: (_a: number, b: number) => b, chance: () => true });

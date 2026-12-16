@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
-import { SCROLL_RULES, SPELLS, isSpellKey, scrollSpell, type SpellDef } from "@/content/spells";
+import { SCROLL_RULES, SPELLS, isSpellKey, knownSpells, scrollSpell, type SpellDef } from "@/content/spells";
 import type { ItemKey } from "@/content/items";
 import { NotEnough, saveCharacter, takeItems, BagFull } from "./inventory";
 import { loadAction } from "./load";
@@ -18,7 +18,9 @@ export async function readScroll(request: Request) {
   if (!key) return jsonError("That is not a scroll.", 400);
   const s: SpellDef = SPELLS[key];
   if (character.fight) return jsonError("Not during a fight.", 400);
-  if (character.scrolls.includes(key)) return jsonError(`You already know ${s.name}.`, 400);
+  if (character.scrolls.includes(key) || knownSpells({ ...character, level: s.level, scrolls: [] }).includes(key)) {
+    return jsonError(`You already know ${s.name}.`, 400);
+  }
   if (character.level < s.level) return jsonError(`You can read it from level ${s.level}.`, 400);
   if (character.scrolls.length >= SCROLL_RULES.slots) {
     return jsonError(`Your spellbook holds only ${SCROLL_RULES.slots} spells from scrolls. Forget one first (Spellbook on the hero page).`, 400);

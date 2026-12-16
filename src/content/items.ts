@@ -201,7 +201,7 @@ export const ITEMS = {
   cedar_nut: { name: "Cedar Nut", description: "Tiny and precious. The best tempering oil comes from it.", price: 12, nut: 40 },
   victors_laurel: { name: "Victor's Laurel", description: "A golden wreath for the winner of a tournament at the Proving Grounds.", price: 100 },
   // Scrolls: read one to learn its spell for good (see src/content/spells.ts).
-  scroll_war_school: { name: "Old Scroll: War School", description: "War School is no longer learned from scrolls: the class lines know it. Traders still buy it.", price: 60 },
+  scroll_war_school: { name: "Scroll: War School", description: "Read it to learn War School for good. From level 25.", price: 60, group: "scroll" },
   scroll_greed: { name: "Scroll: Greed", description: "Read it to learn Greed for good. From level 15.", price: 90, group: "scroll" },
   scroll_regeneration: { name: "Scroll: Regeneration", description: "Read it to learn Regeneration for good. From level 15.", price: 90, group: "scroll" },
   scroll_hunter: { name: "Scroll: Hunter", description: "Read it to learn Hunter for good. From level 25.", price: 150, group: "scroll" },
