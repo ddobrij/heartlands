@@ -1,10 +1,10 @@
 
-import { heroSpellPower, wearsBow } from "./smithing";
+import { heroSpellPower } from "./smithing";
 import "server-only";
 import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
-import { classTitle, heroWard } from "@/content/classes";
+import { classTitle } from "@/content/classes";
 import { ITEMS } from "@/content/items";
-import { SPELLS, SPELL_RULES, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
@@ -14,7 +14,7 @@ import { hpPeriod, hpRegen, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { activePet } from "./taming";
 import { duel, type Duelist } from "./duel";
-import { armed, arrowsLeft, deathData, spendArrow } from "./fight-actions";
+import { armed, deathData } from "./fight-actions";
 import { giveItems, saveCharacter } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -33,14 +33,10 @@ const ringOf = (c: { inCity: boolean; insideMine: string | null; x: number; y: n
 
 const wayWord = (w: string | null) => (w && isRingWay(w) ? RING_WAYS[w].word : null);
 
-/** A hero as a duellist: worn gear (a bow only with arrows) and the pet at their side. */
-export function duelist(c: Character, arrows = 0, now = new Date()): Duelist {
-  const f = armed(c, c.maxHp, arrows);
+export function duelist(c: Character): Duelist {
+  const f = armed(c, c.maxHp);
   return {
     ...f,
-    pet: activePet(c.pet, c.petUntil, now),
-    ward: heroWard(c),
-    drainShare: c.mastery === "soulbinder" ? SPELL_RULES.soulbinderPvpDrain : undefined,
     name: c.name,
     maxHp: c.maxHp,
     maxMana: c.maxMana,
@@ -189,10 +185,7 @@ async function accept(c: Character, id: unknown, now: Date) {
   const foe = await db.character.findUnique({ where: { id: ch.characterId }, include: { fight: true, gear: true } });
   if (!foe) return jsonError("That challenge is gone.", 400);
 
-  const [myArrows, foeArrows] = await Promise.all([arrowsLeft(c.id), arrowsLeft(foe.id)]);
-  const result = duel(duelist(c, myArrows, now), duelist(foe, foeArrows, now), serverRng);
-  // A bow shoots one arrow per duel.
-  for (const [h, n] of [[c, myArrows], [foe, foeArrows]] as const) if (n > 0 && wearsBow(h.gear)) await spendArrow(h.id);
+  const result = duel(duelist(c), duelist(foe), serverRng);
   const iWon = result.winner === 0;
   const r = iWon ? elo(c.arenaRating, foe.arenaRating) : elo(foe.arenaRating, c.arenaRating);
   const pot = winnings(ch.stake);
@@ -247,7 +240,6 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
     if (!isSpellKey(spellKey) || !knownSpells(c).includes(spellKey)) return jsonError("You do not know that spell.", 400);
     spell = SPELLS[spellKey];
     if (spell.kind === "laststand" || spell.kind === "mirror") return jsonError(`${spell.name} works against monsters and in duels, not here.`, 400);
-    if (spell.kind === "dream") return jsonError(`${spell.name} works only on another hero.`, 400);
     if (!duelSpell(spell)) return jsonError(`${spell.name} works against monsters only.`, 400);
     if (paysStamina(spell)) {
       const st = regenSettle({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);

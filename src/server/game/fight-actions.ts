@@ -182,7 +182,7 @@ export function armed(character: Character, hp: number, arrows = 0) {
       agility: character.agility + bonus.agility,
       strength: character.strength + bonus.strength,
       poison: wornPoison(character.gear) + bonus.poison,
-      accuracy: bonus.accuracy - (arrows > 0 && wearsBow(character.gear) && character.mastery !== "pathfinder" ? COMBAT.bowAccuracy : 0),
+      accuracy: bonus.accuracy,
       block: bonus.block + (aura.block ?? 0),
       reflect: bonus.reflect + (aura.reflect ?? 0),
       critBonus: arrows > 0 && wearsBow(character.gear) ? COMBAT.bowCrit : 0,
@@ -201,14 +201,9 @@ export function armed(character: Character, hp: number, arrows = 0) {
   };
 }
 
-export async function arrowsLeft(characterId: string) {
+async function arrowsLeft(characterId: string) {
   const row = await db.inventoryItem.findUnique({ where: { characterId_item: { characterId, item: "arrow" } } });
   return row?.quantity ?? 0;
-}
-
-/** One arrow off the quiver, if there is any left (duels and attacks on heroes). */
-export async function spendArrow(characterId: string) {
-  await db.inventoryItem.updateMany({ where: { characterId, item: "arrow", quantity: { gt: 0 } }, data: { quantity: { decrement: 1 } } });
 }
 
 /** A worn bow shoots one arrow per round. Returns a note for the log. */
@@ -405,52 +400,6 @@ async function castDoor(character: Character, spend: CharacterData, now: Date, n
   );
 }
 
-/** Circle of Ancestors: heal yourself and every clanmate on this place (not fighting) a random share of their full health. */
-async function castCircle(character: Character, spend: CharacterData, now: Date, name: string) {
-  if (character.fight) return jsonError("Not in a fight.", 400);
-  const wait = character.circleAt ? Math.ceil((character.circleAt.getTime() + SPELL_RULES.circleCooldownSeconds * 1000 - now.getTime()) / 1000) : 0;
-  if (wait > 0) return jsonError(`The ancestors are still resting: ${wait} s.`, 400);
-  const share = () => serverRng.int(SPELL_RULES.circleMin, SPELL_RULES.circleMax);
-  const mates = character.clanId
-    ? await db.character.findMany({
-        where: {
-          id: { not: character.id },
-          clanId: character.clanId,
-          inCity: character.inCity,
-          ...(character.inCity ? { city: character.city } : {}),
-          x: character.x,
-          y: character.y,
-          insideMine: character.insideMine,
-          fight: { is: null },
-          updatedAt: { gte: new Date(now.getTime() - SPELL_RULES.circleRecentMinutes * 60_000) },
-        },
-        take: 50,
-      })
-    : [];
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
-  const mine = Math.min(character.maxHp - hp.value, Math.round((character.maxHp * share()) / 100));
-  const healed: string[] = [];
-  const failed = await commit(character, { ...(spend as object), hp: hp.value + mine, hpUpdatedAt: hp.updatedAt, circleAt: now }, "keep", [], async (tx) => {
-    for (const m of mates) {
-      const h = regenSettle(hpRegen(m), now, hpPeriod(m));
-      if (h.value <= 0 || h.value >= m.maxHp) continue;
-      const add = Math.min(m.maxHp - h.value, Math.round((m.maxHp * share()) / 100));
-      // Someone who changed meanwhile is simply skipped.
-      const upd = await tx.character.updateMany({
-        where: { id: m.id, version: m.version },
-        data: { hp: h.value + add, hpUpdatedAt: h.updatedAt, version: { increment: 1 } },
-      });
-      if (upd.count === 1) healed.push(`${m.name} +${add}`);
-    }
-  });
-  if (failed) return failed;
-  await placeNews(character, [healed.length ? `calls the ${name}: heals ${healed.join(", ")}` : `calls the ${name}`]);
-  return respond(character.id, now, [
-    `${name}: you heal ${mine} health.`,
-    healed.length ? `The ancestors mend your clan: ${healed.join(", ")}.` : "No hurt clanmates are here.",
-  ]);
-}
-
 /** POST /api/fight/cast — { spell }: a spell or a battle strike. Heals also work outside a fight. */
 export async function cast(request: Request) {
   const loaded = await loadAction(request);
@@ -459,7 +408,6 @@ export async function cast(request: Request) {
   const key = body.spell;
   if (!isSpellKey(key) || !knownSpells(character).includes(key)) return jsonError("You do not know that spell.", 400);
   const s: SpellDef = SPELLS[key];
-  if (s.kind === "dream") return jsonError(`${s.name} works only on another hero: choose it when you attack a hero.`, 400);
   const now = new Date();
   const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
 
@@ -483,7 +431,6 @@ export async function cast(request: Request) {
     if (fight) return jsonError("Not in a fight.", 400);
     return castDoor(character, spend, now, s.name);
   }
-  if (s.kind === "circle") return castCircle(character, spend, now, s.name);
   if (!fight || !isMonsterKey(fight.monster)) {
     if (s.kind === "aura") {
       const failed = await commit(character, spend, "keep");

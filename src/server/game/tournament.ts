@@ -5,7 +5,6 @@ import { db } from "@/server/db/client";
 import { duel } from "./duel";
 import { duelist } from "./arena-actions";
 import { serverRng } from "./rng";
-import { wearsBow } from "./smithing";
 import { runBracket } from "./tournament-rules";
 import { Conflict, loadView } from "./view";
 import { giveItems, saveCharacter } from "./inventory";
@@ -35,9 +34,6 @@ async function runTournament(id: string) {
   const notes = new Map<string, string>();
   const places = new Map<string, number>();
   const winners: string[] = [];
-  const arrows = await db.inventoryItem.findMany({ where: { characterId: { in: entries.map((e) => e.characterId) }, item: "arrow" } });
-  const quiver = new Map(arrows.map((a) => [a.characterId, a.quantity]));
-  const shots = new Map<string, number>();
 
   TOURNAMENT.tiers.forEach((tier, i) => {
     const group = entries.filter((e) => e.tier === i);
@@ -50,19 +46,9 @@ async function runTournament(id: string) {
     }
     const pot = tier.prize + group.reduce((s, e) => s + e.fee, 0);
     const byId = new Map(group.map((e) => [e.characterId, e]));
-    // A bow works while there are arrows: one arrow per duel.
-    const fighter = (cid: string) => {
-      const ch = byId.get(cid)!.character;
-      const n = quiver.get(cid) ?? 0;
-      if (n > 0 && wearsBow(ch.gear)) {
-        quiver.set(cid, n - 1);
-        shots.set(cid, (shots.get(cid) ?? 0) + 1);
-      }
-      return duelist(ch, n, new Date());
-    };
     const result = runBracket(
       group.map((e) => e.characterId),
-      (a, b) => duel(fighter(a), fighter(b), serverRng),
+      (a, b) => duel(duelist(byId.get(a)!.character), duelist(byId.get(b)!.character), serverRng),
       serverRng,
     );
     const name = (cid: string) => byId.get(cid)!.character.name;
@@ -102,7 +88,6 @@ async function runTournament(id: string) {
       const note = notes.get(e.characterId);
       if (note) await tx.message.create({ data: { fromId: e.characterId, toId: e.characterId, text: note } });
     }
-    for (const [cid, n] of shots) await tx.inventoryItem.updateMany({ where: { characterId: cid, item: "arrow", quantity: { gte: n } }, data: { quantity: { decrement: n } } });
     for (const cid of winners) await giveItems(tx, cid, { [TOURNAMENT.trophy]: 1 }, true);
     await tx.tournament.update({ where: { id }, data: { status: "done", log } });
   });

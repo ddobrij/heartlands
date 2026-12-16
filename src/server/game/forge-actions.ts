@@ -1,8 +1,7 @@
 import "server-only";
-import { wearOps } from "./bag-actions";
 import { currentTask } from "@/content/tutorial";
 import { progressTutorial } from "./tutorial-progress";
-import { CRAFTING, CRAFTS, GEAR, MATERIAL_NAME, POISONING, SMITHING, type Craft } from "@/content/smithing";
+import { CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, POISONING, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import { atBuilding } from "./world";
 import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
@@ -202,12 +201,16 @@ export async function changeGear(request: Request) {
     if (body.action === "equip") {
       if (piece.level > character.level) return jsonError(`You can wear it from level ${piece.level}.`, 400);
       if (piece.durability <= 0) return jsonError("It is broken. Repair it at the forge first.", 400);
-      await db.$transaction(wearOps(character.id, piece));
+      const sameSlot = GEAR_KINDS.filter((k) => GEAR[k].slot === GEAR[piece.kind as GearKind].slot);
+      await db.$transaction([
+        db.gear.updateMany({ where: { ownerId: character.id, kind: { in: sameSlot }, equipped: true }, data: { equipped: false } }),
+        db.gear.update({ where: { id: piece.id }, data: { equipped: true } }),
+      ]);
       await db.$transaction((tx) => syncLife(tx, character.id));
       log = `You put on the ${piece.name}.`;
       extra = await progressTutorial(character.id, "wear");
     } else if (body.action === "unequip") {
-      await db.gear.update({ where: { id: piece.id }, data: { equipped: false, offhand: false } });
+      await db.gear.update({ where: { id: piece.id }, data: { equipped: false } });
       await db.$transaction((tx) => syncLife(tx, character.id));
       log = `You take off the ${piece.name}.`;
     } else if (body.action === "rename") {
