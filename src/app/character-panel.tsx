@@ -21,7 +21,6 @@ import {
 import type { CharacterView } from "@/server/game/character-view";
 import { GameScreen } from "./game-screen";
 import { getJson, postJson } from "./lib/api";
-import { Line } from "./ui";
 
 type CharacterResponse = { character: CharacterView | null };
 
@@ -124,74 +123,179 @@ function CreateCharacterForm() {
   );
 }
 
+const fmt = (n: number) => n.toLocaleString("en");
+
+/** A filled bar for health, mana, stamina and experience. */
+function Bar({ label, icon, value, max, color, note }: { label: string; icon: string; value: number; max: number; color: string; note?: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-zinc-400">
+          <span aria-hidden>{icon}</span> <span>{label}</span>
+        </span>
+        <span className="font-bold text-zinc-100 tabular-nums">
+          {fmt(value)} / {fmt(max)}
+        </span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden>
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      {note && <span className="text-xs text-emerald-400">{note}</span>}
+    </div>
+  );
+}
+
+/** One fighting stat: the big number is what counts in a fight; under it, where it comes from. */
+function StatTile({ label, icon, base, gear, buff = 0, pct = 0, help }: { label: string; icon: string; base: number; gear: number; buff?: number; pct?: number; help?: string }) {
+  const total = Math.round((base + gear + buff) * (1 + pct / 100));
+  const up = total > base;
+  return (
+    <div className="flex flex-col gap-0.5 rounded-lg border border-zinc-700/80 bg-zinc-900/60 p-2.5" title={help}>
+      <span className="text-xs text-zinc-400">
+        <span aria-hidden>{icon}</span> <span>{label}</span>
+      </span>
+      <span className={`text-2xl font-bold tabular-nums ${up ? "text-amber-200" : total < base ? "text-rose-300" : "text-zinc-100"}`}>{fmt(total)}</span>
+      {(gear !== 0 || buff !== 0 || pct !== 0) && (
+        <span className="flex flex-wrap gap-x-1.5 text-[11px] leading-tight text-zinc-500">
+          <span>{`base ${fmt(base)}`}</span>
+          {gear !== 0 && <span className="text-emerald-400">{`gear +${fmt(gear)}`}</span>}
+          {buff !== 0 && <span className="text-sky-400">{`elixir +${fmt(buff)}`}</span>}
+          {pct !== 0 && <span className={pct > 0 ? "text-amber-400" : "text-rose-400"}>{pct > 0 ? `class +${pct}%` : `class −${-pct}%`}</span>}
+        </span>
+      )}
+    </div>
+  );
+}
+
+const SKILLS: { key: keyof CharacterView["skills"]; label: string; icon: string }[] = [
+  { key: "prospecting", label: "Prospecting", icon: "🔎" },
+  { key: "mining", label: "Mining", icon: "⛏" },
+  { key: "delving", label: "Delving", icon: "🕳" },
+  { key: "herbalism", label: "Herbalism", icon: "🌿" },
+  { key: "woodcutting", label: "Woodcutting", icon: "🪓" },
+  { key: "fishing", label: "Fishing", icon: "🎣" },
+  { key: "alchemy", label: "Alchemy", icon: "⚗" },
+  { key: "tailoring", label: "Tailoring", icon: "🧵" },
+  { key: "carpentry", label: "Carpentry", icon: "🪚" },
+  { key: "jewelcraft", label: "Jewelcraft", icon: "💎" },
+  { key: "enchanting", label: "Enchanting", icon: "✨" },
+  { key: "smithing", label: "Smithing", icon: "🔨" },
+  { key: "taming", label: "Taming", icon: "🐾" },
+  { key: "hunting", label: "Hunting", icon: "🏹" },
+  { key: "ripper", label: "Ripper", icon: "🔪" },
+  { key: "treasure", label: "Treasure hunting", icon: "🗝" },
+];
+
 export function CharacterSheet({ c }: { c: CharacterView }) {
+  const b = c.classBonus;
+  const g = c.gearBonus;
+  const span = c.xpForNextLevel;
+  const extras = SPECIAL_STATS.filter((k) => k !== "knowledge" && g[k] > 0);
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="flex items-center gap-2 font-bold">
-          <span className="flex h-10 w-10 items-center justify-center rounded border border-amber-700/60 bg-zinc-900 text-2xl">{c.avatar ?? "❔"}</span>
-          {c.name}
-        </h2>
+      {/* Who: portrait, name, side, level, class and its bonus. */}
+      <div className="flex flex-col gap-2 rounded-lg border border-amber-700/60 bg-gradient-to-br from-amber-950/60 via-zinc-950 to-zinc-950 p-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-amber-600/70 bg-zinc-900 text-4xl shadow-[0_0_12px_rgba(251,191,36,0.2)]">
+            {c.avatar ?? "❔"}
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 className="truncate text-lg font-bold text-amber-100" data-notr>
+              {c.name}
+            </h2>
+            <p className="text-zinc-400">
+              {ALIGNMENTS[c.alignment].label} · level {c.level} · {c.classTitle}
+            </p>
+          </div>
+        </div>
+        {c.heroClass && (b.attack !== 0 || b.defense !== 0 || b.magic !== 0) && (
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {(
+              [
+                [b.attack, "attack"],
+                [b.defense, "defense"],
+                [b.magic, "magic power"],
+              ] as const
+            )
+              .filter(([n]) => n !== 0)
+              .map(([n, what]) => (
+                <span key={what} className={`rounded-full border px-2 py-0.5 ${n > 0 ? "border-emerald-700 bg-emerald-950/50 text-emerald-300" : "border-rose-800 bg-rose-950/50 text-rose-300"}`}>
+                  {bonusLine({ attack: 0, defense: 0, magic: 0, [what === "magic power" ? "magic" : what]: n })}
+                </span>
+              ))}
+          </div>
+        )}
         <AvatarPicker current={c.avatar} />
-        <p className="text-zinc-500">
-          {ALIGNMENTS[c.alignment].label} · level {c.level} · {c.classTitle}
-        </p>
-        {c.heroClass && <p className="text-xs text-amber-300/80">{bonusLine(c.classBonus)}</p>}
       </div>
-      <div>
-        <Line label="Experience">
-          {c.xp} ({c.xpForNextLevel ? `${c.xpForNextLevel - c.xpIntoLevel} to next level` : "max level"})
-        </Line>
-        <Line label="Gold">{c.gold}</Line>
+
+      {/* Experience and gold. */}
+      <div className="flex flex-col gap-2 rounded-lg border border-zinc-700/80 bg-zinc-900/50 p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-zinc-400">
+            <span aria-hidden>⭐</span> <span>Experience</span>
+          </span>
+          <span className="font-bold text-zinc-100 tabular-nums">{fmt(c.xp)}</span>
+        </div>
+        {span > 0 ? (
+          <>
+            <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden>
+              <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400" style={{ width: `${Math.min(100, (c.xpIntoLevel / span) * 100)}%` }} />
+            </div>
+            <p className="flex justify-between text-xs text-zinc-500">
+              <span>{`${fmt(span - c.xpIntoLevel)} to next level`}</span>
+              <span>{Math.floor((c.xpIntoLevel / span) * 100)}%</span>
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-zinc-500">max level</p>
+        )}
+        <div className="flex items-baseline justify-between gap-2 border-t border-zinc-800 pt-2">
+          <span className="text-zinc-400">
+            <span aria-hidden>💰</span> <span>Gold</span>
+          </span>
+          <span className="font-bold text-amber-300 tabular-nums">{fmt(c.gold)}</span>
+        </div>
       </div>
-      <div>
-        <Line label="Health">
-          {c.hp}/{c.maxHp}
-          {c.lifeBonus > 0 && <span className="text-emerald-400"> (+{c.lifeBonus} from gems and artifacts)</span>}
-        </Line>
-        <Line label="Mana">{c.mana}/{c.maxMana}</Line>
-        <Line label="Stamina">{c.stamina}/{c.maxStamina}</Line>
+
+      {/* Health, mana, stamina. */}
+      <div className="flex flex-col gap-2.5 rounded-lg border border-zinc-700/80 bg-zinc-900/50 p-3">
+        <Bar label="Health" icon="❤" value={c.hp} max={c.maxHp} color="bg-gradient-to-r from-rose-600 to-red-400" note={c.lifeBonus > 0 ? `(+${c.lifeBonus} from gems and artifacts)` : undefined} />
+        <Bar label="Mana" icon="💧" value={c.mana} max={c.maxMana} color="bg-gradient-to-r from-blue-600 to-sky-400" note={c.manaBonus > 0 ? `(+${c.manaBonus} from gems and artifacts)` : undefined} />
+        <Bar label="Stamina" icon="⚡" value={c.stamina} max={c.maxStamina} color="bg-gradient-to-r from-emerald-600 to-lime-400" note={c.staminaBonus > 0 ? `(+${c.staminaBonus} from gems and artifacts)` : undefined} />
       </div>
-      <div>
-        <Line label="Strength">
-          {c.strength}
-          {c.gearBonus.strength > 0 && <span className="text-emerald-400"> +{c.gearBonus.strength}</span>}
-        </Line>
-        <Line label="Agility">
-          {c.agility}
-          {c.gearBonus.agility > 0 && <span className="text-emerald-400"> +{c.gearBonus.agility}</span>}
-        </Line>
-        <Line label="Attack">
-          {c.attack}
-          {c.gearBonus.attack > 0 && <span className="text-emerald-400"> +{c.gearBonus.attack}</span>}
-        </Line>
-        <Line label="Defense">
-          {c.defense}
-          {c.gearBonus.defense > 0 && <span className="text-emerald-400"> +{c.gearBonus.defense}</span>}
-        </Line>
-        <Line label="Knowledge">
-          {c.knowledge}
-          {c.gearBonus.knowledge > 0 && (
-            <span className="text-emerald-400" title={SPECIAL_HELP.knowledge}>
-              {" "}
-              +{c.gearBonus.knowledge}
-            </span>
-          )}
-        </Line>
-        {SPECIAL_STATS.filter((k) => k !== "knowledge" && c.gearBonus[k] > 0).map((k) => (
-          <Line key={k} label={STAT_LABEL[k]}>
-            <span className="text-emerald-400" title={SPECIAL_HELP[k]}>
-              {k === "xp" || k === "gold" ? `+${c.gearBonus[k]}` : c.gearBonus[k]}
-              {PERCENT_STATS.includes(k) ? "%" : ""}
-            </span>
-            {k === "gold" && c.gearBonus.gold > SPECIAL.goldMax && (
-              <span className="text-xs text-zinc-500">{` (works up to +${SPECIAL.goldMax}%)`}</span>
-            )}
-          </Line>
-        ))}
-        <Line label="Energy">{c.energy}</Line>
+
+      {/* Fighting stats: the big number is the total in a fight. */}
+      <div className="flex flex-col gap-2">
+        <h3 className="font-bold">In a fight</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="Strength" icon="💪" base={c.strength} gear={g.strength} pct={b.attack} />
+          <StatTile label="Agility" icon="🌀" base={c.agility} gear={g.agility} pct={b.defense} />
+          <StatTile label="Attack" icon="⚔" base={c.attack} gear={g.attack} buff={c.buffs.attack} pct={b.attack} />
+          <StatTile label="Defense" icon="🛡" base={c.defense} gear={g.defense} buff={c.buffs.defense} pct={b.defense} />
+          <StatTile label="Knowledge" icon="📖" base={c.knowledge} gear={g.knowledge} help={SPECIAL_HELP.knowledge} />
+          <StatTile label="Energy" icon="🔮" base={c.energy} gear={0} />
+        </div>
+        <p className="text-xs text-zinc-500">Auras and forms add more during a fight.</p>
+        {extras.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {extras.map((k) => (
+              <span key={k} title={SPECIAL_HELP[k]} className="rounded-full border border-emerald-800 bg-emerald-950/40 px-2.5 py-1 text-xs text-emerald-300">
+                {`${STAT_LABEL[k]} +${g[k]}${PERCENT_STATS.includes(k) ? "%" : ""}`}
+                {k === "gold" && g.gold > SPECIAL.goldMax && <span className="text-zinc-500">{` (works up to +${SPECIAL.goldMax}%)`}</span>}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-      <div>
+
+      {c.statPoints > 0 ? (
+        <SpendPoints available={c.statPoints} />
+      ) : (
+        <p className="text-xs text-zinc-500">Each new level gives 5 stat points to spend here.</p>
+      )}
+
+      <div className="flex flex-col gap-1 rounded-lg border border-zinc-700/80 bg-zinc-900/50 p-3">
         <h3 className="font-bold">Gear sets</h3>
         {c.sets.length === 0 ? (
           <p className="text-xs text-zinc-500">
@@ -209,33 +313,24 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
         )}
       </div>
       <SpellBook c={c} />
-      <div>
-        <Line label="Prospecting">{c.skills.prospecting}</Line>
-        <Line label="Mining">{c.skills.mining}</Line>
-        <Line label="Delving">{c.skills.delving}</Line>
-        <Line label="Herbalism">{c.skills.herbalism}</Line>
-        <Line label="Woodcutting">{c.skills.woodcutting}</Line>
-        <Line label="Fishing">{c.skills.fishing}</Line>
-        <Line label="Alchemy">{c.skills.alchemy}</Line>
-        <Line label="Tailoring">{c.skills.tailoring}</Line>
-        <Line label="Carpentry">{c.skills.carpentry}</Line>
-        <Line label="Jewelcraft">{c.skills.jewelcraft}</Line>
-        <Line label="Enchanting">{c.skills.enchanting}</Line>
-        <Line label="Smithing">{c.skills.smithing}</Line>
-        <Line label="Taming">{c.skills.taming}</Line>
-        <Line label="Hunting">
-          {c.skills.hunting} <span className="text-zinc-500">({encounterChance(c.skills.hunting)}% monsters a step)</span>
-        </Line>
-        <Line label="Ripper">
-          {c.skills.ripper} <span className="text-zinc-500">(loot +{c.skills.ripper}% more often; gear and auras add more)</span>
-        </Line>
-        <Line label="Treasure hunting">{c.skills.treasure}</Line>
+
+      {/* Crafts and trades. */}
+      <div className="flex flex-col gap-2">
+        <h3 className="font-bold">Skills</h3>
+        <div className="grid grid-cols-2 gap-1.5">
+          {SKILLS.map((k) => (
+            <div key={k.key} className="flex items-center justify-between gap-2 rounded border border-zinc-800 bg-zinc-900/50 px-2.5 py-1.5">
+              <span className="truncate text-zinc-400">
+                <span aria-hidden>{k.icon}</span> <span>{k.label}</span>
+              </span>
+              <span className="font-bold text-zinc-100 tabular-nums">{c.skills[k.key]}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-zinc-500">
+          {`Hunting: ${encounterChance(c.skills.hunting)}% monsters a step.`} {`Ripper: loot +${c.skills.ripper}% more often; gear and auras add more.`}
+        </p>
       </div>
-      {c.statPoints > 0 ? (
-        <SpendPoints available={c.statPoints} />
-      ) : (
-        <p className="text-xs text-zinc-500">Each new level gives 5 stat points to spend here.</p>
-      )}
     </section>
   );
 }
