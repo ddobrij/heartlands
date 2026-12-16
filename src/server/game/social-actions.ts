@@ -79,3 +79,19 @@ export async function changeContacts(request: Request) {
   }
   return jsonError("Unknown action.", 400);
 }
+
+/** GET /api/heroes?q=ab — up to 8 heroes whose name starts with these letters, the most recently active first (for name hints). */
+export async function findHeroes(request: Request) {
+  const player = await getCurrentPlayer();
+  if (!player) return jsonError("not logged in", 401);
+  const q = (new URL(request.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 24);
+  if (!q) return Response.json({ heroes: [] });
+  const found = await db.character.findMany({
+    where: { nameKey: { startsWith: q }, playerId: { not: player.id }, NOT: { playerId: { startsWith: "system-" } } },
+    orderBy: { updatedAt: "desc" },
+    take: 8,
+    select: { name: true, level: true, updatedAt: true },
+  });
+  const now = Date.now();
+  return Response.json({ heroes: found.map((h) => ({ name: h.name, level: h.level, online: now - h.updatedAt.getTime() < ONLINE_MS })) });
+}

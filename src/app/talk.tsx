@@ -23,6 +23,7 @@ import { ClanPage } from "./clan";
 import { Online } from "./hero";
 import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
+import { HeroNameField } from "./hero-name-field";
 
 type Page =
   | { kind: "menu" }
@@ -277,7 +278,7 @@ function Mail({ to: initialTo }: { to?: string }) {
   return (
     <div className="flex flex-col gap-3">
       <Section icon="✉" title="Write a letter">
-        <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
+        <HeroNameField value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
         <Field id="mail-text" value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
         <div className="flex items-center justify-between gap-2">
           <Smileys onPick={(e) => setText((t) => (t + e).slice(0, TALK_LIMITS.messageLength))} />
@@ -969,42 +970,96 @@ function Contacts({ kind, onWrite }: { kind: "friend" | "ignore"; onWrite: (name
   const data = useQuery({ queryKey: ["contacts"], queryFn: () => getJson<ContactsData>("/api/contacts") });
   const [name, setName] = useState("");
   const { busy, send, messages } = useSend();
-  const list = kind === "friend" ? data.data?.friends : data.data?.ignored;
+  const friends = kind === "friend";
+  const list = [...((friends ? data.data?.friends : data.data?.ignored) ?? [])].sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
+  const online = list.filter((h) => h.online).length;
   const done = () => queryClient.invalidateQueries({ queryKey: ["contacts"] });
+  const add = () => {
+    if (busy || !name.trim()) return;
+    send("/api/contacts", { action: "add", kind, name: name.trim() }, () => {
+      setName("");
+      done();
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">{kind === "friend" ? "Friends" : "Ignore list"}</h2>
-      <p className="text-sm text-zinc-500">
-        {kind === "friend"
-          ? "See who is online. If your mail is set to friends only, only they can write to you."
-          : "Heroes here cannot send you letters or parcels."}
-      </p>
-      <div className="flex gap-2">
-        <Field value={name} onChange={setName} placeholder="Hero's name" max={20} />
-        <Act onClick={() => send("/api/contacts", { action: "add", kind, name }, () => { setName(""); done(); })} disabled={busy || !name.trim()}>
-          » Add
-        </Act>
+      <div className="flex items-center gap-3">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl ${friends ? "bg-emerald-900/40" : "bg-rose-900/40"}`} aria-hidden>
+          {friends ? "🤝" : "🚫"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold leading-tight">{friends ? "Friends" : "Ignore list"}</h2>
+          <p className="text-xs text-zinc-500">
+            {friends ? "See who is online. If your mail is set to friends only, only they can write to you." : "Heroes here cannot send you letters or parcels."}
+          </p>
+        </div>
       </div>
-      {messages}
+
+      <div className="flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
+        <p className="text-sm font-semibold">{friends ? "Add a friend" : "Add to the ignore list"}</p>
+        <div className="flex gap-2">
+          <HeroNameField value={name} onChange={setName} max={20} className="min-w-0 flex-1" onEnter={add} />
+          <button
+            type="button"
+            onClick={add}
+            disabled={busy || !name.trim()}
+            className={`h-10 shrink-0 rounded-lg border px-4 text-sm font-semibold transition active:scale-95 disabled:opacity-40 ${
+              friends ? "border-emerald-600/80 bg-emerald-900/50 text-emerald-100" : "border-rose-600/80 bg-rose-900/50 text-rose-100"
+            }`}
+          >
+            ＋ Add
+          </button>
+        </div>
+        {messages}
+      </div>
+
       {data.isPending && <p className="text-zinc-500">Loading…</p>}
-      {list?.length === 0 && <p className="text-zinc-500">The list is empty.</p>}
-      {list?.map((h) => (
-        <p key={h.name}>
-          <span className={h.online ? "text-emerald-400" : "text-zinc-600"}>●</span> {h.name}{" "}
-          <span className="text-zinc-500">[{h.level}]</span>
-          {kind === "friend" && (
-            <>
-              {" · "}
-              <Act onClick={() => onWrite(h.name)}>write</Act>
-            </>
-          )}
-          {" · "}
-          <Act onClick={() => send("/api/contacts", { action: "remove", name: h.name }, done)} disabled={busy}>
-            remove
-          </Act>
+      {data.isSuccess && list.length === 0 && (
+        <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">
+          {friends ? "No friends yet. Add someone by name above." : "Nobody here. That is good."}
         </p>
-      ))}
+      )}
+      {list.length > 0 && (
+        <>
+          {friends && <p className="text-xs text-zinc-500">{`Online: ${online} of ${list.length}`}</p>}
+          <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+            {list.map((h) => (
+              <div key={h.name} className="flex items-center gap-3 px-3 py-2.5">
+                <span className="relative">
+                  <Avatar name={h.name} />
+                  <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-zinc-950 ${h.online ? "bg-emerald-400" : "bg-zinc-600"}`} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold leading-tight">
+                    <span data-notr>{h.name}</span> <span className="text-xs font-normal text-zinc-500">[{h.level}]</span>
+                  </p>
+                  <p className={`text-xs ${h.online ? "text-emerald-400" : "text-zinc-600"}`}>{h.online ? "online" : "offline"}</p>
+                </div>
+                {friends && (
+                  <button
+                    type="button"
+                    onClick={() => onWrite(h.name)}
+                    className="h-8 shrink-0 rounded-md border border-sky-600/70 bg-sky-950/60 px-2.5 text-xs font-semibold text-sky-200 active:scale-95"
+                  >
+                    ✉ Write
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Remove ${h.name}`}
+                  title="Remove"
+                  onClick={() => send("/api/contacts", { action: "remove", name: h.name }, done)}
+                  disabled={busy}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-700 text-zinc-400 hover:border-rose-500 hover:text-rose-300 disabled:opacity-40"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

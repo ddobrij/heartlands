@@ -1,5 +1,6 @@
 "use client";
 
+import { HeroNameField } from "./hero-name-field";
 // Screens of the city buildings: tavern, bank, pawnshop, market, post, shelter.
 
 import { GearCard, ItemCard } from "./loot";
@@ -889,7 +890,7 @@ export function ParcelForm({
 
       <Section icon="👤" title="Who gets it">
         {fixedTo === undefined ? (
-          <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
+          <HeroNameField value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
         ) : (
           <p className="font-bold text-sky-300" data-notr>
             {fixedTo}

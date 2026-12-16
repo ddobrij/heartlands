@@ -1,5 +1,6 @@
 "use client";
 
+import { HeroNameField } from "./hero-name-field";
 // Clans: your clan (members, ranks, treasury, chat), invitations, the clan rating,
 // and the form to found a clan in the Guild Hall.
 
@@ -343,7 +344,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
                   <div className="flex flex-col gap-1">
                     <p className="text-xs tracking-wide text-zinc-500 uppercase">Invite a hero</p>
                     <div className="flex flex-wrap items-center gap-3">
-                      <Input value={invite} onChange={setInvite} placeholder="hero's name" max={24} />
+                      <HeroNameField value={invite} onChange={setInvite} placeholder="hero's name" max={24} className="w-56" />
                       <Btn onClick={() => run({ action: "invite", name: invite }).then((ok) => ok && setInvite(""))} disabled={busy || !invite.trim()} className="px-3 py-1">
                         Invite
                       </Btn>
