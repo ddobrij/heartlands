@@ -59,6 +59,7 @@ import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
 import { Talk } from "./talk";
 import { WorldMap } from "./world-map";
+import { ScrollDown } from "./scroll-down";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
 import { BUILDING_ICON, BUILDING_TINT, UI_ICON, monsterIcon } from "@/content/icons";
 
@@ -302,6 +303,7 @@ export function GameScreen({
           <WorldList pos={c} />
           <Divider />
           {back}
+          <ScrollDown />
         </>
       )}
 
