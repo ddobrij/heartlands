@@ -149,18 +149,20 @@ export function Field({
   placeholder,
   max,
   rows,
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   max: number;
   rows?: number;
+  id?: string;
 }) {
   const cls = "w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none";
   return rows ? (
-    <textarea className={cls} rows={rows} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    <textarea id={id} className={cls} rows={rows} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
   ) : (
-    <input className={cls} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    <input id={id} className={cls} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
   );
 }
 
@@ -207,7 +209,7 @@ type MailData = {
     at: string;
     unread: boolean;
   }[];
-  sent: { id: string; name: string; level: number; text: string; at: string }[];
+  sent: { id: string; name: string; level: number; text: string; parcel: string | null; gold: number; waiting: boolean; taken: boolean; at: string }[];
 };
 
 /** The three doors of the post: letters, gold, parcels. */
@@ -271,7 +273,7 @@ function Mail({ to: initialTo }: { to?: string }) {
     <div className="flex flex-col gap-3">
       <Section icon="✉" title="Write a letter">
         <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
-        <Field value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
+        <Field id="mail-text" value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
         <div className="flex items-center justify-between gap-2">
           <Smileys onPick={(e) => setText((t) => (t + e).slice(0, TALK_LIMITS.messageLength))} />
           <span className="text-xs text-zinc-600 tabular-nums">
@@ -326,21 +328,38 @@ function Mail({ to: initialTo }: { to?: string }) {
                 <p className="text-emerald-300">
                   <span aria-hidden>📦</span> <span>{`Parcel: ${m.parcel}`}</span>
                 </p>
-                {"gold" in m && typeof m.gold === "number" && m.gold > 0 && (
+                {tab === "inbox" && m.gold > 0 && (
                   <p className="text-sm text-amber-300">
                     <span aria-hidden>🏦</span> <span>{`${m.gold} gold went to your bank.`}</span>
                   </p>
                 )}
-                {"waiting" in m && m.waiting === true && (
+                {tab === "sent" && m.gold > 0 && (
+                  <p className="text-sm text-amber-300">
+                    <span aria-hidden>🏦</span> <span>{`${m.gold} gold went to their bank.`}</span>
+                  </p>
+                )}
+                {tab === "sent" && m.waiting && <p className="text-xs text-zinc-400">⏳ Not taken yet</p>}
+                {tab === "sent" && m.taken && <p className="text-xs text-emerald-400">✓ Taken</p>}
+                {tab === "inbox" && m.waiting && (
                   <Btn onClick={() => take(m.id)} disabled={busy} tone="go" className="w-full">
                     <span aria-hidden>🎒</span> <span>Take into the bag</span>
                   </Btn>
                 )}
-                {"taken" in m && m.taken === true && <p className="text-xs text-zinc-500">✓ In your bag</p>}
+                {tab === "inbox" && m.taken && <p className="text-xs text-zinc-500">✓ In your bag</p>}
               </div>
             )}
             {tab === "inbox" && (
-              <button type="button" onClick={() => setTo(m.name)} className="self-start text-sm text-sky-400 hover:underline">
+              <button
+                type="button"
+                onClick={() => {
+                  setTo(m.name);
+                  // The letter form is at the top: bring it into view and put the cursor in it.
+                  const box = document.getElementById("mail-text");
+                  box?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  box?.focus({ preventScroll: true });
+                }}
+                className="self-start rounded border border-sky-800 px-3 py-1 text-sm text-sky-300 hover:border-sky-500 active:bg-sky-900"
+              >
                 <span aria-hidden>↩</span> <span>Reply</span>
               </button>
             )}

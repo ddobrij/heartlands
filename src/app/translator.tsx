@@ -58,6 +58,8 @@ export function useNameMatch() {
 
 const ATTRS = ["title", "placeholder", "aria-label"] as const;
 const SKIP = "[data-notr],script,style,textarea,code,pre";
+/** A text box's own words are the player's, but its placeholder is ours and gets translated. */
+const SKIP_ATTRS = "[data-notr],script,style,code,pre";
 
 export function Translator() {
   useEffect(() => {
@@ -87,7 +89,7 @@ export function Translator() {
       };
 
       function element(el: Element) {
-        if (el.closest(SKIP)) return;
+        if (el.closest(SKIP_ATTRS)) return;
         for (const a of ATTRS) {
           const now = el.getAttribute(a);
           if (now === null) continue;
@@ -101,6 +103,7 @@ export function Translator() {
           }
           origAttr.set(el, saved);
         }
+        if (el.closest(SKIP)) return;
         const kids = [...el.childNodes];
         const texts = kids.filter((n): n is Text => n.nodeType === Node.TEXT_NODE);
         if (texts.length === 0) return;

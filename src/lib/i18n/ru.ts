@@ -4445,4 +4445,7 @@ export const RU: Dict = {
   "Fee: {0} gold": "Сбор: {0} золота",
   "In all: {0} gold": "Всего: {0} золота",
   "Letters": "Письма",
+  "{0} gold went to their bank.": "{0} золота ушло на счёт получателя.",
+  "Not taken yet": "Ещё не забрали",
+  "Taken": "Забрано",
 };

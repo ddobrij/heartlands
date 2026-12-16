@@ -43,7 +43,20 @@ export async function getMail() {
         unread: !m.readAt,
       };
     }),
-    sent: sent.map((m) => ({ id: m.id, name: m.to.name, level: m.to.level, text: m.text, at: m.createdAt })),
+    sent: sent.map((m) => {
+      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0;
+      return {
+        id: m.id,
+        name: m.to.name,
+        level: m.to.level,
+        text: m.text,
+        parcel: m.parcel,
+        gold: m.parcelGold,
+        waiting: holds && !m.claimedAt,
+        taken: holds && !!m.claimedAt,
+        at: m.createdAt,
+      };
+    }),
   });
 }
 

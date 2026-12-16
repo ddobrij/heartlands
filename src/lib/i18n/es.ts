@@ -4450,4 +4450,7 @@ export const ES: Dict = {
   "Fee: {0} gold": "Tasa: {0} de oro",
   "In all: {0} gold": "En total: {0} de oro",
   "Letters": "Cartas",
+  "{0} gold went to their bank.": "{0} de oro fue a su banco.",
+  "Not taken yet": "Aún sin recoger",
+  "Taken": "Recogido",
 };
