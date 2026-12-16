@@ -755,6 +755,11 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
         </p>
       )}
       {c.tournamentIn !== null && <CrierLine minutes={c.tournamentIn} />}
+      {c.personalAura && (
+        <p className="text-violet-300" title="Personal aura">
+          ✦ {c.personalAura.name}: {c.personalAura.text} · always
+        </p>
+      )}
       {c.aura && (
         <p className="text-violet-300" title="Aura">
           ✦ {c.aura.name}: {c.aura.text} · {c.aura.minutesLeft} min left

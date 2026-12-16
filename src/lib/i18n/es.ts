@@ -2546,6 +2546,8 @@ export const ES: Dict = {
   "Clans, Castles and Companions (next)": "Clanes, castillos y compañeros (siguiente)",
   "Aura": "Aura",
   "min left": "min restantes",
+  "✦ {0}: {1} · always": "✦ {0}: {1} · siempre",
+  "Personal aura": "Aura personal",
   "✦ {0}: {1} · {2} min left": "✦ {0}: {1} · quedan {2} min",
   "⚡ {0}: attack +{1}%": "⚡ {0}: ataque +{1}%",
   "fights beside you (": "lucha a tu lado (",

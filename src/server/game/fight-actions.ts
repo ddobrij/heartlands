@@ -1,5 +1,5 @@
 
-import { auraNow, formAttack, summonOf } from "./auras";
+import { auraNow, formAttack, personalAura, summonOf } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
 import { bagRoom, fitLoot } from "./inventory";
@@ -270,7 +270,7 @@ async function settleRound(
     const leftBehind = [...fit.left.map((d) => ITEMS[d].name), ...(found && "gear" in found && !fit.gearFits ? [found.gear.name] : [])];
     if (found && "gear" in found && !fit.gearFits) found = null;
     // Auras and worn things (Knowledge stones, experience words) add their percents together.
-    const xp = Math.round(def.xp * (1 + ((aura.xp ?? 0) + wornBoost(character).xp) / 100));
+    const xp = Math.round(def.xp * (1 + ((aura.xp ?? 0) + (personalAura(character)?.aura.xp ?? 0) + wornBoost(character).xp) / 100));
     // Hunting grows after wild kills, like any other skill.
     const huntUp = !slot && character.hunting < HUNTING.maxSkill && serverRng.chance(100 / Math.max(1, character.hunting)) ? character.hunting + 1 : null;
     const huntXp = huntUp ? skillUpXp(huntUp) : 0;
