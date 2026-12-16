@@ -16,7 +16,8 @@ import { foodOf, foodText } from "@/content/food";
 import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { KindChips, type KindChoice } from "./kind-filter";
 import { BagMeter } from "./bag-meter";
-import { GearDetails, ItemDetails } from "./item-details";
+import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
+import { STAT_LABEL } from "@/content/jewels";
 
 type Group = KindChoice;
 type Action = "wear" | "takeoff" | "drop";
@@ -88,6 +89,7 @@ export function Inventory({
       line: (
         <>
           <span className="text-zinc-500">×{i.quantity} · {i.price} gold each at the pawnshop</span>
+          {(ITEMS as Record<string, ItemDef>)[i.key]?.metal && <MetalTag m={(ITEMS as Record<string, ItemDef>)[i.key].metal!} />}
           {scrollSpell(i.key) && (
             <>
               {" "}
@@ -249,6 +251,16 @@ export function Inventory({
         </div>
       )}
     </div>
+  );
+}
+
+/** "· Attack +4" after an ore: red for blades, blue for armour. */
+function MetalTag({ m }: { m: NonNullable<ItemDef["metal"]> }) {
+  return (
+    <span className={METAL_TONE[m.kind]}>
+      {" "}
+      · <span>{m.kind === "any" ? "Attack and defense" : STAT_LABEL[m.kind]}</span> +{m.power}
+    </span>
   );
 }
 

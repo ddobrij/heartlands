@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import type { CharacterView } from "@/server/game/character-view";
-import { GEAR, type GearKind } from "@/content/smithing";
+import { GEAR, type GearKind, type Material } from "@/content/smithing";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
@@ -18,7 +18,7 @@ type ItemView = CharacterView["items"][number];
 function Row({ label, children, tone = "text-zinc-200" }: { label: string; children: ReactNode; tone?: string }) {
   return (
     <div className="flex justify-between gap-3 border-b border-zinc-800/70 py-1 last:border-0">
-      <span className="text-zinc-500">{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-zinc-500">{label}</span>
       <span className={`text-right ${tone}`}>{children}</span>
     </div>
   );
@@ -35,7 +35,35 @@ function Card({ children, onClose }: { children: ReactNode; onClose: () => void 
   );
 }
 
-const METAL_FOR = { attack: "Weapons", defense: "Armour", any: "Any gear" } as const;
+/** The gear a material goes into, each with the stat it adds. */
+function GoesInto({ material }: { material: Material | "any" }) {
+  const kinds = (Object.keys(GEAR) as GearKind[]).filter((k) =>
+    material === "any" ? GEAR[k].metal === "attack" || GEAR[k].metal === "defense" : GEAR[k].metal === material,
+  );
+  return (
+    <Row label="Goes into">
+      {kinds.map((k, n) => (
+        <span key={k}>
+          {n > 0 && ", "}
+          <span>{GEAR[k].label}</span> <span className="text-zinc-500">(<span>{STAT_LABEL[GEAR[k].stat]}</span>)</span>
+        </span>
+      ))}
+    </Row>
+  );
+}
+
+/** Ten small marks, the first `n` lit: how strong an ore is on its 1–10 scale. */
+function Pips({ n, tone }: { n: number; tone: string }) {
+  return (
+    <span className="ml-2 inline-flex gap-0.5 align-middle" aria-hidden>
+      {Array.from({ length: 10 }, (_, k) => (
+        <span key={k} className={`inline-block h-2.5 w-1.5 rounded-sm ${k < n ? tone : "bg-zinc-700"}`} />
+      ))}
+    </span>
+  );
+}
+
+export const METAL_TONE = { attack: "text-red-400", defense: "text-sky-400", any: "text-amber-300" } as const;
 const HERB_LABEL = { life: "Life", mana: "Mana", attack: "Attack", defense: "Defense", stamina: "Stamina", poison: "Poison" } as const;
 
 export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel: number; onClose: () => void }) {
@@ -119,10 +147,19 @@ export function ItemDetails({ i, known, heroLevel, onClose }: { i: ItemView; kno
       </Row>
       {def?.metal && (
         <>
-          <Row label="Smithing power" tone="text-amber-300 font-bold">
-            {def.metal.power}
+          <Row label={def.metal.kind === "any" ? "Attack and defense" : STAT_LABEL[def.metal.kind]} tone={`${METAL_TONE[def.metal.kind]} font-bold`}>
+            +{def.metal.power}
+            {def.metal.kind !== "any" && (
+              <>
+                {" "}
+                <span className="font-normal text-zinc-500">
+                  <span>{`of ${10}`}</span>
+                </span>
+                <Pips n={def.metal.power} tone={def.metal.kind === "attack" ? "bg-red-400" : "bg-sky-400"} />
+              </>
+            )}
           </Row>
-          <Row label="Good for">{METAL_FOR[def.metal.kind]}</Row>
+          <GoesInto material={def.metal.kind} />
         </>
       )}
       {def?.herb && (
@@ -130,8 +167,18 @@ export function ItemDetails({ i, known, heroLevel, onClose }: { i: ItemView; kno
           <span>{HERB_LABEL[def.herb.kind]}</span> {def.herb.power}
         </Row>
       )}
-      {def?.wood !== undefined && <Row label="Quality for bows and staves">{def.wood}</Row>}
-      {def?.hide !== undefined && <Row label="Leather quality">{def.hide}</Row>}
+      {def?.wood !== undefined && (
+        <>
+          <Row label="Wood quality" tone="text-amber-300 font-bold">{def.wood}</Row>
+          <GoesInto material="wood" />
+        </>
+      )}
+      {def?.hide !== undefined && (
+        <>
+          <Row label="Leather quality" tone="text-amber-300 font-bold">{def.hide}</Row>
+          <GoesInto material="hide" />
+        </>
+      )}
       {def?.nut !== undefined && <Row label="Oil strength">{def.nut}</Row>}
       {food && <Row label="When eaten">{foodText(food)}</Row>}
       {gem && (
