@@ -4449,4 +4449,5 @@ export const ES: Dict = {
   "Nothing yet.": "Nada todavía.",
   "Fee: {0} gold": "Tasa: {0} de oro",
   "In all: {0} gold": "En total: {0} de oro",
+  "Letters": "Cartas",
 };

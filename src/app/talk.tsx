@@ -65,31 +65,6 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
               » Report a problem <span className="text-zinc-500">(forum: Help)</span>
             </Act>
           </Menu>
-          {/* The post office: three big doors. */}
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                ["mail", "✉", "Mail"],
-                ["gold", "🪙", "Send gold"],
-                ["parcel", "📦", "Send a parcel"],
-              ] as const
-            ).map(([kind, icon, label]) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => setPage({ kind })}
-                className="relative flex flex-col items-center gap-1 rounded-lg border border-sky-800 bg-gradient-to-b from-sky-950/70 to-zinc-950 px-1 py-3 text-center text-sm text-sky-100 hover:border-sky-500 active:bg-sky-900"
-              >
-                <span aria-hidden className="text-2xl leading-none">
-                  {icon}
-                </span>
-                <span>{label}</span>
-                {kind === "mail" && unreadMail > 0 && (
-                  <span className="absolute right-1.5 top-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-zinc-950">{unreadMail}</span>
-                )}
-              </button>
-            ))}
-          </div>
           <Menu>
             <Act onClick={() => setPage({ kind: "friends" })}>» Friends</Act>
             <Act onClick={() => setPage({ kind: "ignore" })}>» Ignore list</Act>
@@ -121,18 +96,14 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
         </div>
       )}
       {page.kind === "hero" && <HeroPage name={page.name} c={props.c} onBack={() => setPage({ kind: page.from })} />}
-      {page.kind === "parcel" && (
+      {(page.kind === "mail" || page.kind === "gold" || page.kind === "parcel") && (
         <>
-          <h2 className="font-bold">Send a parcel</h2>
-          <ParcelForm {...props} />
+          <h2 className="font-bold">Mail</h2>
+          <PostTabs on={page.kind} unread={unreadMail} go={(kind) => setPage({ kind })} />
         </>
       )}
-      {page.kind === "gold" && (
-        <>
-          <h2 className="font-bold">Send gold</h2>
-          <ParcelForm {...props} goldOnly />
-        </>
-      )}
+      {page.kind === "parcel" && <ParcelForm {...props} />}
+      {page.kind === "gold" && <ParcelForm {...props} goldOnly />}
       {(page.kind === "friends" || page.kind === "ignore") && (
         <Contacts kind={page.kind === "friends" ? "friend" : "ignore"} onWrite={(to) => setPage({ kind: "mail", to })} />
       )}
@@ -239,6 +210,38 @@ type MailData = {
   sent: { id: string; name: string; level: number; text: string; at: string }[];
 };
 
+/** The three doors of the post: letters, gold, parcels. */
+function PostTabs({ on, unread, go }: { on: "mail" | "gold" | "parcel"; unread: number; go: (kind: "mail" | "gold" | "parcel") => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2" role="tablist">
+      {(
+        [
+          ["mail", "✉", "Letters"],
+          ["gold", "🪙", "Send gold"],
+          ["parcel", "📦", "Send a parcel"],
+        ] as const
+      ).map(([kind, icon, label]) => (
+        <button
+          key={kind}
+          type="button"
+          role="tab"
+          aria-selected={on === kind}
+          onClick={() => go(kind)}
+          className={`relative flex flex-col items-center gap-1 rounded-lg border px-1 py-2.5 text-center text-sm ${
+            on === kind ? "border-sky-400 bg-sky-900/60 font-bold text-sky-50 shadow-[0_0_10px_rgba(56,189,248,0.25)]" : "border-zinc-700 bg-zinc-900/50 text-zinc-300 hover:border-sky-600"
+          }`}
+        >
+          <span aria-hidden className="text-xl leading-none">
+            {icon}
+          </span>
+          <span>{label}</span>
+          {kind === "mail" && unread > 0 && <span className="absolute right-1.5 top-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-zinc-950">{unread}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Mail({ to: initialTo }: { to?: string }) {
   const queryClient = useQueryClient();
   const mail = useQuery({ queryKey: ["mail"], queryFn: () => getJson<MailData>("/api/mail") });
@@ -266,7 +269,6 @@ function Mail({ to: initialTo }: { to?: string }) {
   const fresh = mail.data?.inbox.filter((m) => m.unread).length ?? 0;
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Mail</h2>
       <Section icon="✉" title="Write a letter">
         <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
         <Field value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
