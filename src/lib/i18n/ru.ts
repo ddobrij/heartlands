@@ -4390,4 +4390,8 @@ export const RU: Dict = {
   "Stamina +{0}": "Выносливость +{0}",
   "Heartstone": "Камень Сердца",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Тёплый красный камень, который бьётся, как сердце. Он придаёт сил, а каждый враг учит вдвое больше.",
+  "Add materials with + first.": "Сначала добавьте материалы кнопкой +.",
+  "Cancel": "Отмена",
+  "Repair": "Починить",
+  "Upgrade gear": "Улучшить вещь",
 };

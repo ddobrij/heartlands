@@ -4,12 +4,12 @@
 // and the gear list (wear / take off).
 
 import { ALL_ORES } from "@/content/smithing";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
 import { arrowsFrom, forgeChance, gearLevel, gearName, gearPower, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
-import { Act, AmountPicker, Divider, GearChooser, Menu } from "./ui";
+import { Act, AmountPicker, Btn, Divider, GearChooser } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
 type Mode = { kind: GearKind | "arrows" } | { repair: GearPiece } | { upgrade: GearPiece };
@@ -71,30 +71,43 @@ export function Forge({
     setChosen({ ...chosen, [key]: n });
   }
 
+  const chance =
+    count === 0 ? null : "upgrade" in mode ? upgradeChance(skill, count, mode.upgrade.grade) : "repair" in mode ? null : forgeChance(skill, count);
+  const action =
+    "kind" in mode
+      ? { icon: VERB_ICON[craft], text: CRAFTS[craft].verb, run: () => onForge(making, chosen) }
+      : "upgrade" in mode
+        ? {
+            icon: "⬆",
+            text: "Upgrade",
+            run: () => {
+              onUpgrade(mode.upgrade.id, chosen);
+              pick({ kind: kinds[0] });
+            },
+          }
+        : { icon: "🛠", text: "Repair", run: () => onRepair(mode.repair.id, chosen) };
+
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">{TITLE[craft]}</h2>
       <p className="text-zinc-500">
         Your {CRAFTS[craft].skillName}: {skill}
       </p>
-      <p>
-        {kinds.map((k, i) => (
-          <span key={k}>
-            {i > 0 && " · "}
-            <Act onClick={() => pick({ kind: k })} disabled={"kind" in mode && mode.kind === k}>
-              {GEAR[k].label}
-            </Act>
-          </span>
+
+      {/* What to make: one tab per kind of gear. */}
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {kinds.map((k) => (
+          <Tab key={k} on={"kind" in mode && mode.kind === k} onClick={() => pick({ kind: k })}>
+            {GEAR[k].label}
+          </Tab>
         ))}
         {craft === "carpentry" && (
-          <>
-            {" · "}
-            <Act onClick={() => pick({ kind: "arrows" })} disabled={"kind" in mode && mode.kind === "arrows"}>
-              Arrows
-            </Act>
-          </>
+          <Tab on={"kind" in mode && mode.kind === "arrows"} onClick={() => pick({ kind: "arrows" })}>
+            Arrows
+          </Tab>
         )}
-      </p>
+      </div>
+
       {craft === "smithing" && (
         <p className="text-xs text-zinc-500">
           Adamant Ingot: one of each of the {ALL_ORES.length} ores, Smithing {SMITHING.adamantSkill}+. Power 30, fits blades and armour.{" "}
@@ -110,15 +123,25 @@ export function Forge({
           })()}
         </p>
       )}
-      {"repair" in mode && (
-        <p className="text-amber-400">
-          Repairing: {mode.repair.name} {mode.repair.durability}/{mode.repair.maxDurability}
-        </p>
-      )}
-      {"upgrade" in mode && (
-        <p className="text-amber-400">
-          Upgrading: {mode.upgrade.name} +{mode.upgrade.grade} ({GEAR[kind].stat} {mode.upgrade.power}, level {mode.upgrade.level})
-        </p>
+
+      {/* Upgrading or repairing a piece: say so plainly, with a way back. */}
+      {target && (
+        <div className="flex items-start justify-between gap-2 rounded-lg border border-amber-600/70 bg-amber-950/40 px-3 py-2">
+          <p className="text-amber-300">
+            {"upgrade" in mode
+              ? `Upgrading: ${mode.upgrade.name} +${mode.upgrade.grade} (${GEAR[kind].stat} ${mode.upgrade.power}, level ${mode.upgrade.level})`
+              : "repair" in mode
+                ? `Repairing: ${mode.repair.name} ${mode.repair.durability}/${mode.repair.maxDurability}`
+                : null}
+          </p>
+          <button
+            type="button"
+            onClick={() => pick({ kind: kinds[0] })}
+            className="shrink-0 rounded border border-zinc-600 px-2 py-0.5 text-sm text-zinc-300 hover:border-zinc-400"
+          >
+            ✕ Cancel
+          </button>
+        </div>
       )}
 
       <p className="text-zinc-400">
@@ -136,60 +159,55 @@ export function Forge({
         onChange={(key, n) => change(key, n - (chosen[key] ?? 0), metals.find((m) => m.key === key)?.quantity ?? 0)}
       />
 
-      {count > 0 && making === "arrows" && (
-        <p className="text-zinc-300">
-          {count} pieces → {arrowsFrom(sum)} arrows. Success chance {forgeChance(skill, count)}%. At most {CRAFTING.maxArrowsWood}{" "}
-          pieces.
-        </p>
-      )}
-      {count > 0 && "kind" in mode && making !== "arrows" && (
-        <p className="text-zinc-300">
-          {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {gearLevel(power)}. Success chance{" "}
-          {forgeChance(skill, count)}%. If it fails, the materials are lost.
-          {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
-        </p>
-      )}
-      {count > 0 && "upgrade" in mode && (
-        <p className="text-zinc-300">
-          {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {upgradedPower(kind, mode.upgrade.power, sum)}, upgrade{" "}
-          {mode.upgrade.grade + 1} of {IMPROVE.maxGrades}. Success chance {upgradeChance(skill, count, mode.upgrade.grade)}%. If it fails, the
-          materials are lost but the piece is safe.
-        </p>
-      )}
-      {count > 0 && "repair" in mode && (
-        <p className="text-zinc-300">
-          Restores {sum * SMITHING.repairPerPower} durability (up to {mode.repair.maxDurability}).
-        </p>
-      )}
-      <Menu>
-        {"kind" in mode ? (
-          <Act onClick={() => onForge(making, chosen)} disabled={busy || count === 0}>
-            » {CRAFTS[craft].verb}
-          </Act>
-        ) : "upgrade" in mode ? (
-          <Act
-            onClick={() => {
-              onUpgrade(mode.upgrade.id, chosen);
-              pick({ kind: kinds[0] });
-            }}
-            disabled={busy || count === 0}
-          >
-            » Upgrade
-          </Act>
+      {/* What you will get, the odds, and the one big button. */}
+      <div className="flex flex-col gap-2 rounded-lg border border-zinc-700 bg-zinc-900/60 p-3">
+        {count === 0 ? (
+          <p className="text-sm text-zinc-500">Add materials with + first.</p>
         ) : (
-          <Act onClick={() => onRepair(mode.repair.id, chosen)} disabled={busy || count === 0}>
-            » Repair
-          </Act>
+          <>
+            {making === "arrows" && (
+              <p className="text-zinc-200">
+                {count} pieces → {arrowsFrom(sum)} arrows. Success chance {forgeChance(skill, count)}%. At most {CRAFTING.maxArrowsWood}{" "}
+                pieces.
+              </p>
+            )}
+            {"kind" in mode && making !== "arrows" && (
+              <p className="text-zinc-200">
+                {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {gearLevel(power)}. Success chance{" "}
+                {forgeChance(skill, count)}%. If it fails, the materials are lost.
+                {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
+              </p>
+            )}
+            {"upgrade" in mode && (
+              <p className="text-zinc-200">
+                {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {upgradedPower(kind, mode.upgrade.power, sum)}, upgrade{" "}
+                {mode.upgrade.grade + 1} of {IMPROVE.maxGrades}. Success chance {upgradeChance(skill, count, mode.upgrade.grade)}%. If it fails, the
+                materials are lost but the piece is safe.
+              </p>
+            )}
+            {"repair" in mode && (
+              <p className="text-zinc-200">
+                Restores {sum * SMITHING.repairPerPower} durability (up to {mode.repair.maxDurability}).
+              </p>
+            )}
+            {chance !== null && <ChanceBar pct={chance} />}
+          </>
         )}
-      </Menu>
+        <Btn onClick={action.run} disabled={busy || count === 0} tone={"kind" in mode ? "gold" : "go"} className="w-full py-3 text-lg">
+          <span aria-hidden>{action.icon}</span> <span>{action.text}</span>
+        </Btn>
+      </div>
 
-      {upgradable.length > 0 && (
+      {upgradable.length > 0 && !("upgrade" in mode) && (
         <>
           <Divider />
+          <p className="font-bold text-zinc-300">
+            <span aria-hidden>⬆</span> <span>Upgrade gear</span>
+          </p>
           <p className="text-zinc-500">Upgrade gear (add more {MATERIAL_NAME[GEAR[upgradable[0].kind as GearKind].metal]}, up to {IMPROVE.maxGrades} times):</p>
           <GearChooser
             pieces={upgradable.map((g) => ({ id: g.id, text: `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade > 0 ? ` +${g.grade}` : ""} · power ${g.power}` }))}
-            label="Upgrade"
+            label="Choose"
             onPick={(id) => {
               const g = upgradable.find((x) => x.id === id);
               if (g) pick({ upgrade: g });
@@ -201,6 +219,38 @@ export function Forge({
         Success chance is {CRAFTS[craft].skillName} × {SMITHING.chanceFactor} / number of pieces (10–90%). More pieces make stronger gear
         and grow the skill faster, but fail more often.
       </p>
+    </div>
+  );
+}
+
+const VERB_ICON: Record<Craft, string> = { smithing: "🔨", tailoring: "🧵", carpentry: "🪚" };
+
+/** A tab: the chosen one glows gold, the rest are quiet outlines. */
+function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+        on ? "border-amber-400 bg-amber-900/60 font-bold text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.25)]" : "border-zinc-600 text-zinc-300 hover:border-sky-500 hover:text-sky-200"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Success odds as a bar: red when risky, amber in between, green when safe. */
+function ChanceBar({ pct }: { pct: number }) {
+  const color = pct >= 60 ? "bg-emerald-500" : pct >= 30 ? "bg-amber-400" : "bg-rose-500";
+  return (
+    <div className="flex items-center gap-2" aria-hidden>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} />
+      </div>
+      <span className="w-10 text-right text-sm font-bold text-zinc-200">{pct}%</span>
     </div>
   );
 }

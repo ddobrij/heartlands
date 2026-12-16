@@ -4395,4 +4395,8 @@ export const ES: Dict = {
   "Stamina +{0}": "Aguante +{0}",
   "Heartstone": "Piedra Corazón",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Una cálida piedra roja que late como un corazón. Te da fuerzas, y cada enemigo enseña el doble.",
+  "Add materials with + first.": "Primero añade materiales con +.",
+  "Cancel": "Cancelar",
+  "Repair": "Reparar",
+  "Upgrade gear": "Mejorar equipo",
 };
