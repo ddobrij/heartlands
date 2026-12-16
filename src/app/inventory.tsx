@@ -28,19 +28,19 @@ type Row = {
   id: string;
   group: Exclude<Group, "all">;
   name: string;
-  /** Short facts under the name. */
+  /** Short facts under the name, one line. */
   line: ReactNode;
-  /** Small coloured marks after the name: worn, broken, unique… */
-  badges: ReactNode;
-  /** The buttons on the card. */
-  buttons: ReactNode;
+  /** The one button on the row: Wear, Read, Eat, Drink. */
+  primary?: ReactNode;
+  /** More controls that show when the row is opened. */
+  extra?: ReactNode;
   note: string;
   gear: boolean;
   broken?: boolean;
   quantity?: number;
   color?: string;
   icon: IconRef;
-  details: (close: () => void) => ReactNode;
+  details?: (close: () => void) => ReactNode;
 };
 
 /** Herbs green, wood brown, metals red, gems violet. */
@@ -55,7 +55,7 @@ export function materialColor(key: string) {
 }
 
 /** A small button on a card: "Wear", "Read", "Drink"… */
-function CardBtn({ onClick, disabled, children, tone = "sky" }: { onClick: () => void; disabled?: boolean; children: ReactNode; tone?: "sky" | "green" | "amber" | "red" | "plain" }) {
+function CardBtn({ onClick, disabled, children, tone = "sky", small = false }: { onClick: () => void; disabled?: boolean; children: ReactNode; tone?: "sky" | "green" | "amber" | "red" | "plain"; small?: boolean }) {
   const colors = {
     sky: "border-sky-600/70 bg-sky-950/60 text-sky-200 hover:border-sky-400",
     green: "border-emerald-600/70 bg-emerald-950/60 text-emerald-200 hover:border-emerald-400",
@@ -71,15 +71,11 @@ function CardBtn({ onClick, disabled, children, tone = "sky" }: { onClick: () =>
         onClick();
       }}
       disabled={disabled}
-      className={`min-h-9 rounded-lg border px-3 py-1.5 text-sm font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${colors}`}
+      className={`${small ? "h-8 shrink-0 rounded-md px-2.5 text-xs" : "min-h-9 rounded-lg px-3 py-1.5 text-sm"} border font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${colors}`}
     >
       {children}
     </button>
   );
-}
-
-function Badge({ children, tone }: { children: ReactNode; tone: string }) {
-  return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone}`}>{children}</span>;
 }
 
 export function Inventory({
@@ -141,16 +137,11 @@ export function Inventory({
               {GEAR[g.kind as GearKind] && <span>{STAT_LABEL[GEAR[g.kind as GearKind].stat]}</span>} +{g.power} · <span>{`level ${g.level}`}</span>
               {g.gems.length > 0 && <span className="text-violet-400"> · ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
               {g.poison > 0 && <span className="text-lime-400"> · ☠ {`poison ${g.poison}`}</span>}
+              {broken && <span className="font-semibold text-rose-400"> · broken</span>}
             </>
           ),
-          badges: (
-            <>
-              {broken && <Badge tone="border-rose-600/60 bg-rose-950/60 text-rose-300">broken</Badge>}
-              {tooHigh && <Badge tone="border-zinc-700 bg-zinc-900 text-zinc-400">{`from level ${g.level}`}</Badge>}
-            </>
-          ),
-          buttons: (
-            <CardBtn tone="green" disabled={busy || tooHigh || broken} onClick={() => act("/api/bag", { action: "wear", gear: [g.id], items: [] })}>
+          primary: (
+            <CardBtn small tone="green" disabled={busy || tooHigh || broken} onClick={() => act("/api/bag", { action: "wear", gear: [g.id], items: [] })}>
               Wear
             </CardBtn>
           ),
@@ -174,38 +165,38 @@ export function Inventory({
         color: materialColor(i.key),
         line: (
           <>
-            <span>{`${i.price} gold each at the pawnshop`}</span>
-            {def?.metal && <MetalTag m={def.metal} />}
-            {foodOf(i.key) && <span> · {`Eat: ${foodText(foodOf(i.key)!)} each.`}</span>}
-            {art && (
+            {/* What matters most first; the pawnshop price only when there is nothing else to say. */}
+            {def?.metal ? (
+              <MetalTag m={def.metal} />
+            ) : foodOf(i.key) ? (
+              <span className="text-emerald-400/80">{foodText(foodOf(i.key)!)}</span>
+            ) : art ? (
               <span>
-                {" "}
-                · <span>{`level ${art.level}:`}</span> <Bonus text={bonusText(art.bonus)} />
+                <span>{`level ${art.level}:`}</span> <Bonus text={bonusText(art.bonus)} />
               </span>
+            ) : spell && c.spells.includes(spell) ? (
+              <span>you know it</span>
+            ) : (
+              <span>{`${i.price} gold each at the pawnshop`}</span>
             )}
+            {art && isUnique(i.key) && <span className="text-violet-300"> · unique</span>}
           </>
         ),
-        badges: (
-          <>
-            {spell && c.spells.includes(spell) && <Badge tone="border-zinc-700 bg-zinc-900 text-zinc-400">you know it</Badge>}
-            {art && isUnique(i.key) && <Badge tone="border-violet-600/60 bg-violet-950/60 text-violet-300">unique</Badge>}
-          </>
-        ),
-        buttons: (
-          <>
-            {spell && !c.spells.includes(spell) && (
-              <CardBtn tone="amber" disabled={busy || SPELLS[spell].level > c.level} onClick={() => act("/api/scroll", { item: i.key })}>
-                Read the scroll
-              </CardBtn>
-            )}
-            {foodOf(i.key) && <EatControl item={i.key} have={i.quantity} busy={busy} act={act} />}
-            {art && (
-              <CardBtn tone="green" disabled={busy || art.level > c.level} onClick={() => act("/api/artifact", { action: "wear", item: i.key })}>
-                Wear
-              </CardBtn>
-            )}
-          </>
-        ),
+        primary:
+          spell && !c.spells.includes(spell) ? (
+            <CardBtn small tone="amber" disabled={busy || SPELLS[spell].level > c.level} onClick={() => act("/api/scroll", { item: i.key })}>
+              Read
+            </CardBtn>
+          ) : foodOf(i.key) ? (
+            <CardBtn small tone="green" disabled={busy} onClick={() => act("/api/eat", { item: i.key, quantity: 1 })}>
+              Eat
+            </CardBtn>
+          ) : art ? (
+            <CardBtn small tone="green" disabled={busy || art.level > c.level} onClick={() => act("/api/artifact", { action: "wear", item: i.key })}>
+              Wear
+            </CardBtn>
+          ) : undefined,
+        extra: foodOf(i.key) && i.quantity > 1 ? <EatControl item={i.key} have={i.quantity} busy={busy} act={act} /> : undefined,
         note: i.description,
         details: (close: () => void) => <ItemDetails i={i} known={c.spells} heroLevel={c.level} onClose={close} />,
       };
@@ -213,10 +204,34 @@ export function Inventory({
   ];
   const q = search.trim().toLowerCase();
   const shown = rows.filter((r) => (group === "all" || r.group === group) && matches(r.name, q));
-  const elixirs = (group === "potion" || group === "all") ? c.elixirs.filter((e) => matches(e.name, q)) : [];
+  const elixirs: Row[] = (group === "potion" || group === "all" ? c.elixirs.filter((e) => matches(e.name, q)) : []).map((e) => {
+    const id = `e:${e.id}`;
+    const act = on(id);
+    return {
+      id,
+      group: "potion" as const,
+      name: e.name,
+      gear: false,
+      quantity: e.quantity,
+      icon: { name: "", tint: "" },
+      line: e.poison > 0 ? "throw it in a fight" : `${e.price} gold each at the pawnshop`,
+      primary:
+        e.poison === 0 ? (
+          <CardBtn small tone="green" disabled={busy} onClick={() => act("/api/elixir", { id: e.id, action: "drink" })}>
+            Drink
+          </CardBtn>
+        ) : undefined,
+      extra: (
+        <CardBtn small tone="plain" disabled={busy} onClick={() => act("/api/elixir", { id: e.id, action: "drop" })}>
+          Pour out
+        </CardBtn>
+      ),
+      note: "",
+    };
+  });
   const chosen = rows.filter((r) => picked.has(r.id));
   const allShownPicked = shown.length > 0 && shown.every((r) => picked.has(r.id));
-  const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || elixirs.some((e) => `e:${e.id}` === id));
+  const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || elixirs.some((e) => e.id === id));
   /** Answers to the last action go under its card; if the card is gone, into the note at the bottom. Older answers (from other pages) stay on top. */
   const answerOnTop = !lastId;
   const answerInToast = !!lastId && !answerHere(lastId) && toast;
@@ -295,99 +310,71 @@ export function Inventory({
 
       {answerOnTop && messages}
 
-      {elixirs.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {elixirs.map((e) => {
-            const id = `e:${e.id}`;
-            const act = on(id);
+      {shown.length === 0 && elixirs.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">
+          {group === "potion" ? "No elixirs yet. Brew them at the Alchemist's Lab." : q ? "Nothing with that name." : "Nothing here yet."}
+        </p>
+      ) : (
+        <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+          {[...elixirs, ...shown].map((r) => {
+            const potion = r.id.startsWith("e:");
+            const isPicked = picked.has(r.id);
+            const isOpen = opened === r.id && !selecting;
+            const canPick = selecting && !potion;
             return (
-              <div key={e.id} className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
-                <div className="flex items-center gap-3">
-                  <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-800/80 text-2xl">
-                    🧪
+              <div key={r.id} className={`${isPicked ? "bg-sky-950/50" : isOpen ? "bg-zinc-800/30" : ""} ${r.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={selecting ? undefined : isOpen}
+                  onClick={() => (canPick ? toggle(r.id) : !selecting && setOpened(isOpen ? null : r.id))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (canPick) toggle(r.id);
+                      else if (!selecting) setOpened(isOpen ? null : r.id);
+                    }
+                  }}
+                  className={`flex cursor-pointer items-center gap-2.5 px-2.5 py-2 hover:bg-zinc-800/30 ${selecting && potion ? "opacity-50" : ""}`}
+                >
+                  {canPick && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${r.name}`}
+                      className="h-4 w-4 shrink-0 cursor-pointer accent-sky-500"
+                      checked={isPicked}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => toggle(r.id)}
+                    />
+                  )}
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800/80">
+                    {potion ? <span aria-hidden>🧪</span> : <Icon name={r.icon.name} size="1.25em" className={r.icon.tint} />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{e.name}</p>
-                    {e.poison > 0 && <p className="text-xs text-zinc-500">throw it in a fight</p>}
+                    <p className={`truncate text-sm font-semibold leading-tight ${r.color ?? ""}`}>{r.name}</p>
+                    <p className="truncate text-[11px] leading-tight text-zinc-500">{r.line}</p>
                   </div>
-                  <span className="shrink-0 rounded-md bg-zinc-800 px-2 py-0.5 text-sm font-bold text-zinc-200">×{e.quantity}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {e.poison === 0 && (
-                    <CardBtn tone="green" disabled={busy} onClick={() => act("/api/elixir", { id: e.id, action: "drink" })}>
-                      Drink
-                    </CardBtn>
+                  {r.quantity !== undefined && r.quantity > 1 && <span className="shrink-0 text-xs font-bold text-zinc-400">×{r.quantity}</span>}
+                  {!selecting && r.primary}
+                  {!selecting && (
+                    <span aria-hidden className="shrink-0 text-xs text-zinc-600">
+                      {isOpen ? "▴" : "▾"}
+                    </span>
                   )}
-                  <CardBtn tone="plain" disabled={busy} onClick={() => act("/api/elixir", { id: e.id, action: "drop" })}>
-                    Pour out
-                  </CardBtn>
                 </div>
-                {answerHere(id) && <div className="mt-2">{messages}</div>}
+                {isOpen && (
+                  <div className="flex flex-col gap-2 px-3 pb-3">
+                    {r.extra && <div className="flex flex-wrap items-center gap-2">{r.extra}</div>}
+                    {r.note && !r.details && <p className="text-xs text-zinc-500">{r.note}</p>}
+                    {r.details?.(() => setOpened(null))}
+                  </div>
+                )}
+                {answerHere(r.id) && <div className="px-3 pb-2 text-sm">{messages}</div>}
               </div>
             );
           })}
         </div>
       )}
-      {shown.length === 0 && elixirs.length === 0 && (
-        <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">
-          {group === "potion" ? "No elixirs yet. Brew them at the Alchemist's Lab." : q ? "Nothing with that name." : "Nothing here yet."}
-        </p>
-      )}
-
-      <div className="flex flex-col gap-2">
-        {shown.map((r) => {
-          const isPicked = picked.has(r.id);
-          const isOpen = opened === r.id;
-          return (
-            <div
-              key={r.id}
-              className={`rounded-xl border p-3 transition-colors ${
-                isPicked ? "border-sky-400 bg-sky-950/40" : r.broken ? "border-rose-900/70 bg-zinc-900/40" : "border-zinc-800 bg-zinc-900/40"
-              } ${selecting ? "cursor-pointer" : ""}`}
-              onClick={selecting ? () => toggle(r.id) : undefined}
-            >
-              <div className="flex items-start gap-3">
-                {selecting && (
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${r.name}`}
-                    className="mt-3 h-5 w-5 shrink-0 cursor-pointer accent-sky-500"
-                    checked={isPicked}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={() => toggle(r.id)}
-                  />
-                )}
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-800/80">
-                  <Icon name={r.icon.name} size="1.7em" className={r.icon.tint} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className={`font-semibold leading-snug ${r.color ?? ""}`}>{r.name}</p>
-                    {r.quantity !== undefined && <span className="shrink-0 rounded-md bg-zinc-800 px-2 py-0.5 text-sm font-bold text-zinc-200">×{r.quantity}</span>}
-                  </div>
-                  <p className="text-xs text-zinc-500">{r.line}</p>
-                  <div className="mt-1 flex flex-wrap gap-1 empty:hidden">{r.badges}</div>
-                </div>
-              </div>
-              {!selecting && (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {r.buttons}
-                  <button
-                    type="button"
-                    onClick={() => setOpened(isOpen ? null : r.id)}
-                    aria-expanded={isOpen}
-                    className="ml-auto min-h-9 rounded-lg px-2 text-sm text-sky-400 hover:underline"
-                  >
-                    {isOpen ? "▴ Hide" : "▾ More"}
-                  </button>
-                </div>
-              )}
-              {isOpen && !selecting ? r.details(() => setOpened(null)) : !selecting && <p className="mt-1 text-xs text-zinc-600">{r.note}</p>}
-              {answerHere(r.id) && <div className="mt-2">{messages}</div>}
-            </div>
-          );
-        })}
-      </div>
 
       {selecting && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-700 bg-zinc-950/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_20px_rgba(0,0,0,0.35)] backdrop-blur">
@@ -440,12 +427,11 @@ export function Inventory({
   );
 }
 
-/** "· Attack +4" after an ore: red for blades, blue for armour. */
+/** "Attack +4" under an ore: red for blades, blue for armour. */
 function MetalTag({ m }: { m: NonNullable<ItemDef["metal"]> }) {
   return (
     <span className={METAL_TONE[m.kind]}>
-      {" "}
-      · <span>{m.kind === "any" ? "Attack and defense" : STAT_LABEL[m.kind]}</span> +{m.power}
+      <span>{m.kind === "any" ? "Attack and defense" : STAT_LABEL[m.kind]}</span> +{m.power}
     </span>
   );
 }
@@ -474,12 +460,12 @@ function EatControl({ item, have, busy, act }: { item: string; have: number; bus
       <input
         inputMode="numeric"
         aria-label="How many to eat"
-        className="h-9 w-14 rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-center text-zinc-100 placeholder:text-zinc-600"
+        className="h-8 w-14 rounded-md border border-zinc-700 bg-zinc-900 px-2 text-center text-zinc-100 placeholder:text-zinc-600"
         value={n}
         placeholder="1"
         onChange={(e) => setN(e.target.value.replace(/\D/g, "").slice(0, 3))}
       />
-      <CardBtn tone="green" disabled={busy} onClick={async () => (await act("/api/eat", { item, quantity: count })) && setN("")}>
+      <CardBtn small tone="green" disabled={busy} onClick={async () => (await act("/api/eat", { item, quantity: count })) && setN("")}>
         Eat
       </CardBtn>
     </span>
