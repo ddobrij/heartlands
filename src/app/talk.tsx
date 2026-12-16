@@ -4,8 +4,8 @@
 
 import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
-import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FORUM_SECTIONS, PLAYER_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
 import { GATHERING, MINES, SKILLS } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
@@ -118,7 +118,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       {page.kind === "topic" && <ForumTopic id={page.id} onWrite={(to) => setPage({ kind: "mail", to })} />}
       {page.kind === "library" && <Library open={(book) => setPage({ kind: "book", book })} />}
       {page.kind === "book" && <Book book={page.book} />}
-      {(page.kind === "library" || page.kind === "book" || page.kind === "mail" || page.kind === "gold" || page.kind === "parcel") && <ScrollDown />}
+      {(page.kind === "library" || page.kind === "book" || page.kind === "mail" || page.kind === "gold" || page.kind === "parcel" || page.kind === "forum" || page.kind === "section" || page.kind === "topic") && <ScrollDown />}
 
       <Divider />
       <Menu>
@@ -378,27 +378,126 @@ function Mail({ to: initialTo }: { to?: string }) {
 
 // ---------- Forum ----------
 
-type SectionsData = { sections: { key: ForumSection; name: string; description: string; topics: number; open: boolean }[] };
+type SectionsData = { sections: { key: ForumSection; name: string; description: string; topics: number; open: boolean; lastPostAt: string | null }[] };
 type TopicsData = { topics: { id: string; title: string; name: string; posts: number; lastPostAt: string }[] };
 type TopicData = {
   topic: { id: string; section: ForumSection; title: string; posts: { id: string; name: string; level: number; text: string; at: string }[] };
 };
 
+/** Each section's picture and colour, so it is found at a glance. */
+const SECTION_LOOK: Record<ForumSection, { icon: string; tint: string; ring: string }> = {
+  news: { icon: "scroll-unfurled", tint: "text-amber-300", ring: "bg-amber-900/40" },
+  general: { icon: "beer-stein", tint: "text-orange-300", ring: "bg-orange-900/40" },
+  help: { icon: "chat-bubble", tint: "text-sky-300", ring: "bg-sky-900/40" },
+  trade: { icon: "scales", tint: "text-emerald-300", ring: "bg-emerald-900/40" },
+  ideas: { icon: "sparkles", tint: "text-violet-300", ring: "bg-violet-900/40" },
+};
+
+/** A round mark with the first letter of a name, its colour fixed by the name. */
+function Avatar({ name }: { name: string }) {
+  const tones = ["bg-sky-800 text-sky-100", "bg-emerald-800 text-emerald-100", "bg-amber-800 text-amber-100", "bg-violet-800 text-violet-100", "bg-rose-800 text-rose-100", "bg-teal-800 text-teal-100", "bg-indigo-800 text-indigo-100"];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (
+    <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tones[h % tones.length]}`}>
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+/** A clear button for the forum: "Reply", "New topic", "Post". */
+function ForumBtn({ onClick, disabled, children, tone = "sky", small = false }: { onClick: () => void; disabled?: boolean; children: ReactNode; tone?: "sky" | "plain"; small?: boolean }) {
+  const colors = tone === "sky" ? "border-sky-500/80 bg-sky-900/60 text-sky-100 hover:border-sky-300" : "border-zinc-700 bg-zinc-900/60 text-zinc-300 hover:border-zinc-500";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${small ? "h-8 rounded-md px-2.5 text-xs" : "min-h-10 rounded-lg px-4 text-sm"} inline-flex items-center justify-center gap-1.5 border font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${colors}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A text box with a letter counter under it; Ctrl/⌘+Enter sends. */
+function Composer({
+  value,
+  onChange,
+  placeholder,
+  rows,
+  onSend,
+  areaRef,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  rows: number;
+  onSend: () => void;
+  areaRef?: React.Ref<HTMLTextAreaElement>;
+}) {
+  const max = TALK_LIMITS.postLength;
+  return (
+    <div className="flex flex-col gap-1">
+      <textarea
+        ref={areaRef}
+        rows={rows}
+        maxLength={max}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            onSend();
+          }
+        }}
+        className="w-full resize-y rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+      />
+      <p className={`self-end text-xs ${value.length > max * 0.9 ? "text-amber-400" : "text-zinc-600"}`}>
+        {value.length}/{max}
+      </p>
+    </div>
+  );
+}
+
 function ForumSections({ open }: { open: (s: ForumSection) => void }) {
   const q = useQuery({ queryKey: ["forum"], queryFn: () => getJson<SectionsData>("/api/forum") });
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Forum</h2>
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <span aria-hidden>💬</span>
+        <span>Forum</span>
+      </h2>
+      <p className="text-sm text-zinc-500">Talk with other heroes, ask for help and share ideas. Pick a section.</p>
       {q.isLoading && <p className="text-zinc-500">Loading…</p>}
       {q.error && <p className="text-red-400">{q.error.message}</p>}
-      {q.data?.sections.map((s) => (
-        <div key={s.key}>
-          <Act onClick={() => open(s.key)}>
-            » {s.name} <span className="text-zinc-500">({s.topics})</span>
-          </Act>
-          <p className="text-xs text-zinc-500">{s.description}</p>
-        </div>
-      ))}
+      <div className="flex flex-col gap-2">
+        {q.data?.sections.map((s) => {
+          const look = SECTION_LOOK[s.key];
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => open(s.key)}
+              className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-3 text-left transition hover:border-zinc-600 active:scale-[0.99]"
+            >
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${look.ring}`}>
+                <Icon name={look.icon} size="1.5em" className={look.tint} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block font-semibold ${look.tint}`}>{s.name}</span>
+                <span className="block text-xs text-zinc-500">{s.description}</span>
+                {s.lastPostAt && <span className="block text-[11px] text-zinc-600">{`Last post ${when(s.lastPostAt)}`}</span>}
+              </span>
+              <span className="shrink-0 rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-bold text-zinc-300">{`${s.topics} topics`}</span>
+              <span aria-hidden className="shrink-0 text-zinc-600">
+                ›
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -412,36 +511,81 @@ function ForumTopics({ section, open }: { section: ForumSection; open: (id: stri
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const { busy, send, messages } = useSend();
-  const canWrite = section !== "news";
+  const canWrite = PLAYER_SECTIONS.includes(section);
+  const look = SECTION_LOOK[section];
+  const post = () => {
+    if (busy || !title.trim() || !text.trim()) return;
+    send<{ topicId: string }>("/api/forum", { section, title, text }, (d) => open(d.topicId));
+  };
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">{FORUM_SECTIONS[section].name}</h2>
-      {canWrite && !writing && <Act onClick={() => setWriting(true)}>» New topic</Act>}
+      <div className="flex items-center gap-3">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${look.ring}`}>
+          <Icon name={look.icon} size="1.5em" className={look.tint} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold leading-tight">{FORUM_SECTIONS[section].name}</h2>
+          <p className="text-xs text-zinc-500">{FORUM_SECTIONS[section].description}</p>
+        </div>
+      </div>
+      {canWrite && !writing && (
+        <ForumBtn onClick={() => setWriting(true)}>
+          <span aria-hidden>＋</span> <span>New topic</span>
+        </ForumBtn>
+      )}
       {writing && (
-        <div className="flex flex-col gap-2">
-          <Field value={title} onChange={setTitle} placeholder="Title" max={TALK_LIMITS.titleLength} />
-          <Field value={text} onChange={setText} placeholder="Your message" max={TALK_LIMITS.postLength} rows={4} />
-          <Act
-            onClick={() => send<{ topicId: string }>("/api/forum", { section, title, text }, (d) => open(d.topicId))}
-            disabled={busy || !title.trim() || !text.trim()}
-          >
-            » Post the topic
-          </Act>
+        <div className="flex flex-col gap-2 rounded-xl border border-sky-800/70 bg-sky-950/20 p-3">
+          <p className="font-semibold">New topic</p>
+          <input
+            maxLength={TALK_LIMITS.titleLength}
+            value={title}
+            placeholder="Title: what is it about?"
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+          />
+          <Composer value={text} onChange={setText} placeholder="Your message" rows={5} onSend={post} />
+          <div className="flex gap-2">
+            <ForumBtn onClick={post} disabled={busy || !title.trim() || !text.trim()}>
+              Post the topic
+            </ForumBtn>
+            <ForumBtn tone="plain" onClick={() => setWriting(false)}>
+              Cancel
+            </ForumBtn>
+          </div>
           {messages}
         </div>
       )}
+      {!canWrite && <p className="text-xs text-zinc-500">Only the Town Crier posts here. Questions go to Help &amp; Questions.</p>}
       {q.isLoading && <p className="text-zinc-500">Loading…</p>}
       {q.error && <p className="text-red-400">{q.error.message}</p>}
-      {q.data?.topics.length === 0 && <p className="text-zinc-500">No topics yet.</p>}
-      {q.data?.topics.map((t) => (
-        <div key={t.id}>
-          <Act onClick={() => open(t.id)}>» {t.title}</Act>
-          <p className="text-xs text-zinc-500">
-            {t.name} · {t.posts} {t.posts === 1 ? "post" : "posts"} · {when(t.lastPostAt)}
-          </p>
+      {q.data?.topics.length === 0 && (
+        <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">No topics yet. Be the first!</p>
+      )}
+      {!!q.data?.topics.length && (
+        <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+          {q.data.topics.map((t) => {
+            const replies = Math.max(0, t.posts - 1);
+            return (
+              <button key={t.id} type="button" onClick={() => open(t.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-zinc-800/40">
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 font-semibold leading-snug text-zinc-100">{t.title}</p>
+                  <p className="truncate text-xs text-zinc-500">
+                    <span className="text-zinc-400">{t.name}</span> · <span>{when(t.lastPostAt)}</span>
+                  </p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-bold text-zinc-300" title="Replies">
+                  <span aria-hidden>💬</span>
+                  {replies}
+                </span>
+                <span aria-hidden className="shrink-0 text-zinc-600">
+                  ›
+                </span>
+              </button>
+            );
+          })}
         </div>
-      ))}
+      )}
     </div>
   );
 }
@@ -451,6 +595,36 @@ function ForumTopic({ id, onWrite }: { id: string; onWrite: (name: string) => vo
   const q = useQuery({ queryKey: ["forum", "topic", id], queryFn: () => getJson<TopicData>(`/api/forum?topic=${id}`) });
   const [text, setText] = useState("");
   const { busy, send, messages } = useSend();
+  const box = useRef<HTMLTextAreaElement>(null);
+  const composer = useRef<HTMLDivElement>(null);
+  /** The last post before we replied: when a newer one shows up, it is ours, and we scroll to it. */
+  const postedAfter = useRef<string | null>(null);
+
+  /** Scroll to the reply box and put the cursor in it; with a name, start the reply with it. */
+  function replyTo(name?: string) {
+    if (name) setText((t) => (t.startsWith(`${name}, `) ? t : `${name}, ${t}`));
+    composer.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => box.current?.focus({ preventScroll: true }), 350);
+  }
+  function post() {
+    if (busy || !text.trim()) return;
+    send("/api/forum", { topicId: id, text }, () => {
+      setText("");
+      postedAfter.current = q.data?.topic.posts.at(-1)?.id ?? "";
+      queryClient.invalidateQueries({ queryKey: ["forum"] });
+    });
+  }
+  const posts = q.data?.topic.posts ?? [];
+  const author = posts[0]?.name;
+  const canReply = q.data && q.data.topic.section !== "news";
+
+  // After our reply comes back, show it: scroll to the last post.
+  const lastId = posts.at(-1)?.id;
+  useEffect(() => {
+    if (postedAfter.current === null || !lastId || lastId === postedAfter.current) return;
+    postedAfter.current = null;
+    document.getElementById(`post-${lastId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [lastId]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -458,38 +632,61 @@ function ForumTopic({ id, onWrite }: { id: string; onWrite: (name: string) => vo
       {q.error && <p className="text-red-400">{q.error.message}</p>}
       {q.data && (
         <>
-          <h2 className="font-bold">{q.data.topic.title}</h2>
-          {q.data.topic.posts.map((p) => (
-            <div key={p.id}>
-              <p>
-                <button type="button" className="text-sky-400" onClick={() => onWrite(p.name)}>
-                  {p.name}
-                </button>{" "}
-                <span className="text-zinc-500">
-                  [{p.level}] {when(p.at)}
-                </span>
-              </p>
-              <p className="whitespace-pre-wrap break-words text-zinc-300">{p.text}</p>
-            </div>
-          ))}
-          {q.data.topic.section !== "news" && (
-            <div className="flex flex-col gap-2">
-              <Field value={text} onChange={setText} placeholder="Your reply" max={TALK_LIMITS.postLength} rows={3} />
-              <Act
-                onClick={() =>
-                  send("/api/forum", { topicId: id, text }, () => {
-                    setText("");
-                    queryClient.invalidateQueries({ queryKey: ["forum"] });
-                  })
-                }
-                disabled={busy || !text.trim()}
-              >
-                » Reply
-              </Act>
+          <div className="flex flex-col gap-2">
+            <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${SECTION_LOOK[q.data.topic.section].ring} ${SECTION_LOOK[q.data.topic.section].tint}`}>
+              <Icon name={SECTION_LOOK[q.data.topic.section].icon} size="1.1em" />
+              <span>{FORUM_SECTIONS[q.data.topic.section].name}</span>
+            </span>
+            <h2 className="text-lg font-bold leading-snug">{q.data.topic.title}</h2>
+            <p className="text-xs text-zinc-500">{`${posts.length} messages`}</p>
+            {canReply && posts.length > 2 && (
+              <ForumBtn onClick={() => replyTo()}>
+                <span aria-hidden>↩</span> <span>Reply</span>
+              </ForumBtn>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {posts.map((p, n) => (
+              <article id={`post-${p.id}`} key={p.id} className={`rounded-xl border p-3 ${n === 0 ? "border-sky-800/70 bg-sky-950/20" : "border-zinc-800 bg-zinc-900/40"}`}>
+                <header className="flex items-center gap-2.5">
+                  <Avatar name={p.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-1.5 leading-tight">
+                      <button type="button" className="font-semibold text-sky-300 hover:underline" onClick={() => onWrite(p.name)} title="Write a letter">
+                        {p.name}
+                      </button>
+                      <span className="text-xs text-zinc-500">[{p.level}]</span>
+                      {p.name === author && <span className="rounded-full bg-sky-900/60 px-1.5 text-[10px] font-semibold text-sky-200">author</span>}
+                    </p>
+                    <p className="text-[11px] text-zinc-600">{when(p.at)}</p>
+                  </div>
+                </header>
+                <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed text-zinc-200">{p.text}</p>
+                <div className="mt-2 flex gap-2">
+                  {canReply && (
+                    <ForumBtn small onClick={() => replyTo(p.name)}>
+                      <span aria-hidden>↩</span> <span>Reply</span>
+                    </ForumBtn>
+                  )}
+                  <ForumBtn small tone="plain" onClick={() => onWrite(p.name)}>
+                    <span aria-hidden>✉</span> <span>Letter</span>
+                  </ForumBtn>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {canReply && (
+            <div ref={composer} className="flex flex-col gap-2 rounded-xl border border-sky-800/70 bg-sky-950/20 p-3">
+              <p className="font-semibold">Your reply</p>
+              <Composer value={text} onChange={setText} placeholder="Write your reply…" rows={4} onSend={post} areaRef={box} />
+              <ForumBtn onClick={post} disabled={busy || !text.trim()}>
+                <span aria-hidden>↩</span> <span>Reply</span>
+              </ForumBtn>
               {messages}
             </div>
           )}
-          <p className="text-xs text-zinc-600">Tap a name to write them a letter.</p>
         </>
       )}
     </div>

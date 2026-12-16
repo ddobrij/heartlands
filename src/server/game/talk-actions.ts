@@ -124,12 +124,13 @@ export async function getForum(request: Request) {
     });
   }
 
-  const counts = await db.forumTopic.groupBy({ by: ["section"], _count: { _all: true } });
+  const counts = await db.forumTopic.groupBy({ by: ["section"], _count: { _all: true }, _max: { lastPostAt: true } });
   return Response.json({
     sections: Object.entries(FORUM_SECTIONS).map(([key, s]) => ({
       key,
       ...s,
       topics: counts.find((c) => c.section === key)?._count._all ?? 0,
+      lastPostAt: counts.find((c) => c.section === key)?._max.lastPostAt ?? null,
       open: PLAYER_SECTIONS.includes(key as never),
     })),
   });
