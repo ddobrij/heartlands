@@ -13,7 +13,7 @@ import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, 
 import { COMPANION } from "@/content/taming";
 import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
-import { Act, Divider, Icon, Menu, Smileys } from "./ui";
+import { Act, Btn, Divider, Icon, Menu, Section, Smileys } from "./ui";
 import { UI_ICON, monsterIcon } from "@/content/icons";
 import { ThingCatalog } from "./thing-catalog";
 import { H, P } from "./library-ui";
@@ -65,9 +65,32 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
               » Report a problem <span className="text-zinc-500">(forum: Help)</span>
             </Act>
           </Menu>
+          {/* The post office: three big doors. */}
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                ["mail", "✉", "Mail"],
+                ["gold", "🪙", "Send gold"],
+                ["parcel", "📦", "Send a parcel"],
+              ] as const
+            ).map(([kind, icon, label]) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setPage({ kind })}
+                className="relative flex flex-col items-center gap-1 rounded-lg border border-sky-800 bg-gradient-to-b from-sky-950/70 to-zinc-950 px-1 py-3 text-center text-sm text-sky-100 hover:border-sky-500 active:bg-sky-900"
+              >
+                <span aria-hidden className="text-2xl leading-none">
+                  {icon}
+                </span>
+                <span>{label}</span>
+                {kind === "mail" && unreadMail > 0 && (
+                  <span className="absolute right-1.5 top-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-zinc-950">{unreadMail}</span>
+                )}
+              </button>
+            ))}
+          </div>
           <Menu>
-            <Act onClick={() => setPage({ kind: "parcel" })}>» Send a parcel</Act>
-            <Act onClick={() => setPage({ kind: "gold" })}>» Send gold</Act>
             <Act onClick={() => setPage({ kind: "friends" })}>» Friends</Act>
             <Act onClick={() => setPage({ kind: "ignore" })}>» Ignore list</Act>
           </Menu>
@@ -162,7 +185,7 @@ export function Field({
   max: number;
   rows?: number;
 }) {
-  const cls = "w-full border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100 placeholder:text-zinc-600";
+  const cls = "w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none";
   return rows ? (
     <textarea className={cls} rows={rows} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
   ) : (
@@ -240,63 +263,88 @@ function Mail({ to: initialTo }: { to?: string }) {
   }
 
   const list = tab === "inbox" ? mail.data?.inbox : mail.data?.sent;
+  const fresh = mail.data?.inbox.filter((m) => m.unread).length ?? 0;
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">Mail</h2>
-      <div className="flex flex-col gap-2">
+      <Section icon="✉" title="Write a letter">
         <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
         <Field value={text} onChange={setText} placeholder="Your letter" max={TALK_LIMITS.messageLength} rows={3} />
-        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, TALK_LIMITS.messageLength))} />
-        <Act onClick={submit} disabled={busy || !to.trim() || !text.trim()}>
-          » Send
-        </Act>
+        <div className="flex items-center justify-between gap-2">
+          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, TALK_LIMITS.messageLength))} />
+          <span className="text-xs text-zinc-600 tabular-nums">
+            {text.length}/{TALK_LIMITS.messageLength}
+          </span>
+        </div>
+        <Btn onClick={submit} disabled={busy || !to.trim() || !text.trim()} tone="go" className="w-full py-2.5">
+          <span aria-hidden>📨</span> <span>Send</span>
+        </Btn>
         {messages}
+      </Section>
+
+      <div className="grid grid-cols-2 gap-2" role="tablist">
+        {(["inbox", "sent"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`rounded-lg border px-3 py-2 font-bold ${tab === k ? "border-sky-500 bg-sky-950/60 text-sky-100" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}
+          >
+            <span aria-hidden>{k === "inbox" ? "📥" : "📤"}</span> <span>{k === "inbox" ? "Inbox" : "Sent"}</span>
+            {k === "inbox" && fresh > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs text-zinc-950">{fresh}</span>}
+          </button>
+        ))}
       </div>
-      <Divider />
-      <p>
-        <Act onClick={() => setTab("inbox")} disabled={tab === "inbox"}>
-          Inbox
-        </Act>
-        {" · "}
-        <Act onClick={() => setTab("sent")} disabled={tab === "sent"}>
-          Sent
-        </Act>
-      </p>
       {mail.isLoading && <p className="text-zinc-500">Loading…</p>}
       {mail.error && <p className="text-red-400">{mail.error.message}</p>}
-      {list?.length === 0 && <p className="text-zinc-500">No letters yet.</p>}
-      {list?.map((m) => (
-        <div key={m.id}>
-          <p>
-            <span className="text-zinc-500">{tab === "inbox" ? "From" : "To"} </span>
-            <button type="button" className="text-sky-400" onClick={() => setTo(m.name)}>
-              {m.name}
-            </button>{" "}
-            <span className="text-zinc-500">
-              [{m.level}] {when(m.at)}
-            </span>
-            {"unread" in m && m.unread === true && <span className="text-amber-400"> new</span>}
-          </p>
-          <p className="whitespace-pre-wrap break-words text-zinc-300">{m.text}</p>
-          {"parcel" in m && typeof m.parcel === "string" && (
-            <div className="mt-1 rounded border border-emerald-900/70 bg-emerald-950/30 px-2 py-1">
-              <p className="text-emerald-400">Parcel: {m.parcel}</p>
-              {"gold" in m && typeof m.gold === "number" && m.gold > 0 && <p className="text-xs text-amber-300/90">{m.gold} gold went to your bank.</p>}
-              {"waiting" in m && m.waiting === true && (
-                <button
-                  type="button"
-                  onClick={() => take(m.id)}
-                  disabled={busy}
-                  className="mt-1 w-full rounded border border-emerald-600 bg-emerald-900/50 px-3 py-1.5 font-bold text-emerald-200 hover:bg-emerald-800/60 disabled:opacity-50"
-                >
-                  🎒 Take into the bag
-                </button>
-              )}
-              {"taken" in m && m.taken === true && <p className="text-xs text-zinc-500">✓ In your bag</p>}
+      {list?.length === 0 && <p className="py-4 text-center text-zinc-500">No letters yet.</p>}
+      {list?.map((m) => {
+        const unread = "unread" in m && m.unread === true;
+        return (
+          <article
+            key={m.id}
+            className={`flex flex-col gap-1.5 rounded-lg border p-3 ${unread ? "border-amber-600/70 bg-amber-950/20" : "border-zinc-800 bg-zinc-900/40"}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate">
+                <span className="text-zinc-500">{tab === "inbox" ? "From" : "To"} </span>
+                <span className="font-bold text-sky-300" data-notr>
+                  {m.name}
+                </span>{" "}
+                <span className="text-zinc-500">[{m.level}]</span>
+                {unread && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-zinc-950">new</span>}
+              </p>
+              <span className="shrink-0 text-xs text-zinc-500">{when(m.at)}</span>
             </div>
-          )}
-        </div>
-      ))}
+            {m.text && <p className="whitespace-pre-wrap break-words text-zinc-200">{m.text}</p>}
+            {"parcel" in m && typeof m.parcel === "string" && (
+              <div className="flex flex-col gap-1.5 rounded border border-emerald-800/80 bg-emerald-950/30 p-2">
+                <p className="text-emerald-300">
+                  <span aria-hidden>📦</span> <span>{`Parcel: ${m.parcel}`}</span>
+                </p>
+                {"gold" in m && typeof m.gold === "number" && m.gold > 0 && (
+                  <p className="text-sm text-amber-300">
+                    <span aria-hidden>🏦</span> <span>{`${m.gold} gold went to your bank.`}</span>
+                  </p>
+                )}
+                {"waiting" in m && m.waiting === true && (
+                  <Btn onClick={() => take(m.id)} disabled={busy} tone="go" className="w-full">
+                    <span aria-hidden>🎒</span> <span>Take into the bag</span>
+                  </Btn>
+                )}
+                {"taken" in m && m.taken === true && <p className="text-xs text-zinc-500">✓ In your bag</p>}
+              </div>
+            )}
+            {tab === "inbox" && (
+              <button type="button" onClick={() => setTo(m.name)} className="self-start text-sm text-sky-400 hover:underline">
+                <span aria-hidden>↩</span> <span>Reply</span>
+              </button>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

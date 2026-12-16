@@ -27,7 +27,7 @@ import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { Field, when } from "./talk";
-import { Act, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
+import { Act, AmountPicker, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
 export type Props = {
@@ -861,18 +861,17 @@ export function ParcelForm({
   const parcelFilter = useKindFilter();
   const [gear, setGear] = useState<string[]>([]);
   const loose = c.gear.filter((g) => !g.equipped && !g.listed);
-  const total = Number(gold || 0) + CITY.parcelFee;
+  const g = Number(gold || 0);
+  const total = g + CITY.parcelFee;
+  const things = Object.entries(items).filter(([key, n]) => n > 0 && c.items.some((i) => i.key === key));
+  const thingCount = things.reduce((a, [, n]) => a + n, 0);
+  const pieces = gear.filter((id) => loose.some((x) => x.id === id));
+  const empty = g === 0 && thingCount === 0 && pieces.length === 0;
+  const fmt = (n: number) => n.toLocaleString("en");
+  const chip = "rounded-full border border-zinc-600 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-500 hover:text-amber-200";
 
   async function send() {
-    if (
-      await act("/api/post", {
-        to,
-        text: text || undefined,
-        gold: Number(gold || 0),
-        items,
-        gear: gear.filter((id) => loose.some((g) => g.id === id)),
-      })
-    ) {
+    if (await act("/api/post", { to, text: text || undefined, gold: g, items: Object.fromEntries(things), gear: pieces })) {
       setGold("");
       setItems({});
       setGear([]);
@@ -884,85 +883,108 @@ export function ParcelForm({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-zinc-500">
-        {goldOnly
-          ? "Send gold to another hero."
-          : "Send gold, things and gear to another hero."}{" "}
-        Gold goes straight to their bank; things and gear wait in the letter until they take them.
+        {goldOnly ? "Send gold to another hero." : "Send gold, things and gear to another hero."} Gold goes straight to their bank; things and gear wait in the
+        letter until they take them.
       </p>
-      {fixedTo === undefined && (
-        <Field
-          value={to}
-          onChange={setTo}
-          placeholder="To: hero's name"
-          max={20}
-        />
-      )}
-      <Field
-        value={text}
-        onChange={setText}
-        placeholder="A note (optional)"
-        max={300}
-      />
-      <div className="flex items-center gap-3">
-        <span className="text-zinc-500">Gold:</span>
-        <Amount value={gold} onChange={setGold} placeholder="0" />
-        <span className="text-zinc-500">of {c.gold}</span>
-      </div>
-      {!goldOnly && <KindChips keys={c.items.map((i) => i.key)} value={parcelFilter.kind} onChange={parcelFilter.setKind} />}
-      {!goldOnly &&
-        parcelFilter.keep(c.items, (i) => i.key).map((i) => (
-          <div key={i.key} className="flex items-center justify-between gap-2">
-            <span>
-              {i.name}{" "}
-              <span className="text-zinc-500">(you have {i.quantity})</span>
-            </span>
-            <span className="flex items-center gap-3">
-              <Act
-                onClick={() =>
-                  setItems({
-                    ...items,
-                    [i.key]: Math.max(0, (items[i.key] ?? 0) - 1),
-                  })
-                }
-                label={`fewer ${i.name}`}
-              >
-                −
-              </Act>
-              <span className="w-6 text-center">{items[i.key] ?? 0}</span>
-              <Act
-                onClick={() =>
-                  setItems({
-                    ...items,
-                    [i.key]: Math.min(i.quantity, (items[i.key] ?? 0) + 1),
-                  })
-                }
-                label={`more ${i.name}`}
-              >
-                +
-              </Act>
-            </span>
-          </div>
-        ))}
-      {!goldOnly && loose.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <p className="text-zinc-500">Gear (worn gear must be taken off first):</p>
-          {loose.map((g) => (
-            <label key={g.id} className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-sky-500"
-                checked={gear.includes(g.id)}
-                onChange={() => setGear(gear.includes(g.id) ? gear.filter((x) => x !== g.id) : [...gear, g.id])}
-              />
-              <span>{gearLine(g)}</span>
-            </label>
-          ))}
+
+      <Section icon="👤" title="Who gets it">
+        {fixedTo === undefined ? (
+          <Field value={to} onChange={setTo} placeholder="To: hero's name" max={20} />
+        ) : (
+          <p className="font-bold text-sky-300" data-notr>
+            {fixedTo}
+          </p>
+        )}
+        <Field value={text} onChange={setText} placeholder="A note (optional)" max={300} />
+      </Section>
+
+      <Section icon="🪙" title="Gold" note={`You have ${fmt(c.gold)} gold.`}>
+        <div className="flex items-center gap-2">
+          <Input value={gold} onChange={setGold} placeholder="0" numeric max={9} />
+          <button type="button" onClick={() => setGold("")} disabled={!gold} className="px-2 text-zinc-500 disabled:opacity-30" aria-label="Clear">
+            ✕
+          </button>
         </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[100, 1_000, 10_000]
+            .filter((q) => q <= c.gold)
+            .map((q) => (
+              <button key={q} type="button" onClick={() => setGold(String(Math.min(g + q, Math.max(0, c.gold - CITY.parcelFee))))} className={chip}>
+                +{fmt(q)}
+              </button>
+            ))}
+          {c.gold > CITY.parcelFee && (
+            <button type="button" onClick={() => setGold(String(c.gold - CITY.parcelFee))} className={chip}>
+              all on hand
+            </button>
+          )}
+        </div>
+      </Section>
+
+      {!goldOnly && (
+        <Section icon="🎒" title="Things">
+          <KindChips keys={c.items.map((i) => i.key)} value={parcelFilter.kind} onChange={parcelFilter.setKind} />
+          <AmountPicker
+            options={parcelFilter.keep(c.items, (i) => i.key).map((i) => ({ key: i.key, label: `${i.name} (you have ${i.quantity})`, max: i.quantity }))}
+            chosen={items}
+            onChange={(key, n) => setItems({ ...items, [key]: n })}
+            empty="Your bag is empty."
+          />
+        </Section>
       )}
-      <Act onClick={send} disabled={busy || !to.trim() || total > c.gold}>
-        » {goldOnly ? "Send the gold" : "Send the parcel"}{" "}
-        <span className="text-zinc-500">(fee {CITY.parcelFee} gold)</span>
-      </Act>
+
+      {!goldOnly && loose.length > 0 && (
+        <Section icon="⚔" title="Gear" note="Worn gear must be taken off first.">
+          <div className="flex flex-col gap-1.5">
+            {loose.map((p) => {
+              const on = gear.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setGear(on ? gear.filter((x) => x !== p.id) : [...gear, p.id])}
+                  className={`flex items-center gap-2 rounded border px-3 py-2 text-left ${on ? "border-emerald-500 bg-emerald-950/50 text-emerald-100" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`}
+                >
+                  <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${on ? "border-emerald-400 bg-emerald-500 text-zinc-950" : "border-zinc-600"}`}>
+                    {on ? "✓" : ""}
+                  </span>
+                  <span>{gearLine(p)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+      )}
+
+      {/* What goes out, what it costs, and the one button. */}
+      <div className="flex flex-col gap-2 rounded-lg border border-amber-600/60 bg-gradient-to-b from-amber-950/50 to-zinc-950 p-3">
+        <p className="font-bold text-amber-200">
+          <span aria-hidden>📜</span> <span>In the parcel</span>
+        </p>
+        {empty ? (
+          <p className="text-sm text-zinc-500">Nothing yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-0.5 text-sm text-zinc-200">
+            {g > 0 && <li>{`🪙 ${fmt(g)} gold`}</li>}
+            {things.map(([key, n]) => (
+              <li key={key}>{`🎒 ${c.items.find((i) => i.key === key)?.name ?? key} ×${n}`}</li>
+            ))}
+            {pieces.map((id) => {
+              const p = loose.find((x) => x.id === id)!;
+              return <li key={id}>{`⚔ ${gearLine(p)}`}</li>;
+            })}
+          </ul>
+        )}
+        <p className="flex justify-between border-t border-zinc-800 pt-1.5 text-sm text-zinc-400">
+          <span>{`Fee: ${CITY.parcelFee} gold`}</span>
+          <span className={total > c.gold ? "text-rose-400" : "text-amber-300"}>{`In all: ${fmt(total)} gold`}</span>
+        </p>
+        {total > c.gold && <p className="text-xs text-rose-400">Not enough gold on hand.</p>}
+        <Btn onClick={send} disabled={busy || !to.trim() || total > c.gold || empty} tone="gold" className="w-full py-3 text-lg">
+          <span aria-hidden>{goldOnly ? "🪙" : "📦"}</span> <span>{goldOnly ? "Send the gold" : "Send the parcel"}</span>
+        </Btn>
+      </div>
       {messages}
     </div>
   );
