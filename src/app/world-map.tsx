@@ -289,6 +289,7 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
   const [zoom, setZoom] = useState(0); // pixels per tile; 0 = fit the whole map
   const [centre, setCentre] = useState({ x: 0, y: 0 });
   const [hover, setHover] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ px: number; py: number; cx: number; cy: number; moved: boolean } | null>(null);
   const z = zoom || fit;
 
@@ -399,6 +400,13 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
     if (Math.abs(p.x) > WORLD_LIMIT || Math.abs(p.y) > WORLD_LIMIT) return null;
     return `[${formatCoords(p.x, p.y)}] ${worldTile(p.x, p.y).title}`;
   };
+  // A tapped tile: framed on the map, its name in the corner until another tap.
+  const pick = (sx: number, sy: number) => {
+    const p = toWorld(sx, sy);
+    const text = describe(sx, sy);
+    setPicked(text ? p : null);
+    setHover(text);
+  };
 
   const onDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -410,9 +418,10 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
     if (d) {
       const dx = e.clientX - d.px;
       const dy = e.clientY - d.py;
-      if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
+      // A finger wobbles a little on a tap: only a real slide drags the map.
+      if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === "mouse" ? 4 : 10)) d.moved = true;
       if (d.moved) setCentre({ x: clamp(d.cx - dx / z), y: clamp(d.cy + dy / z) });
-    } else {
+    } else if (e.pointerType === "mouse" && !picked) {
       setHover(describe(e.clientX - r.left, e.clientY - r.top));
     }
   };
@@ -421,7 +430,7 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
     drag.current = null;
     if (d && !d.moved) {
       const r = e.currentTarget.getBoundingClientRect();
-      setHover(describe(e.clientX - r.left, e.clientY - r.top));
+      pick(e.clientX - r.left, e.clientY - r.top);
     }
   };
 
@@ -451,7 +460,7 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={() => (drag.current = null)}
-          onPointerLeave={() => !drag.current && setHover(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && !drag.current && !picked && setHover(null)}
           onDoubleClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             zoomAt(2, e.clientX - r.left, e.clientY - r.top);
@@ -511,6 +520,16 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
               </span>
             );
           })}
+          {picked && (() => {
+            const p = toScreen(picked.x, picked.y);
+            const side = Math.max(z, 10);
+            return (
+              <span
+                className="absolute rounded-sm border-2 border-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.8)]"
+                style={{ left: p.left - side / 2, top: p.top - side / 2, width: side, height: side }}
+              />
+            );
+          })()}
           <div className="absolute" style={{ left: me.left, top: me.top }}>
             <span className="absolute -left-2 -top-2 h-4 w-4 animate-pulse rounded-full border-2 border-emerald-300 bg-emerald-500" />
             <span className="absolute -left-3 top-3 whitespace-nowrap text-[11px] font-bold leading-none text-emerald-300 [text-shadow:0_0_3px_#000,0_0_3px_#000]">

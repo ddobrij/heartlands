@@ -139,11 +139,13 @@ export function PlaceFeed({ c }: { c: CharacterView }) {
         <p
           key={e.id}
           className={
-            e.kind === "say" && !e.mine && toMe(e.text)
-              ? "rounded bg-violet-950/70 px-1"
-              : e.mine
-                ? "opacity-80"
-                : ""
+            pvp(e)
+              ? PVP_ROW[pvp(e)!]
+              : e.kind === "say" && !e.mine && toMe(e.text)
+                ? "rounded bg-violet-950/70 px-1"
+                : e.mine
+                  ? "opacity-80"
+                  : ""
           }
         >
           <span className="text-xs text-zinc-600" data-notr>
@@ -173,6 +175,14 @@ export function PlaceFeed({ c }: { c: CharacterView }) {
                 {e.text}
               </span>
             </>
+          ) : pvp(e) ? (
+            <>
+              {" "}
+              <span aria-hidden className={PVP_MARK[pvp(e)!]}>
+                {pvp(e) === "kill" ? "☠" : "⚔"}
+              </span>{" "}
+              <span className={PVP_TEXT[pvp(e)!]}>{e.text}</span>
+            </>
           ) : / grows to \d+/.test(e.text) ? (
             <>
               {" "}
@@ -189,6 +199,32 @@ export function PlaceFeed({ c }: { c: CharacterView }) {
     </div>
   );
 }
+
+/** A hero attacking another hero, as the place feed tells it (see placeAction). */
+type Pvp = "kill" | "hit" | "miss";
+function pvp(e: { kind: string; text: string }): Pvp | null {
+  if (e.kind !== "act") return null;
+  if (/^killed /.test(e.text)) return "kill";
+  if (/^attacked .+ and missed$/.test(e.text)) return "miss";
+  if (/^hit .+ for \d+$/.test(e.text) || /^cast .+ on .+: \d+ damage$/.test(e.text)) return "hit";
+  return null;
+}
+// Fights stand out: a red edge and a dark-red wash, brighter the more it hurt.
+const PVP_ROW: Record<Pvp, string> = {
+  hit: "rounded-r border-l-2 border-rose-500 bg-gradient-to-r from-rose-950/60 to-transparent py-0.5 pl-2",
+  kill: "rounded-r border-l-2 border-red-400 bg-gradient-to-r from-red-900/70 to-transparent py-0.5 pl-2 shadow-[inset_4px_0_10px_-6px_rgba(248,113,113,0.8)]",
+  miss: "rounded-r border-l-2 border-rose-800/70 bg-gradient-to-r from-rose-950/30 to-transparent py-0.5 pl-2",
+};
+const PVP_MARK: Record<Pvp, string> = {
+  hit: "text-rose-400",
+  kill: "text-red-300",
+  miss: "text-rose-700",
+};
+const PVP_TEXT: Record<Pvp, string> = {
+  hit: "font-semibold text-rose-300",
+  kill: "font-bold text-red-300",
+  miss: "italic text-rose-300/60",
+};
 
 /** Both: players on top, the feed below. */
 export function PlacePanel({ c, onPick }: { c: CharacterView; onPick: (foe: Foe) => void }) {
