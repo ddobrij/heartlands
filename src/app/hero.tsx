@@ -40,7 +40,10 @@ export function HeroMenu({
 }) {
   const [page, setPage] = useState<HeroPage | "bag" | "equip">("menu");
   // Each page opens from its top, not where the last one was scrolled to.
-  useEffect(() => window.scrollTo({ top: 0 }), [page]);
+  // Braces matter: in new browsers scrollTo returns a promise, and an effect may only return a cleanup function.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [page]);
   const toMenu = (
     <Menu>
       <Act onClick={() => setPage("menu")}>« Hero</Act>

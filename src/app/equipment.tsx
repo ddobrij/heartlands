@@ -18,18 +18,19 @@ type ArtSlot = "art1" | "art2" | "art3";
 type Cell = { kind: "gear"; slot: GearSlot } | { kind: "art"; slot: ArtSlot } | { kind: "spells" } | { kind: "bag" };
 
 const GRID: Cell[] = [
-  { kind: "art", slot: "art1" },
+  // Bag, head and spellbook on top; weapon, body and shield; cloak, gloves and boots; the three artifacts at the bottom.
+  { kind: "bag" },
   { kind: "gear", slot: "hat" },
   { kind: "spells" },
   { kind: "gear", slot: "weapon" },
   { kind: "gear", slot: "armor" },
   { kind: "gear", slot: "shield" },
-  { kind: "art", slot: "art2" },
-  { kind: "gear", slot: "gloves" },
-  { kind: "art", slot: "art3" },
   { kind: "gear", slot: "cloak" },
+  { kind: "gear", slot: "gloves" },
   { kind: "gear", slot: "boots" },
-  { kind: "bag" },
+  { kind: "art", slot: "art1" },
+  { kind: "art", slot: "art2" },
+  { kind: "art", slot: "art3" },
 ];
 
 const SLOT_NAME: Record<GearSlot | ArtSlot, string> = {
