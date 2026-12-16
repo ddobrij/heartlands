@@ -4453,4 +4453,7 @@ export const ES: Dict = {
   "{0} gold went to their bank.": "{0} de oro fue a su banco.",
   "Not taken yet": "Aún sin recoger",
   "Taken": "Recogido",
+  "Back to the list": "Volver a la lista",
+  "« Back to the list": "« Volver a la lista",
+  "Send a parcel or gold": "Enviar un paquete u oro",
 };

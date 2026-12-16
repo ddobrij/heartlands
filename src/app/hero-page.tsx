@@ -8,7 +8,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { getJson, postJson } from "./lib/api";
 import { ParcelForm } from "./city";
 import { Field } from "./talk";
-import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
+import { Act, Btn, ClanTag, Divider, Menu, Section, Smileys } from "./ui";
 
 type Hero = {
   name: string;
@@ -97,7 +97,10 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
   const messages = note && <p className={note.error ? "text-red-400" : "text-amber-300"}>{note.text}</p>;
   const back = (
     <Menu>
-      <Act onClick={onBack}>« Back</Act>
+      {/* Only back to the list: the screen below already has «Back» and «To the game». */}
+      <Act home={false} onClick={onBack}>
+        « Back to the list
+      </Act>
     </Menu>
   );
   if (q.isPending) return <p className="text-zinc-500">Loading…</p>;
@@ -158,23 +161,48 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
       {!me && (
         <>
           <Divider />
-          <Menu>
-            <Act onClick={() => setTab(tab === "letter" ? "none" : "letter")}>» Write a letter</Act>
-            <Act onClick={() => setTab(tab === "parcel" ? "none" : "parcel")}>» Send a parcel or gold</Act>
-          </Menu>
+          <div className="grid grid-cols-2 gap-2" role="tablist">
+            {(
+              [
+                ["letter", "✉", "Write a letter"],
+                ["parcel", "📦", "Send a parcel or gold"],
+              ] as const
+            ).map(([k, icon, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(tab === k ? "none" : k)}
+                className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-center text-sm ${
+                  tab === k ? "border-sky-400 bg-sky-900/60 font-bold text-sky-50 shadow-[0_0_10px_rgba(56,189,248,0.25)]" : "border-sky-900 bg-zinc-900/50 text-sky-200 hover:border-sky-600"
+                }`}
+              >
+                <span aria-hidden className="text-xl leading-none">
+                  {icon}
+                </span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
           {tab === "letter" && (
-            <div className="flex flex-col gap-2">
+            <Section icon="✉" title="Write a letter">
               <Field value={letter} onChange={setLetter} placeholder={`A letter to ${h.name}`} max={500} rows={3} />
+              <div className="flex items-center justify-between gap-2">
+                <Smileys onPick={(e) => setLetter((t) => (t + e).slice(0, 500))} />
+                <span className="text-xs text-zinc-600 tabular-nums">{letter.length}/500</span>
+              </div>
               <Btn
                 onClick={async () => {
                   if (await act("/api/mail", { to: h.name, text: letter })) setLetter("");
                 }}
                 disabled={busy || !letter.trim()}
-                className="py-2"
+                tone="go"
+                className="w-full py-2.5"
               >
-                Send the letter
+                <span aria-hidden>📨</span> <span>Send the letter</span>
               </Btn>
-            </div>
+            </Section>
           )}
           {tab === "parcel" && <ParcelForm c={c} busy={busy} act={act} messages={null} fixedTo={h.name} />}
         </>
