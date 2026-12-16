@@ -80,7 +80,6 @@ export function Talk({ back, ...props }: CityProps & { back: ReactNode }) {
             <Act onClick={() => setPage({ kind: "top" })}>» Top heroes</Act>
             <Act onClick={() => setPage({ kind: "ratings" })}>» Ratings: crafters and classes</Act>
           </Menu>
-          <MailStatus />
         </>
       )}
       {page.kind === "ratings" && (
@@ -366,6 +365,7 @@ function Mail({ to: initialTo }: { to?: string }) {
           </article>
         );
       })}
+      <MailStatus />
     </div>
   );
 }
@@ -810,28 +810,37 @@ function MailStatus() {
   const queryClient = useQueryClient();
   const data = useQuery({ queryKey: ["contacts"], queryFn: () => getJson<ContactsData>("/api/contacts") });
   const { busy, send, messages } = useSend();
-  const modes: [ContactsData["mailMode"], string][] = [
-    ["all", "Open to everyone"],
-    ["friends", "Friends only"],
-    ["none", "Closed"],
+  const modes: [ContactsData["mailMode"], string, string][] = [
+    ["all", "🌍", "Open to everyone"],
+    ["friends", "🤝", "Friends only"],
+    ["none", "🔒", "Closed"],
   ];
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-zinc-500">Your mail status:</p>
-      {modes.map(([mode, label]) => (
-        <label key={mode} className="flex cursor-pointer items-center gap-2">
-          <input
-            type="radio"
-            name="mailMode"
-            className="accent-sky-500"
-            checked={data.data?.mailMode === mode}
-            disabled={busy || !data.data}
-            onChange={() => send("/api/contacts", { action: "mailMode", mode }, () => queryClient.invalidateQueries({ queryKey: ["contacts"] }))}
-          />
-          {label}
-        </label>
-      ))}
+    <Section icon="⚙" title="Your mail status:">
+      <div className="grid grid-cols-3 gap-1.5" role="radiogroup">
+        {modes.map(([mode, icon, label]) => {
+          const on = data.data?.mailMode === mode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={busy || !data.data}
+              onClick={() => !on && send("/api/contacts", { action: "mailMode", mode }, () => queryClient.invalidateQueries({ queryKey: ["contacts"] }))}
+              className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2 text-center text-xs ${
+                on ? "border-sky-400 bg-sky-900/60 font-bold text-sky-50" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+              }`}
+            >
+              <span aria-hidden className="text-lg leading-none">
+                {icon}
+              </span>
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
       {messages}
-    </div>
+    </Section>
   );
 }
