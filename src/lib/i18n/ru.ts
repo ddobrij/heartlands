@@ -4377,4 +4377,6 @@ export const RU: Dict = {
   "Every fight teaches a little more.": "Каждый бой учит чуть большему.",
   "Lessons learned in the half-dark.": "Уроки, выученные в полумраке.",
   "Newcomers' word. Works up to level 50.": "Слово новичков. Работает до 50 уровня.",
+  "Star of Heaven": "Звезда Небес",
+  "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.": "Упавшая звезда на тонкой цепочке. Горит холодно и ярко, и каждый враг учит вдвое больше.",
 };

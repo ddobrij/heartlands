@@ -8,7 +8,7 @@ const worn = (Object.keys(ITEMS) as ItemKey[]).filter((k) => (ITEMS[k] as ItemDe
 
 describe("artifact breakdown and crystals", () => {
   // Knowledge and Luck stones hold no gem stat: they cannot be broken.
-  const whole = (k: string) => k === "champions_horn" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
+  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
   it("every worn artifact but the Horn and Knowledge/Luck stones breaks into real items", () => {
     expect(breakdownOf("champions_horn", rng)).toBeNull();
     expect(breakdownOf("iron_ore", rng)).toBeNull();

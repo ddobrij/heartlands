@@ -49,7 +49,9 @@ export function canSet(gems: string[], gem: string): string | null {
 
 /** All worn-artifact keys, by level. */
 /** Rare-recipe artifacts never come out of melting. */
-export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && k !== "champions_horn" && !RECIPES.some((r) => r.make === k));
+/** One-of-a-kind artifacts: not made, melted or broken. */
+export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", "star_of_heaven"];
+export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && !ONE_OF_A_KIND.includes(k) && !RECIPES.some((r) => r.make === k));
 
 /** Melting 3 identical artifacts: a random artifact up to Jewelcraft / 2 levels. */
 export function meltArtifacts(skill: number, rng: Rng): ItemKey {
@@ -61,7 +63,7 @@ export function meltArtifacts(skill: number, rng: Rng): ItemKey {
 export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0 });
 
 /** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
-export const isUnique = (key: string) => key === "champions_horn" || RECIPES.some((r) => r.make === key);
+export const isUnique = (key: string) => ONE_OF_A_KIND.includes(key) || RECIPES.some((r) => r.make === key);
 
 /** What a thing gives when worn in an artifact slot: rings, bracelets, amulets and also plain gems. */
 export function wornStats(key: string): { level: number; bonus: Bonus; gem: boolean } | null {
@@ -124,7 +126,7 @@ export function bonusText(b: Bonus) {
 /** What breaking this worn artifact gives back, or null if it cannot be broken. */
 export function breakdownOf(key: string, rng: Rng): Partial<Record<ItemKey, number>> | null {
   const w = wearOf(key);
-  if (!w || key === "champions_horn") return null;
+  if (!w || ONE_OF_A_KIND.includes(key)) return null;
   const tier = BREAKDOWN.find((t) => w.level >= t.fromLevel)!;
   const main = (Object.entries(w.bonus) as [BonusStat, number][]).sort((a, b) => b[1] - a[1])[0][0];
   // Knowledge and Luck stones are no gem settings: they cannot be broken into gems.

@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES } from "@/content/jewels";
-import { bonusText, canSet, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
+import { ONE_OF_A_KIND, bonusText, canSet, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
 import type { Props } from "./city";
 import { Act, Divider, GearChooser } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
@@ -63,7 +63,7 @@ export function Jeweller({ c, busy, act, messages }: Props) {
           <Act onClick={() => act("/api/jeweller", { action: "combine_artifacts", item: a.key })} disabled={busy || a.quantity < JEWELS.artifactsToCombine}>
             » melt {JEWELS.artifactsToCombine}
           </Act>{" "}
-          {a.key !== "champions_horn" && (
+          {!ONE_OF_A_KIND.includes(a.key) && (
             <Act onClick={() => act("/api/jeweller", { action: "break", item: a.key })} disabled={busy}>
               » break into gems
             </Act>

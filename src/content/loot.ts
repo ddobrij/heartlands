@@ -16,7 +16,7 @@ export const LOOT = {
 };
 
 /** Never dropped at random: scrolls have their own rule; trophies and boss prizes stay special. */
-const NEVER: ItemKey[] = ["victors_laurel", "champion_hide", "champions_horn", "hunters_trophy", "adamant_ingot", "old_boot"];
+const NEVER: ItemKey[] = ["victors_laurel", "champion_hide", "champions_horn", "star_of_heaven", "hunters_trophy", "adamant_ingot", "old_boot"];
 
 /** The level of an item: a monster drops it only from this level up. */
 export function itemLevel(key: ItemKey): number {

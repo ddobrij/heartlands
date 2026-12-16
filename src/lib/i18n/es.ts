@@ -4382,4 +4382,6 @@ export const ES: Dict = {
   "Every fight teaches a little more.": "Cada combate enseña un poco más.",
   "Lessons learned in the half-dark.": "Lecciones aprendidas en la penumbra.",
   "Newcomers' word. Works up to level 50.": "Palabra de novatos. Funciona hasta el nivel 50.",
+  "Star of Heaven": "Estrella del Cielo",
+  "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.": "Una estrella caída en una fina cadena. Arde fría y brillante, y cada enemigo enseña el doble.",
 };
