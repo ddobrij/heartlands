@@ -695,7 +695,7 @@ export const ES: Dict = {
   ": duels from level": ": duelos desde el nivel",
   "A class can be taken from": "Se puede tomar una clase desde",
   "A class can be taken from {0} experience, a mastery from {1}.": "Se puede tomar una clase desde {0} de experiencia, una maestría desde {1}.",
-  "A class changes attack, defense and magic power by a percentage; magic power makes spells stronger.": "Una clase cambia el ataque, la defensa y el poder mágico en un porcentaje; el poder mágico hace más fuertes los hechizos.",
+  "A class changes attack, defense and magic power by a percentage; magic power makes spells stronger. The attack percentage works on two stats at once, strength and attack; the defense percentage on agility and defense. So a Gravecaller's −20% defense lowers both defense and agility by 20%.": "Una clase cambia el ataque, la defensa y el poder mágico en un porcentaje; el poder mágico hace más fuertes los hechizos. El porcentaje de ataque actúa sobre dos estadísticas a la vez, fuerza y ataque; el de defensa, sobre agilidad y defensa. Así, el −20% de defensa de un Nigromante reduce un 20% tanto la defensa como la agilidad.",
   "Cities": "Ciudades",
   "Class and mastery trainers: see «Classes and masteries».": "Maestros de clase y maestría: mira «Clases y maestrías».",
   "Class and mastery trainers: see «Classes and masteries». {0} {1}.": "Maestros de clase y maestría: mira «Clases y maestrías». {0} {1}.",

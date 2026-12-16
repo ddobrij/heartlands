@@ -695,7 +695,7 @@ export const RU: Dict = {
   ": duels from level": ": дуэли с уровня",
   "A class can be taken from": "Класс можно взять с",
   "A class can be taken from {0} experience, a mastery from {1}.": "Класс можно взять с {0} опыта, мастерство — с {1}.",
-  "A class changes attack, defense and magic power by a percentage; magic power makes spells stronger.": "Класс меняет атаку, защиту и силу магии на проценты; сила магии делает заклинания сильнее.",
+  "A class changes attack, defense and magic power by a percentage; magic power makes spells stronger. The attack percentage works on two stats at once, strength and attack; the defense percentage on agility and defense. So a Gravecaller's −20% defense lowers both defense and agility by 20%.": "Класс меняет атаку, защиту и силу магии на проценты; сила магии делает заклинания сильнее. Процент к атаке действует сразу на два показателя — силу и атаку, а процент к защите — на ловкость и защиту. Поэтому у Некроманта −20% защиты снижают на 20% и защиту, и ловкость.",
   "Cities": "Города",
   "Class and mastery trainers: see «Classes and masteries».": "Наставники классов и мастерств: см. «Классы и мастерства».",
   "Class and mastery trainers: see «Classes and masteries». {0} {1}.": "Наставники классов и мастерств: см. «Классы и мастерства». {0} {1}.",
