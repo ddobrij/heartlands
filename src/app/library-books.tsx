@@ -2,7 +2,7 @@
 
 // Library books about classes, spells, runes and sets, experience, shops and places.
 
-import type { ReactNode } from "react";
+import { H, P, Small } from "./library-ui";
 import { ALCHEMY } from "@/content/alchemy";
 import { ARENA, BOSS, DUEL, TOURNAMENT, RING } from "@/content/arena";
 import { PVP } from "@/content/place";
@@ -42,9 +42,6 @@ export const MORE_BOOKS = {
 } as const;
 export type MoreBookKey = keyof typeof MORE_BOOKS;
 
-const P = ({ children }: { children: ReactNode }) => <p className="text-zinc-300">{children}</p>;
-const H = ({ children }: { children: ReactNode }) => <p className="mt-1 text-amber-400">{children}</p>;
-const Small = ({ children }: { children: ReactNode }) => <p className="text-xs text-zinc-500">{children}</p>;
 const at = (x: number, y: number) => `[${Math.abs(y)}${y >= 0 ? "N" : "S"} / ${Math.abs(x)}${x >= 0 ? "E" : "W"}]`;
 const n = (v: number) => v.toLocaleString("en");
 

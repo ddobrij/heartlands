@@ -16,6 +16,7 @@ import { foodOf, foodText } from "@/content/food";
 import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { KindChips, type KindChoice } from "./kind-filter";
 import { BagMeter } from "./bag-meter";
+import { useNameMatch } from "./translator";
 import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
 import { STAT_LABEL } from "@/content/jewels";
 
@@ -52,6 +53,7 @@ export function Inventory({
   const [action, setAction] = useState<Action>("wear");
   const [sure, setSure] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  const matches = useNameMatch();
 
   const rows: Row[] = [
     // Gear on sale lives at the market, not in the bag.
@@ -122,7 +124,7 @@ export function Inventory({
     })),
   ];
   const q = search.trim().toLowerCase();
-  const shown = rows.filter((r) => (group === "all" || r.group === group) && (!q || r.name.toLowerCase().includes(q)));
+  const shown = rows.filter((r) => (group === "all" || r.group === group) && matches(r.name, q));
   const chosen = rows.filter((r) => picked.has(r.id));
   const allShownPicked = shown.length > 0 && shown.every((r) => picked.has(r.id));
 
@@ -165,7 +167,7 @@ export function Inventory({
       {(group === "potion" || group === "all") && c.elixirs.length > 0 && (
         <div className="flex flex-col gap-1">
           {c.elixirs
-            .filter((e) => !q || e.name.toLowerCase().includes(q))
+            .filter((e) => matches(e.name, q))
             .map((e) => (
               <p key={e.id}>
                 🧪 {e.name} <span className="text-zinc-500">×{e.quantity}</span>{" "}

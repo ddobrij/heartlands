@@ -6,15 +6,17 @@ import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { FORUM_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
-import { GATHERING, MINES, ORES, SKILLS } from "@/content/gathering";
-import { ITEMS, type ItemDef } from "@/content/items";
+import { GATHERING, MINES, SKILLS } from "@/content/gathering";
+import { ITEMS } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { COMPANION } from "@/content/taming";
 import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
 import { Act, Divider, Icon, Menu, Smileys } from "./ui";
-import { monsterIcon } from "@/content/icons";
+import { UI_ICON, monsterIcon } from "@/content/icons";
+import { ThingCatalog } from "./thing-catalog";
+import { H, P } from "./library-ui";
 import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
 import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
 import { ClanPage } from "./clan";
@@ -434,24 +436,54 @@ const BOOKS = {
 } as const;
 type BookKey = keyof typeof BOOKS;
 
+/** Each book's picture, colour and what is inside, so the right one is found at a glance. */
+const BOOK_LOOK: Record<BookKey, { icon: string; tint: string; about: string }> = {
+  basics: { icon: "compass", tint: "text-sky-300", about: "Maps, stamina, health and the first steps." },
+  combat: { icon: "sword-clash", tint: "text-red-300", about: "How blows, misses, criticals and running away work." },
+  monsters: { icon: "daemon-skull", tint: "text-rose-300", about: "Every wild monster by distance, with its drops." },
+  animals: { icon: "rat", tint: "text-amber-300", about: "Street animals of the capital." },
+  gathering: { icon: "mining", tint: "text-yellow-300", about: "Mines, digging and gathering skills." },
+  ores: { icon: "ore", tint: "text-stone-300", about: "Every ore: attack or defense, power 1 to 10." },
+  smithing: { icon: "anvil", tint: "text-red-300", about: "Forging gear, its power, level and names." },
+  items: { icon: "backpack", tint: "text-amber-500", about: "Everything in the game: filters, search, details." },
+  stats: { icon: "person", tint: "text-emerald-300", about: "Strength, agility, life, mana and the rest." },
+  experience: { icon: "laurel-crown", tint: "text-yellow-300", about: "Levels and how much experience each takes." },
+  classes: { icon: "teacher", tint: "text-violet-300", about: "Classes, masteries and their trainers." },
+  spells: { icon: "spell-book", tint: "text-indigo-300", about: "Spells, strikes, auras and their costs." },
+  runes: { icon: "rune-stone", tint: "text-violet-300", about: "Runes, signed words and gear sets." },
+  shops: { icon: "village", tint: "text-amber-300", about: "Every shop and workshop in town." },
+  places: { icon: "world", tint: "text-sky-300", about: "Cities, mines, glades, the arena and castles." },
+  scrolls: { icon: "scroll-unfurled", tint: "text-amber-200", about: "Scrolls, auras and tournaments." },
+  credits: { icon: "hearts", tint: "text-pink-300", about: "Who drew the pictures, and thanks." },
+};
+
 function Library({ open }: { open: (b: BookKey) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Library</h2>
+      <h2 className="font-bold">
+        <Icon name={UI_ICON.library} className="mr-1.5 text-amber-300" />
+        Library
+      </h2>
       <p className="text-zinc-400">Dusty shelves with everything a hero should know.</p>
-      <Menu>
+      <div className="flex flex-col gap-1">
         {(Object.keys(BOOKS) as BookKey[]).map((b) => (
-          <Act key={b} onClick={() => open(b)}>
-            » {BOOKS[b]}
-          </Act>
+          <button
+            key={b}
+            type="button"
+            onClick={() => open(b)}
+            className="flex items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-900"
+          >
+            <Icon name={BOOK_LOOK[b].icon} size="1.6em" className={`mt-0.5 ${BOOK_LOOK[b].tint}`} />
+            <span>
+              <span className="text-sky-400">{BOOKS[b]}</span>
+              <br />
+              <span className="text-xs text-zinc-500">{BOOK_LOOK[b].about}</span>
+            </span>
+          </button>
         ))}
-      </Menu>
+      </div>
     </div>
   );
-}
-
-function P({ children }: { children: ReactNode }) {
-  return <p className="text-zinc-300">{children}</p>;
 }
 
 function MonsterRow({ k }: { k: MonsterKey }) {
@@ -490,7 +522,10 @@ function Book({ book }: { book: BookKey }) {
   const cityAnimals = CITY_MONSTERS;
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="font-bold">{BOOKS[book]}</h2>
+      <h2 className="font-bold">
+        <Icon name={BOOK_LOOK[book].icon} className={`mr-1.5 ${BOOK_LOOK[book].tint}`} />
+        {BOOKS[book]}
+      </h2>
       {book in MORE_BOOKS && <MoreBook book={book as MoreBookKey} />}
       {book === "basics" && (
         <>
@@ -537,9 +572,7 @@ function Book({ book }: { book: BookKey }) {
       {book === "monsters" &&
         WILD_ZONES.map((z, i) => (
           <div key={i} className="flex flex-col gap-2">
-            <p className="text-amber-400">
-              Up to {z.upTo} steps from the capital
-            </p>
+            <H>Up to {z.upTo} steps from the capital</H>
             {z.monsters.map((k) => (
               <MonsterRow key={k} k={k} />
             ))}
@@ -547,7 +580,7 @@ function Book({ book }: { book: BookKey }) {
         ))}
       {book === "monsters" && (
         <div className="flex flex-col gap-2">
-          <p className="text-amber-400">Rare companions</p>
+          <H>Rare companions</H>
           <p className="text-xs text-zinc-500">
             <span>{`Far from the capital, now and then (${COMPANION.appearChance}% of meetings) one of these comes instead. Taming them is ${COMPANION.tameDivider} times harder, but a tamed companion stays ${COMPANION.hours} hours and hits harder than a pet.`}</span>
           </p>
@@ -605,20 +638,7 @@ function Book({ book }: { book: BookKey }) {
       {book === "ores" && (
         <>
           <P>Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.</P>
-          {ORES.map((o) => {
-            const item: ItemDef = ITEMS[o.item];
-            return (
-              <div key={o.item}>
-                <p>
-                  {item.name}{" "}
-                  <span className="text-zinc-500">
-                    {item.metal?.kind} metal, power {item.metal?.power}
-                  </span>
-                </p>
-                <p className="text-xs text-zinc-500">{item.description}</p>
-              </div>
-            );
-          })}
+          <ThingCatalog only="ore" />
         </>
       )}
       {book === "smithing" && (
@@ -659,13 +679,7 @@ function Book({ book }: { book: BookKey }) {
           ))}
         </>
       )}
-      {book === "items" &&
-        Object.values(ITEMS).map((i) => (
-          <div key={i.name}>
-            <p>{i.name}</p>
-            <p className="text-xs text-zinc-500">{i.description}</p>
-          </div>
-        ))}
+      {book === "items" && <ThingCatalog />}
     </div>
   );
 }

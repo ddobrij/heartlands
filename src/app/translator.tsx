@@ -4,7 +4,7 @@
 // this rewrites the text on screen with the dictionary, and keeps doing it
 // as the screen changes. Anything inside [data-notr] stays English.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { makeTranslator } from "@/lib/i18n/translate";
 
 export const LANGUAGES = { en: "English", ru: "Русский", es: "Español" } as const;
@@ -31,6 +31,29 @@ export function currentLang(): Lang {
 export function setLang(lang: Lang) {
   window.localStorage.setItem(KEY, lang);
   window.location.reload();
+}
+
+/**
+ * For searching by name in the player's language: a function that says whether a
+ * name (in English) matches what was typed, in English or in the chosen language.
+ */
+export function useNameMatch() {
+  const [tr, setTr] = useState<((s: string) => string | null) | null>(null);
+  useEffect(() => {
+    const lang = currentLang();
+    if (lang === "en") return;
+    const load = lang === "es" ? import("@/lib/i18n/es").then((m) => m.ES) : import("@/lib/i18n/ru").then((m) => m.RU);
+    let live = true;
+    void load.then((dict) => live && setTr(() => makeTranslator(dict)));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return (name: string, query: string) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return name.toLowerCase().includes(q) || (tr?.(name) ?? "").toLowerCase().includes(q);
+  };
 }
 
 const ATTRS = ["title", "placeholder", "aria-label"] as const;

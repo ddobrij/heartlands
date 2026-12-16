@@ -60,7 +60,7 @@ import { Equipment } from "./equipment";
 import { Talk } from "./talk";
 import { WorldMap } from "./world-map";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
-import { BUILDING_ICON, UI_ICON, monsterIcon } from "@/content/icons";
+import { BUILDING_ICON, BUILDING_TINT, UI_ICON, monsterIcon } from "@/content/icons";
 
 type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[]; scene?: string };
 type View =
@@ -1405,7 +1405,7 @@ function cellSymbol(
           : { s: "⌂", cls: "text-rose-400 font-bold" };
     }
     return t.building
-      ? { s: "■", cls: "text-amber-400" }
+      ? { s: "■", cls: `${BUILDING_TINT[t.building] ?? "text-amber-400"} font-bold`, icon: BUILDING_ICON[t.building] }
       : { s: "▫", cls: "text-zinc-400" };
   }
   if (Math.max(Math.abs(x), Math.abs(y)) > OPEN_RADIUS)
@@ -1434,10 +1434,10 @@ function MiniMap({ pos, mark }: { pos: Pos; mark: string }) {
   for (let dy = MAP_RADIUS; dy >= -MAP_RADIUS; dy--) {
     const cells = [];
     for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
-      const { s, cls } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
+      const cell: { s: string; cls: string; icon?: string } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
       cells.push(
-        <span key={dx} className={`inline-block w-4 text-center ${cls}`}>
-          {s}
+        <span key={dx} className={`inline-block w-4 text-center ${cell.cls}`}>
+          {cell.icon ? <Icon name={cell.icon} size="0.95em" className="align-[-0.1em]" /> : cell.s}
         </span>,
       );
     }
@@ -1467,6 +1467,7 @@ function WorldList({ pos }: { pos: Pos }) {
           .filter((k) => !pos.inCity || cityHas(cityOf(pos), k))
           .map((k) => (
             <p key={k}>
+              <Icon name={BUILDING_ICON[k] ?? "village"} className={`mr-1.5 ${BUILDING_TINT[k] ?? "text-amber-400"}`} />
               {pos.inCity ? buildingName(k, cityOf(pos)) : BUILDINGS[k].name}{" "}
               <span className="text-zinc-500">
                 [{formatCoords(BUILDINGS[k].x, BUILDINGS[k].y)}]

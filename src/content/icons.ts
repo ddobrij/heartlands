@@ -377,6 +377,27 @@ export const BUILDING_ICON: Record<string, string> = {
   carpenter: "hand-saw",
 };
 
+/** Each building's colour on the city map and in lists, so it is found at a glance. */
+export const BUILDING_TINT: Record<string, string> = {
+  square: "text-amber-200",
+  gate: "text-stone-300",
+  inn: "text-sky-300",
+  tavern: "text-amber-500",
+  bank: "text-yellow-300",
+  market: "text-orange-300",
+  pawnshop: "text-lime-300",
+  engraver: "text-violet-300",
+  smithy: "text-red-300",
+  shelter: "text-teal-300",
+  cartographer: "text-amber-100",
+  alchemist: "text-pink-300",
+  tailor: "text-rose-300",
+  herbshop: "text-emerald-400",
+  guild: "text-indigo-300",
+  jeweller: "text-cyan-300",
+  carpenter: "text-amber-600",
+};
+
 /** Menus, places and actions. */
 export const UI_ICON = {
   inventory: "backpack",

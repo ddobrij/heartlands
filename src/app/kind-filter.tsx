@@ -7,11 +7,25 @@ import { KIND_LABEL, itemKind, type ItemKind } from "@/content/item-kinds";
 
 export type KindChoice = "all" | ItemKind;
 
-export function KindChips({ keys, value, onChange, extra = [] }: { keys: string[]; value: KindChoice; onChange: (k: KindChoice) => void; extra?: ItemKind[] }) {
+export function KindChips({
+  keys,
+  value,
+  onChange,
+  extra = [],
+  added = {},
+}: {
+  keys: string[];
+  value: KindChoice;
+  onChange: (k: KindChoice) => void;
+  extra?: ItemKind[];
+  /** Things without an item key (elixirs), counted by kind. */
+  added?: Partial<Record<ItemKind, number>>;
+}) {
   const present = new Set([...keys.map(itemKind), ...extra]);
   const kinds = KIND_LABEL.filter(([k]) => present.has(k));
   if (kinds.length === 0) return null;
-  const count = (k: KindChoice) => (k === "all" ? keys.length : keys.filter((key) => itemKind(key) === k).length);
+  const more = (k: KindChoice) => (k === "all" ? Object.values(added).reduce((a, n) => a + (n ?? 0), 0) : (added[k] ?? 0));
+  const count = (k: KindChoice) => (k === "all" ? keys.length : keys.filter((key) => itemKind(key) === k).length) + more(k);
   const choices: [KindChoice, string][] = [["all", "All"], ...kinds];
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">

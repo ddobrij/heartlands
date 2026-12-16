@@ -5,7 +5,9 @@
 
 import type { ReactNode } from "react";
 import type { CharacterView } from "@/server/game/character-view";
-import { GEAR, type GearKind, type Material } from "@/content/smithing";
+import { CRAFTS, GEAR, MATERIAL_NAME, type GearKind, type Material } from "@/content/smithing";
+import { BUILDINGS } from "@/content/world";
+import { itemSources, type Source } from "@/content/item-sources";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
@@ -132,7 +134,10 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
   );
 }
 
-export function ItemDetails({ i, known, heroLevel, onClose }: { i: ItemView; known: string[]; heroLevel: number; onClose: () => void }) {
+/** A thing to describe: from the bag (with how many you have) or from the library (without). */
+type Thing = Pick<ItemView, "key" | "name" | "description" | "price"> & { quantity?: number };
+
+export function ItemDetails({ i, known, heroLevel = Infinity, onClose }: { i: Thing; known?: string[]; heroLevel?: number; onClose: () => void }) {
   const def = (ITEMS as Record<string, ItemDef>)[i.key];
   const spell = scrollSpell(i.key);
   const sp = spell ? SPELLS[spell] : null;
@@ -141,9 +146,9 @@ export function ItemDetails({ i, known, heroLevel, onClose }: { i: ItemView; kno
   const food = foodOf(i.key);
   return (
     <Card onClose={onClose}>
-      <Row label="In the bag">×{i.quantity}</Row>
+      {i.quantity !== undefined && <Row label="In the bag">×{i.quantity}</Row>}
       <Row label="Pawnshop price" tone="text-amber-300">
-        {i.quantity > 1 ? `${i.price} each, ${i.price * i.quantity} for all` : i.price}
+        {i.quantity && i.quantity > 1 ? `${i.price} each, ${i.price * i.quantity} for all` : i.price}
       </Row>
       {def?.metal && (
         <>
@@ -216,10 +221,60 @@ export function ItemDetails({ i, known, heroLevel, onClose }: { i: ItemView; kno
             {sp.level}
           </Row>
           <Row label="Cost">{sp.cost}</Row>
-          <Row label="Status">{known.includes(spell!) ? "you know it" : "not learned yet"}</Row>
+          {known && <Row label="Status">{known.includes(spell!) ? "you know it" : "not learned yet"}</Row>}
         </>
       )}
+      <Sources list={itemSources(i.key)} />
       {i.description && <p className="pt-1.5 text-xs leading-relaxed text-zinc-400">{i.description}</p>}
+    </Card>
+  );
+}
+
+/** "Where to get it": monsters with their chance, mines, meadows, workshops. */
+function Sources({ list }: { list: Source[] }) {
+  if (list.length === 0) return null;
+  return (
+    <div className="border-b border-zinc-800/70 py-1 last:border-0">
+      <p className="text-zinc-500">Where to get it</p>
+      {list.map((s, k) => (
+        <p key={k} className="text-zinc-200">
+          · <span>{s.what}</span>
+          {s.names && (
+            <>
+              {" "}
+              {s.names.map((n, j) => (
+                <span key={j}>
+                  {j > 0 && ", "}
+                  <span>{/^(.*) (\d+%)$/.exec(n)?.[1] ?? n}</span>
+                  {/^(.*) (\d+%)$/.exec(n) && <span className="text-zinc-500"> {/^(.*) (\d+%)$/.exec(n)![2]}</span>}
+                </span>
+              ))}
+            </>
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** A kind of gear as the library shows it: what it adds, what it is made of and where. */
+export function GearTypeDetails({ kind, tier, onClose }: { kind: GearKind; tier: number; onClose: () => void }) {
+  const def = GEAR[kind];
+  const names = def.names;
+  const next = names[tier + 1];
+  return (
+    <Card onClose={onClose}>
+      <Row label="Type">{def.label}</Row>
+      <Row label="Adds" tone="text-amber-300 font-bold">
+        {STAT_LABEL[def.stat]}
+      </Row>
+      <Row label="Power">{next ? `${names[tier].from}–${next.from - 1}` : `${names[tier].from}+`}</Row>
+      <Row label="Made of">{MATERIAL_NAME[def.metal]}</Row>
+      <Row label="Made at">{BUILDINGS[CRAFTS[def.craft].building].name}</Row>
+      {def.needsArrows && <Row label="Needs">Arrows</Row>}
+      <p className="pt-1.5 text-xs leading-relaxed text-zinc-400">
+        The name shows how strong the piece is. Monsters also drop ready gear.
+      </p>
     </Card>
   );
 }
