@@ -805,7 +805,7 @@ export function ParcelForm({
         {goldOnly
           ? "Send gold to another hero."
           : "Send gold, things and gear to another hero."}{" "}
-        It arrives at once with a letter.
+        Gold goes straight to their bank; things and gear wait in the letter until they take them.
       </p>
       {fixedTo === undefined && (
         <Field

@@ -299,8 +299,16 @@ model Message {
   toId      String
   to        Character @relation("received", fields: [toId], references: [id], onDelete: Cascade)
   text      String
-  /// What came with the letter, e.g. "25 gold, 3 Rat Pelt" (already delivered).
+  /// What came with the letter, e.g. "25 gold, 3 Rat Pelt".
   parcel    String?
+  /// Gold that came with it: it goes straight to the receiver's bank.
+  parcelGold  Int       @default(0)
+  /// Items waiting in the letter ({ item: count }) until the receiver takes them.
+  parcelItems Json?
+  /// Gear waiting in the letter (Gear.stored = "mail", already owned by the receiver).
+  parcelGear  String[]  @default([])
+  /// When the receiver took the items and gear into the bag.
+  claimedAt   DateTime?
   createdAt DateTime  @default(now())
   readAt    DateTime?
 

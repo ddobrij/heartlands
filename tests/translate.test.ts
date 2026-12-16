@@ -59,3 +59,14 @@ describe("decorated keys", () => {
     expect(makeTranslator(RU)("★ Level 1 · 0/8 exp")).toMatch(/^★ Уровень 1 · /);
   });
 });
+
+describe("counted things", () => {
+  it("translates item names after a count, the count going after the name", () => {
+    const tr = makeTranslator(RU);
+    expect(tr("Parcel: 1 Tin Ore")).toBe("Посылка: Оловянная руда");
+    expect(tr("Parcel: 25 gold, 3 Rat Pelt")).toBe("Посылка: 25 золота, Крысиная шкурка ×3");
+  });
+  it("keeps unknown things as they are", () => {
+    expect(makeTranslator(RU)("Parcel: 2 Zorblax")).toBe("Посылка: 2 Zorblax");
+  });
+});

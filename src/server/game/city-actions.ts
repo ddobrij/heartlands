@@ -11,6 +11,7 @@ import { addExperience } from "./character";
 import { hpPeriod, hpRegen, storedGearView } from "./character-view";
 import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
 import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
+import { takesPlace } from "@/content/bag";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
@@ -402,7 +403,10 @@ export async function market(request: Request) {
 
 // ---------- Post ----------
 
-/** POST /api/post — send a parcel: { to, text?, gold?, items? }. Delivered at once. */
+/**
+ * POST /api/post — send a parcel: { to, text?, gold?, items?, gear? }. Gold goes straight to the
+ * receiver's bank; items and gear wait in the letter until the receiver takes them (POST /api/parcel).
+ */
 export async function sendParcel(request: Request) {
   // Parcels and gold go out from anywhere (Info).
   const loaded = await loadAction(request);
@@ -435,20 +439,65 @@ export async function sendParcel(request: Request) {
   return run(character, async (tx) => {
     await saveCharacter(tx, character, { gold: { decrement: cost } });
     await takeItems(tx, character.id, items.counts);
-    if (gold) await tx.character.update({ where: { id: to.id }, data: { gold: { increment: gold } } });
-    await giveItems(tx, to.id, items.counts, true);
+    if (gold) await tx.character.update({ where: { id: to.id }, data: { bankGold: { increment: gold } } });
     if (pieces.length) {
       const moved = await tx.gear.updateMany({
         where: { id: { in: gearIds }, ownerId: character.id, equipped: false, listed: false, stored: null },
-        data: { ownerId: to.id },
+        data: { ownerId: to.id, stored: PARCEL_SHELF },
       });
       if (moved.count !== pieces.length) throw new Conflict();
     }
     await tx.message.create({
-      data: { fromId: character.id, toId: to.id, text: note?.ok ? note.text : "A parcel for you.", parcel },
+      data: {
+        fromId: character.id,
+        toId: to.id,
+        text: note?.ok ? note.text : "A parcel for you.",
+        parcel,
+        parcelGold: gold,
+        parcelItems: items.total > 0 ? items.counts : undefined,
+        parcelGear: gearIds,
+      },
     });
     return [`Parcel sent to ${to.name}: ${parcel}.`];
   });
+}
+
+/** Gear waiting in a letter (Gear.stored) until its receiver takes it. */
+const PARCEL_SHELF = "mail";
+
+/** POST /api/parcel — { id }: take the items and gear of a letter into the bag. */
+export async function claimParcel(request: Request) {
+  const loaded = await loadAction(request);
+  if (loaded.error) return loaded.error;
+  const { character, body } = loaded;
+  if (typeof body.id !== "string") return jsonError("Which letter?", 400);
+  const letter = await db.message.findFirst({ where: { id: body.id, toId: character.id } });
+  if (!letter) return jsonError("There is no such letter.", 400);
+  const counts = parcelCounts(letter.parcelItems);
+  if (!Object.keys(counts).length && !letter.parcelGear.length) return jsonError("Nothing to take from this letter.", 400);
+  if (letter.claimedAt) return jsonError("You have taken this parcel already.", 400);
+
+  return run(character, async (tx) => {
+    const taken = await tx.message.updateMany({ where: { id: letter.id, claimedAt: null }, data: { claimedAt: new Date(), readAt: letter.readAt ?? new Date() } });
+    if (taken.count !== 1) throw new Refuse("You have taken this parcel already.");
+    const places = Object.entries(counts).reduce((a, [k, n]) => a + (takesPlace(k) ? n : 0), 0) + letter.parcelGear.length;
+    await ensureRoom(tx, character.id, places);
+    await giveItems(tx, character.id, counts, true);
+    if (letter.parcelGear.length) {
+      await tx.gear.updateMany({ where: { id: { in: letter.parcelGear }, ownerId: character.id, stored: PARCEL_SHELF }, data: { stored: null } });
+    }
+    return ["The parcel is in your bag now."];
+  });
+}
+
+/** The items a letter holds, read safely from its stored JSON. */
+function parcelCounts(json: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!json || typeof json !== "object" || Array.isArray(json)) return out;
+  for (const [k, n] of Object.entries(json as Record<string, unknown>)) {
+    if (Object.hasOwn(ITEMS, k) && typeof n === "number" && Number.isInteger(n) && n > 0) out[k] = n;
+  }
+  return out;
 }
 
 // ---------- Shelter ----------

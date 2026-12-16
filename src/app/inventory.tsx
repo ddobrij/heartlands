@@ -16,11 +16,12 @@ import { foodOf, foodText } from "@/content/food";
 import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { KindChips, type KindChoice } from "./kind-filter";
 import { BagMeter } from "./bag-meter";
+import { GearDetails, ItemDetails } from "./item-details";
 
 type Group = KindChoice;
 type Action = "wear" | "takeoff" | "drop";
 
-type Row = { id: string; group: Exclude<Group, "all">; name: string; line: ReactNode; note: string; gear: boolean; color?: string; icon: IconRef };
+type Row = { id: string; group: Exclude<Group, "all">; name: string; line: ReactNode; note: string; gear: boolean; color?: string; icon: IconRef; details: (close: () => void) => ReactNode };
 
 /** Herbs green, wood brown, metals red, gems violet. */
 export function materialColor(key: string) {
@@ -49,6 +50,7 @@ export function Inventory({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [action, setAction] = useState<Action>("wear");
   const [sure, setSure] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
 
   const rows: Row[] = [
     // Gear on sale lives at the market, not in the bag.
@@ -72,6 +74,7 @@ export function Inventory({
             {g.poison > 0 && <span className="text-lime-400"> ☠ poison {g.poison}</span>}
           </>
         ),
+        details: (close: () => void) => <GearDetails g={g} heroLevel={c.level} onClose={close} />,
         note: `${g.metals.startsWith("Found on") ? g.metals : `Made by ${g.maker} from ${g.metals}`}.${g.signedBy ? ` Signed by ${g.signedBy}.` : ""}${g.gemmedBy ? ` Stones set by ${g.gemmedBy}.` : ""}`,
       };
     }),
@@ -113,6 +116,7 @@ export function Inventory({
         </>
       ),
       note: i.description,
+      details: (close: () => void) => <ItemDetails i={i} known={c.spells} heroLevel={c.level} onClose={close} />,
     })),
   ];
   const q = search.trim().toLowerCase();
@@ -185,15 +189,29 @@ export function Inventory({
       )}
       <div className="flex flex-col gap-2">
         {shown.map((r) => (
-          <label key={r.id} className="flex cursor-pointer items-start gap-2">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-sky-500" checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
-            <span>
-              <Icon name={r.icon.name} size="1.5em" className={`mr-1.5 ${r.icon.tint}`} />
-              <span className={r.color}>{r.name}</span> {r.line}
-              <br />
-              <span className="text-xs text-zinc-500">{r.note}</span>
-            </span>
-          </label>
+          <div key={r.id} className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              aria-label={`Select ${r.name}`}
+              className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-sky-500"
+              checked={picked.has(r.id)}
+              onChange={() => toggle(r.id)}
+            />
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setOpened(opened === r.id ? null : r.id)}
+                aria-expanded={opened === r.id}
+                className="text-left decoration-dotted underline-offset-4 hover:underline"
+              >
+                <Icon name={r.icon.name} size="1.5em" className={`mr-1.5 ${r.icon.tint}`} />
+                <span className={r.color}>{r.name}</span>
+                <span className="ml-1 text-xs text-zinc-600">{opened === r.id ? "▴" : "▾"}</span>
+              </button>{" "}
+              {r.line}
+              {opened === r.id ? r.details(() => setOpened(null)) : <p className="text-xs text-zinc-500">{r.note}</p>}
+            </div>
+          </div>
         ))}
       </div>
 

@@ -27,7 +27,22 @@ export async function getMail() {
   ]);
   await db.message.updateMany({ where: { toId: me.id, readAt: null }, data: { readAt: new Date() } });
   return Response.json({
-    inbox: inbox.map((m) => ({ id: m.id, name: m.from.name, level: m.from.level, text: m.text, parcel: m.parcel, at: m.createdAt, unread: !m.readAt })),
+    inbox: inbox.map((m) => {
+      // Items or gear in the letter: they wait for "Take" (older parcels were delivered at once).
+      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0;
+      return {
+        id: m.id,
+        name: m.from.name,
+        level: m.from.level,
+        text: m.text,
+        parcel: m.parcel,
+        gold: m.parcelGold,
+        waiting: holds && !m.claimedAt,
+        taken: holds && !!m.claimedAt,
+        at: m.createdAt,
+        unread: !m.readAt,
+      };
+    }),
     sent: sent.map((m) => ({ id: m.id, name: m.to.name, level: m.to.level, text: m.text, at: m.createdAt })),
   });
 }

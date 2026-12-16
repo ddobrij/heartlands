@@ -199,7 +199,18 @@ function useSend() {
 // ---------- Mail ----------
 
 type MailData = {
-  inbox: { id: string; name: string; level: number; text: string; parcel: string | null; at: string; unread: boolean }[];
+  inbox: {
+    id: string;
+    name: string;
+    level: number;
+    text: string;
+    parcel: string | null;
+    gold: number;
+    waiting: boolean;
+    taken: boolean;
+    at: string;
+    unread: boolean;
+  }[];
   sent: { id: string; name: string; level: number; text: string; at: string }[];
 };
 
@@ -214,6 +225,13 @@ function Mail({ to: initialTo }: { to?: string }) {
   function submit() {
     send("/api/mail", { to, text }, () => {
       setText("");
+      queryClient.invalidateQueries({ queryKey: ["mail"] });
+      queryClient.invalidateQueries({ queryKey: ["character"] });
+    });
+  }
+
+  function take(id: string) {
+    send("/api/parcel", { id }, () => {
       queryClient.invalidateQueries({ queryKey: ["mail"] });
       queryClient.invalidateQueries({ queryKey: ["character"] });
     });
@@ -258,7 +276,23 @@ function Mail({ to: initialTo }: { to?: string }) {
             {"unread" in m && m.unread === true && <span className="text-amber-400"> new</span>}
           </p>
           <p className="whitespace-pre-wrap break-words text-zinc-300">{m.text}</p>
-          {"parcel" in m && typeof m.parcel === "string" && <p className="text-emerald-400">Parcel: {m.parcel}</p>}
+          {"parcel" in m && typeof m.parcel === "string" && (
+            <div className="mt-1 rounded border border-emerald-900/70 bg-emerald-950/30 px-2 py-1">
+              <p className="text-emerald-400">Parcel: {m.parcel}</p>
+              {"gold" in m && typeof m.gold === "number" && m.gold > 0 && <p className="text-xs text-amber-300/90">{m.gold} gold went to your bank.</p>}
+              {"waiting" in m && m.waiting === true && (
+                <button
+                  type="button"
+                  onClick={() => take(m.id)}
+                  disabled={busy}
+                  className="mt-1 w-full rounded border border-emerald-600 bg-emerald-900/50 px-3 py-1.5 font-bold text-emerald-200 hover:bg-emerald-800/60 disabled:opacity-50"
+                >
+                  🎒 Take into the bag
+                </button>
+              )}
+              {"taken" in m && m.taken === true && <p className="text-xs text-zinc-500">✓ In your bag</p>}
+            </div>
+          )}
         </div>
       ))}
     </div>
