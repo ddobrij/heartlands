@@ -171,6 +171,8 @@ export const SCROLL_RULES = { slots: 5 };
 export function knownSpells(c: { level: number; heroClass: string | null; mastery: string | null; scrolls?: string[] }): SpellKey[] {
   return (Object.keys(SPELLS) as SpellKey[]).filter((k) => {
     const s: SpellDef = SPELLS[k];
+    // A scroll already read stays known at any level (reading checks the level; some were read when the level was lower).
+    if (s.scroll && c.scrolls?.includes(k)) return true;
     if (c.level < s.level) return false;
     if (s.classes?.some((w) => w === c.heroClass || w === c.mastery)) return true;
     if (s.beforeMastery?.some((w) => w === c.heroClass) && !c.mastery) return true;

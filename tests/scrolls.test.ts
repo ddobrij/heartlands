@@ -19,10 +19,10 @@ describe("scrolls", () => {
     expect(scrollSpell("wolf_pelt")).toBeNull();
   });
 
-  it("you know a scroll spell only after reading it, and only from its level", () => {
+  it("you know a scroll spell only after reading it; once read it stays known", () => {
     expect(knownSpells({ level: 60, heroClass: null, mastery: null })).not.toContain("greed");
     expect(knownSpells({ level: 60, heroClass: null, mastery: null, scrolls: ["greed"] })).toContain("greed");
-    expect(knownSpells({ level: 5, heroClass: null, mastery: null, scrolls: ["greed"] })).not.toContain("greed");
+    expect(knownSpells({ level: 5, heroClass: null, mastery: null, scrolls: ["greed"] })).toContain("greed");
   });
 
   it("experience auras: War School for five class lines and two masteries, Learning for every mastery", () => {
@@ -33,7 +33,8 @@ describe("scrolls", () => {
     expect(knows(60, null, null)).not.toContain("war_school");
     expect(knownSpells({ level: 25, heroClass: null, mastery: null, scrolls: ["war_school"] })).toContain("war_school");
     expect(knownSpells({ level: 60, heroClass: "wildborn", mastery: "spiritcaller", scrolls: ["war_school"] })).toContain("war_school");
-    expect(knownSpells({ level: 24, heroClass: null, mastery: null, scrolls: ["war_school"] })).not.toContain("war_school");
+    expect(knownSpells({ level: 16, heroClass: null, mastery: null, scrolls: ["war_school"] })).toContain("war_school");
+    expect(knownSpells({ level: 23, heroClass: "gravecaller", mastery: null, scrolls: ["war_school"] })).toContain("war_school");
     expect(knows(60, "sworn_blade", "ironknight")).toContain("war_school");
     expect(knows(60, "wildborn", "pitfighter")).toContain("war_school");
     expect(knows(60, "sworn_blade", "nightblade")).not.toContain("war_school");
