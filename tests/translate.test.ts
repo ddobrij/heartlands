@@ -29,7 +29,7 @@ describe("translator", () => {
 describe("translator lists", () => {
   const tr = makeTranslator(RU);
   it("translates reward lists piece by piece", () => {
-    expect(tr("+5 experience, +3 gold, Cat Pelt goes into your bag.")).toBe("+5 опыта, +3 золота, Кошачья шкурка — в сумку.");
+    expect(tr("+5 experience, +3 gold, Cat Pelt goes into your bag.")).toBe("В сумку: +5 опыта, +3 золота, Кошачья шкурка.");
     expect(tr("The street is empty. Animals come back in about 3 min.")).toBe("На улице пусто. Звери вернутся примерно через 3 мин.");
   });
 });
