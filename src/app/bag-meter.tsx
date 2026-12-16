@@ -31,7 +31,7 @@ export function BagMeter({ bag }: { bag: Bag }) {
         <div className={`h-full rounded-full transition-all ${t.bar}`} style={{ width: `${pct}%` }} />
       </div>
       <BagWarning bag={bag} />
-      <p className="text-xs text-zinc-600">Every piece takes a place: 30 Copper Ore take 30. Worn things take none.</p>
+      <p className="text-xs text-zinc-600">Every piece takes a place: 30 Copper Ore take 30. Worn things and arrows take none.</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { bagSize } from "@/content/bag";
+import { bagSize, takesPlace } from "@/content/bag";
 import { PVP, cityLockLeft } from "@/content/place";
 import { ARENA, DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
 import { setBonus } from "./sets";
@@ -108,7 +108,7 @@ export function characterView(
     regrow,
     /** Places taken in the bag and its size (every piece of every thing + gear not worn and not on the market). */
     bag: {
-      used: (c.items ?? []).reduce((n, i) => n + Math.max(0, i.quantity), 0) + (c.gear ?? []).filter((g) => !g.equipped && !g.listed).length,
+      used: (c.items ?? []).reduce((n, i) => n + (takesPlace(i.item) ? Math.max(0, i.quantity) : 0), 0) + (c.gear ?? []).filter((g) => !g.equipped && !g.listed).length,
       size: bagSize(c),
     },
     name: c.name,

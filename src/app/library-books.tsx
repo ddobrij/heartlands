@@ -434,7 +434,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       </Small>
       <H>The bag</H>
       <Small>
-        Every piece of every thing takes one place (30 Copper Ore take 30), and so does every piece of gear you do not wear. A Commoner carries{" "}
+        Every piece of every thing takes one place (30 Copper Ore take 30), and so does every piece of gear you do not wear; arrows take none. A Commoner carries{" "}
         {BAG.commoner} things, a hero with a class or a mastery {BAG.classed}. With fewer than {BAG.warnBelow} places left you are warned; when the bag
         is full, new loot stays on the ground. Keep the rest in the bank or at home.
       </Small>

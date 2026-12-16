@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/server/db/client";
 import { ITEMS, type ItemKey } from "@/content/items";
-import { bagSize } from "@/content/bag";
+import { NO_PLACE, bagSize, takesPlace } from "@/content/bag";
 import { Conflict } from "./view";
 
 export type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -31,7 +31,7 @@ export class BagFull extends NotEnough {
 /** Places taken in the bag: every piece of every thing, plus gear that is neither worn nor on the market. */
 export async function bagUsed(tx: Tx, characterId: string) {
   const [items, gear] = await Promise.all([
-    tx.inventoryItem.aggregate({ where: { characterId, quantity: { gt: 0 } }, _sum: { quantity: true } }),
+    tx.inventoryItem.aggregate({ where: { characterId, quantity: { gt: 0 }, item: { notIn: [...NO_PLACE] } }, _sum: { quantity: true } }),
     tx.gear.count({ where: { ownerId: characterId, equipped: false, listed: false, stored: null } }),
   ]);
   return (items._sum.quantity ?? 0) + gear;
@@ -57,7 +57,8 @@ export function fitLoot<T extends string>(room: { free: number }, loot: T[], gea
   const kept: T[] = [];
   const left: T[] = [];
   for (const item of loot) {
-    if (free > 0) {
+    if (!takesPlace(item)) kept.push(item);
+    else if (free > 0) {
       kept.push(item);
       free--;
     } else left.push(item);
@@ -83,7 +84,7 @@ export async function takeItems(tx: Tx, characterId: string, counts: Counts) {
  * (BagFull otherwise), unless `force` — for prizes, parcels and auction lots that arrive on their own.
  */
 export async function giveItems(tx: Tx, characterId: string, counts: Counts, force = false) {
-  if (!force) await ensureRoom(tx, characterId, Object.values(counts).reduce((a, n) => a + (n ?? 0), 0));
+  if (!force) await ensureRoom(tx, characterId, Object.entries(counts).reduce((a, [k, n]) => a + (takesPlace(k) ? (n ?? 0) : 0), 0));
   for (const [item, n] of Object.entries(counts)) {
     if (!n) continue;
     await tx.inventoryItem.upsert({

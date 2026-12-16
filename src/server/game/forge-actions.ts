@@ -166,7 +166,6 @@ async function makeArrows(character: Awaited<ReturnType<typeof loadAction>>["cha
       if (updated.count !== 1) throw new Conflict();
       await takeItems(tx, character.id, check.metals);
       if (ok) {
-        await ensureRoom(tx, character.id, arrows);
         await tx.inventoryItem.upsert({
           where: { characterId_item: { characterId: character.id, item: "arrow" } },
           create: { characterId: character.id, item: "arrow", quantity: arrows },
