@@ -170,7 +170,7 @@ export const isSpellKey = (v: unknown): v is SpellKey => typeof v === "string" &
 
 /** Spells this hero knows: common ones, their class line's and their mastery's, by level, and scrolls they read. */
 /** Spells from scrolls: how many the spellbook holds, and what forgetting one costs (gold × level). */
-export const SCROLL_RULES = { slots: 5, forgetGoldPerLevel: 100 };
+export const SCROLL_RULES = { slots: 5 };
 
 export function knownSpells(c: { level: number; heroClass: string | null; mastery: string | null; scrolls?: string[] }): SpellKey[] {
   return (Object.keys(SPELLS) as SpellKey[]).filter((k) => {

@@ -4253,4 +4253,9 @@ export const ES: Dict = {
   "You drink while the monster sleeps.": "Bebes mientras el monstruo duerme.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Los hechizos de sueño solo funcionan con monstruos salvajes. Un monstruo dormido no golpea mientras lo atacas, bebes o lo domas, y siempre puedes alejarte de él. Tras cada uno de tus turnos puede despertar: {0}% con los hechizos de clase base, menos con los de maestría.",
   "Worn gear is not in the list: take it off first.": "El equipo puesto no está en la lista: quítatelo primero.",
+  "(not in a fight)": "(no en combate)",
+  "The spellbook holds at most {0} spells from scrolls. When it is full, forget one in the Spellbook on the hero page, for free; to know it again you need a new scroll.": "El libro admite como máximo {0} hechizos de pergaminos. Cuando está lleno, olvida uno en el libro de hechizos de la página del héroe, gratis; para volver a saberlo necesitas un pergamino nuevo.",
+  "Spells from scrolls: {0}/{1}. To learn a new one when the book is full, forget one (free).": "Hechizos de pergaminos: {0}/{1}. Para aprender uno nuevo con el libro lleno, olvida uno (gratis).",
+  "Forget it?": "¿Olvidarlo?",
+  "You forget {0}. Room for a new scroll.": "Olvidas {0}. Hay sitio para un pergamino nuevo.",
 };

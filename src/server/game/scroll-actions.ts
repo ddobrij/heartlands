@@ -41,13 +41,10 @@ export async function readScroll(request: Request) {
 async function forget(character: Awaited<ReturnType<typeof loadAction>>["character"] & object, key: string) {
   if (!isSpellKey(key) || !character.scrolls.includes(key)) return jsonError("You do not know that spell from a scroll.", 400);
   if (character.fight) return jsonError("Not during a fight.", 400);
-  const gold = character.level * SCROLL_RULES.forgetGoldPerLevel;
-  if (character.gold < gold) return jsonError(`Forgetting costs ${gold} gold.`, 400);
   try {
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, {
         scrolls: character.scrolls.filter((k) => k !== key),
-        gold: { decrement: gold },
         ...(character.aura === key ? { aura: null, auraUntil: null } : {}),
       });
     });
@@ -57,6 +54,6 @@ async function forget(character: Awaited<ReturnType<typeof loadAction>>["charact
   }
   return Response.json({
     character: await loadView(character.id, new Date()),
-    log: [`You forget ${SPELLS[key].name}. Room for a new scroll. (−${gold} gold)`],
+    log: [`You forget ${SPELLS[key].name}. Room for a new scroll.`],
   });
 }

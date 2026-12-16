@@ -4248,4 +4248,9 @@ export const RU: Dict = {
   "You drink while the monster sleeps.": "Вы пьёте, пока монстр спит.",
   "Sleep spells work on wild monsters only. A sleeping monster does not strike while you hit it, drink or tame it, and you always get away from it. After each of your turns it may wake: {0}% for the base class spells, less for the deeper mastery ones.": "Заклинания сна действуют только на диких монстров. Спящий монстр не бьёт, пока вы его бьёте, пьёте зелья или приручаете, и от него всегда можно уйти. После каждого вашего хода он может проснуться: {0}% у заклинаний базовых классов, реже у заклинаний мастерств.",
   "Worn gear is not in the list: take it off first.": "Надетого снаряжения нет в списке: сначала снимите его.",
+  "(not in a fight)": "(не в бою)",
+  "The spellbook holds at most {0} spells from scrolls. When it is full, forget one in the Spellbook on the hero page, for free; to know it again you need a new scroll.": "Книга вмещает не больше {0} заклинаний со свитков. Когда она полна, забудьте одно в книге заклинаний на странице героя — бесплатно; чтобы снова его знать, нужен новый свиток.",
+  "Spells from scrolls: {0}/{1}. To learn a new one when the book is full, forget one (free).": "Заклинаний со свитков: {0}/{1}. Чтобы выучить новое, когда книга полна, забудьте одно (бесплатно).",
+  "Forget it?": "Забыть его?",
+  "You forget {0}. Room for a new scroll.": "Вы забываете: {0}. Есть место для нового свитка.",
 };

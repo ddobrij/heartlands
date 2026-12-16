@@ -233,8 +233,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           spell&apos;s level; a spell you already know cannot be read again.
         </P>
         <P>
-          The spellbook holds at most {SCROLL_RULES.slots} spells from scrolls. When it is full, forget one in the Spellbook on the hero page for{" "}
-          {SCROLL_RULES.forgetGoldPerLevel} gold × your level; to know it again you need a new scroll.
+          The spellbook holds at most {SCROLL_RULES.slots} spells from scrolls. When it is full, forget one in the Spellbook on the hero page, for free;
+          to know it again you need a new scroll.
         </P>
         <H>Auras</H>
         <P>

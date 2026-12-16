@@ -179,7 +179,6 @@ export function SpellBook({ c }: { c: CharacterView }) {
   const [note, setNote] = useState<string | null>(null);
   // The spell whose «forget» was tapped once: tap «yes» to confirm.
   const [asking, setAsking] = useState<SpellKey | null>(null);
-  const forgetGold = c.level * SCROLL_RULES.forgetGoldPerLevel;
   async function forget(k: SpellKey) {
     setAsking(null);
     setBusy(true);
@@ -211,8 +210,7 @@ export function SpellBook({ c }: { c: CharacterView }) {
         Library («Spells and strikes»).
       </p>
       <p className="text-xs text-zinc-500">
-        Spells from scrolls: {c.scrolls.length}/{SCROLL_RULES.slots}. To learn a new one when the book is full, forget one for {forgetGold} gold (level ×{" "}
-        {SCROLL_RULES.forgetGoldPerLevel}).
+        Spells from scrolls: {c.scrolls.length}/{SCROLL_RULES.slots}. To learn a new one when the book is full, forget one (free).
       </p>
       {note && <p className="text-amber-300">{note}</p>}
       {line.filter((k) => c.spells.includes(k)).length === 0 && (
@@ -233,7 +231,7 @@ export function SpellBook({ c }: { c: CharacterView }) {
                   {" "}
                   {asking === k ? (
                     <span className="text-xs text-red-300">
-                      {`Forget for ${forgetGold} gold?`}{" "}
+                      Forget it?{" "}
                       <button type="button" onClick={() => forget(k)} disabled={busy} className="text-red-400 underline">
                         yes
                       </button>{" "}
@@ -245,12 +243,13 @@ export function SpellBook({ c }: { c: CharacterView }) {
                     <button
                       type="button"
                       onClick={() => setAsking(k)}
-                      disabled={busy || c.gold < forgetGold || c.fight !== null}
+                      disabled={busy || c.fight !== null}
                       className="text-xs text-red-400 underline disabled:text-zinc-600 disabled:no-underline"
                     >
                       forget
                     </button>
                   )}
+                  {asking !== k && c.fight !== null && <span className="text-xs text-zinc-500"> (not in a fight)</span>}
                 </>
               )}
             </p>
