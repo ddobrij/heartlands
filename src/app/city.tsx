@@ -27,7 +27,7 @@ import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { Field, when } from "./talk";
-import { Act, Btn, ClanTag, Divider, Menu, Smileys } from "./ui";
+import { Act, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
 export type Props = {
@@ -65,7 +65,7 @@ function Amount({
   return (
     <input
       inputMode="numeric"
-      className="w-24 border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100 placeholder:text-zinc-600"
+      className="w-20 rounded border border-zinc-700 bg-zinc-950 px-2 py-2 text-center text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 7))}
@@ -222,26 +222,28 @@ export function StackPicker({
         )}
       </div>
       {level !== undefined && info && (chosen.gear ? <GearCard g={chosen.gear} level={level} /> : <ItemCard itemKey={chosen.key} level={level} />)}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         {chosen.gear ? (
-          <Act onClick={() => chosen.gear && onGear?.(chosen.gear.id)} disabled={busy || !onGear}>
-            » {action}
-          </Act>
+          <Btn onClick={() => chosen.gear && onGear?.(chosen.gear.id)} disabled={busy || !onGear} tone="go" className="flex-1">
+            {action}
+          </Btn>
         ) : (
           <>
             <Amount value={amount} onChange={setAmount} placeholder="1" />
-            <Act onClick={() => setAmount(String(chosen.quantity))} disabled={busy}>
-              » all
-            </Act>
-            <Act
+            <Btn onClick={() => setAmount(String(chosen.quantity))} disabled={busy} className="px-2.5 py-1.5 text-sm">
+              all
+            </Btn>
+            <Btn
               onClick={() => {
                 onDo(chosen.key, n);
                 setAmount("");
               }}
               disabled={busy || n < 1 || n > chosen.quantity}
+              tone="go"
+              className="flex-1"
             >
-              » {action}
-            </Act>
+              {action}
+            </Btn>
           </>
         )}
       </div>
@@ -380,57 +382,101 @@ export function ChatRoom({
 function Bank({ c, busy, act, messages }: Props) {
   const [gold, setGold] = useState("");
   const n = Number(gold);
+  const g = (x: number) => x.toLocaleString("en");
+  const quick = [100, 1_000, 10_000].filter((q) => q <= Math.max(c.gold, c.bankGold));
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">{buildingName("bank", cityOf(c))}</h2>
-      <p>
-        <span className="text-zinc-500">On hand:</span> {c.gold} gold ·{" "}
-        <span className="text-zinc-500">In the account:</span> {c.bankGold} gold
-      </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Amount value={gold} onChange={setGold} placeholder="gold" />
-        <Act
-          onClick={() => act("/api/bank", { action: "deposit", gold: n })}
-          disabled={busy || n < 1 || n > c.gold}
-        >
-          » Deposit
-        </Act>
-        <Act
-          onClick={() => act("/api/bank", { action: "withdraw", gold: n })}
-          disabled={busy || n < 1 || n > c.bankGold}
-        >
-          » Withdraw
-        </Act>
+
+      {/* Two purses side by side: what you carry and what is safe in the bank. */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-zinc-700 bg-zinc-900/60 p-3">
+          <p className="text-xs text-zinc-500"><span aria-hidden>👝</span> <span>On hand:</span></p>
+          <p className="text-xl font-bold text-amber-300 tabular-nums">{g(c.gold)}</p>
+        </div>
+        <div className="rounded-lg border border-amber-600/70 bg-gradient-to-br from-amber-950/60 to-zinc-950 p-3">
+          <p className="text-xs text-amber-500"><span aria-hidden>🏦</span> <span>In the account:</span></p>
+          <p className="text-xl font-bold text-amber-200 tabular-nums">{g(c.bankGold)}</p>
+        </div>
       </div>
-      {messages}
-      <p className="text-xs text-zinc-600">
-        Gold from your market sales arrives here.
-      </p>
-      <Divider />
-      <h2 className="font-bold">Vault</h2>
-      <StackList
-        level={c.level}
-        stacks={c.bankItems}
-        gear={c.bankGear}
-        action="Take"
-        busy={busy}
-        empty="The vault is empty."
-        onDo={(item, quantity) => act("/api/bank", { action: "take", item, quantity })}
-        onGear={(gearId) => act("/api/bank", { action: "take_gear", gearId })}
-      />
-      <Divider />
-      <p className="text-zinc-500">From your bag:</p>
-      <StackList
-        level={c.level}
-        stacks={c.items}
-        gear={looseGear(c)}
-        action="Store"
-        busy={busy}
-        empty="Your bag is empty."
-        onDo={(item, quantity) => act("/api/bank", { action: "store", item, quantity })}
-        onGear={(gearId) => act("/api/bank", { action: "store_gear", gearId })}
-      />
-      <WornNote c={c} />
+
+      <Section icon="🪙" title="Gold">
+        <div className="flex items-center gap-2">
+          <Input value={gold} onChange={setGold} placeholder="gold" numeric max={9} />
+          <button type="button" onClick={() => setGold("")} disabled={!gold} className="px-2 text-zinc-500 disabled:opacity-30" aria-label="Clear">
+            ✕
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {quick.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => setGold(String(n + q))}
+              className="rounded-full border border-zinc-600 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-500 hover:text-amber-200"
+            >
+              +{g(q)}
+            </button>
+          ))}
+          {c.gold > 0 && (
+            <button type="button" onClick={() => setGold(String(c.gold))} className="rounded-full border border-zinc-600 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-500 hover:text-amber-200">
+              all on hand
+            </button>
+          )}
+          {c.bankGold > 0 && (
+            <button type="button" onClick={() => setGold(String(c.bankGold))} className="rounded-full border border-zinc-600 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-500 hover:text-amber-200">
+              all in the account
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Btn
+            onClick={async () => (await act("/api/bank", { action: "deposit", gold: n })) && setGold("")}
+            disabled={busy || n < 1 || n > c.gold}
+            tone="gold"
+            className="py-3"
+          >
+            <span aria-hidden>⬇</span> <span>Deposit</span>
+          </Btn>
+          <Btn
+            onClick={async () => (await act("/api/bank", { action: "withdraw", gold: n })) && setGold("")}
+            disabled={busy || n < 1 || n > c.bankGold}
+            tone="go"
+            className="py-3"
+          >
+            <span aria-hidden>⬆</span> <span>Withdraw</span>
+          </Btn>
+        </div>
+        {messages}
+        <p className="text-xs text-zinc-600">Gold from your market sales arrives here.</p>
+      </Section>
+
+      <Section icon="🗄" title="Vault">
+        <StackPicker
+          level={c.level}
+          stacks={c.bankItems}
+          gear={c.bankGear}
+          action="Take"
+          busy={busy}
+          empty="The vault is empty."
+          onDo={(item, quantity) => act("/api/bank", { action: "take", item, quantity })}
+          onGear={(gearId) => act("/api/bank", { action: "take_gear", gearId })}
+        />
+      </Section>
+
+      <Section icon="🎒" title="From your bag:">
+        <StackPicker
+          level={c.level}
+          stacks={c.items}
+          gear={looseGear(c)}
+          action="Store"
+          busy={busy}
+          empty="Your bag is empty."
+          onDo={(item, quantity) => act("/api/bank", { action: "store", item, quantity })}
+          onGear={(gearId) => act("/api/bank", { action: "store_gear", gearId })}
+        />
+        <WornNote c={c} />
+      </Section>
     </div>
   );
 }

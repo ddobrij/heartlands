@@ -244,3 +244,79 @@ export function GearChooser({
     </div>
   );
 }
+
+/** A framed block with an icon and a title: one topic of a screen (the chest, the keys, the vault…). */
+export function Section({
+  icon,
+  title,
+  note,
+  tone = "normal",
+  children,
+}: {
+  icon: string;
+  title: string;
+  note?: ReactNode;
+  tone?: "normal" | "gold" | "danger";
+  children?: ReactNode;
+}) {
+  const frame =
+    tone === "gold"
+      ? "border-amber-600/60 bg-gradient-to-b from-amber-950/50 to-zinc-950/40"
+      : tone === "danger"
+        ? "border-rose-900/70 bg-rose-950/20"
+        : "border-zinc-700/80 bg-zinc-900/50";
+  return (
+    <section className={`flex flex-col gap-2.5 rounded-lg border p-3 ${frame}`}>
+      <h3 className="flex items-center gap-2 font-bold text-zinc-100">
+        <span aria-hidden className="text-lg leading-none">
+          {icon}
+        </span>
+        <span>{title}</span>
+      </h3>
+      {note && <div className="text-xs text-zinc-500">{note}</div>}
+      {children}
+    </section>
+  );
+}
+
+/** How full something is, as a thin bar with "12 / 500" beside it. */
+export function Meter({ value, max, tone = "sky" }: { value: number; max: number; tone?: "sky" | "amber" | "emerald" }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  const color = pct >= 95 ? "bg-rose-500" : tone === "amber" ? "bg-amber-400" : tone === "emerald" ? "bg-emerald-500" : "bg-sky-500";
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800" aria-hidden>
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.max(pct, value > 0 ? 2 : 0)}%` }} />
+      </div>
+      <span className="text-sm text-zinc-300 tabular-nums">
+        {value.toLocaleString("en")} / {max.toLocaleString("en")}
+      </span>
+    </div>
+  );
+}
+
+/** A text box that fills its row (names, prices, amounts). */
+export function Input({
+  value,
+  onChange,
+  placeholder,
+  numeric,
+  max = 30,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  numeric?: boolean;
+  /** Longest text (or most digits for numbers). */
+  max?: number;
+}) {
+  return (
+    <input
+      inputMode={numeric ? "numeric" : "text"}
+      className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(numeric ? e.target.value.replace(/\D/g, "").slice(0, max) : e.target.value.slice(0, max))}
+    />
+  );
+}
