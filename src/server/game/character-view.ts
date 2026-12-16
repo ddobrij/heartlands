@@ -101,6 +101,7 @@ export function characterView(
   unreadMail = 0,
   regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
   clanRequests = 0,
+  forumPosts: { at: number; topicId: string; section: string }[] = [],
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
@@ -179,6 +180,8 @@ export function characterView(
     cityLock: cityLockLeft(c.cityLockUntil, now),
     pvpWait: c.lastPvpAt ? Math.max(0, Math.ceil((c.lastPvpAt.getTime() + PVP.cooldownSeconds * 1000 - now.getTime()) / 1000)) : 0,
     unreadMail,
+    /** Latest forum posts by others, newest first (only for the forum watcher). */
+    forumPosts,
     /** Heroes asking to join your clan (only for its leader and deputies). */
     clanRequests,
     skills: {

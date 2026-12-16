@@ -24,6 +24,7 @@ import { Online } from "./hero";
 import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
+import { markForumSeen } from "./forum-seen";
 
 type Page =
   | { kind: "menu" }
@@ -45,9 +46,11 @@ type Page =
   | { kind: "top" }
   | { kind: "hero"; name: string; from: "ratings" | "online" | "top" };
 
-export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" }) {
+export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
-  const [page, setPage] = useState<Page>({ kind: start ?? "menu" });
+  const [page, setPage] = useState<Page>(
+    start === "mail" ? { kind: "mail" } : start ? { kind: "topic", id: start.topic, section: start.section as ForumSection } : { kind: "menu" },
+  );
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
 
@@ -464,6 +467,7 @@ function Composer({
 
 function ForumSections({ open }: { open: (s: ForumSection) => void }) {
   const q = useQuery({ queryKey: ["forum"], queryFn: () => getJson<SectionsData>("/api/forum") });
+  useForumSeen(q.dataUpdatedAt);
   return (
     <div className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -508,6 +512,7 @@ function ForumTopics({ section, open }: { section: ForumSection; open: (id: stri
     queryKey: ["forum", section],
     queryFn: () => getJson<TopicsData>(`/api/forum?section=${section}`),
   });
+  useForumSeen(q.dataUpdatedAt);
   const [writing, setWriting] = useState(false);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -591,9 +596,20 @@ function ForumTopics({ section, open }: { section: ForumSection; open: (id: stri
   );
 }
 
+/** Opening the forum clears the red forum mark: ask for the character again once the forum answers. */
+function useForumSeen(updatedAt: number) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!updatedAt) return;
+    markForumSeen();
+    queryClient.invalidateQueries({ queryKey: ["character"] });
+  }, [updatedAt, queryClient]);
+}
+
 function ForumTopic({ id, onWrite }: { id: string; onWrite: (name: string) => void }) {
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["forum", "topic", id], queryFn: () => getJson<TopicData>(`/api/forum?topic=${id}`) });
+  useForumSeen(q.dataUpdatedAt);
   const [text, setText] = useState("");
   const { busy, send, messages } = useSend();
   const box = useRef<HTMLTextAreaElement>(null);

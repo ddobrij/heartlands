@@ -1,5 +1,6 @@
 "use client";
 
+import { useForumSeen } from "./forum-seen";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -115,6 +116,7 @@ export function GameScreen({
   const [mailOpen, setMailOpen] = useState(0);
   /** Whether Info was opened by the ✉ mark (then it starts on Mail) or from the menu. */
   const [toMail, setToMail] = useState(false);
+  const [toForum, setToForum] = useState<{ id: string; section: string } | null>(null);
   // Inside a house: only the house is shown; stepping anywhere leaves it.
   const [houseAt, setHouseAt] = useState<string | null>(null);
   // The hero you tapped: their screen replaces the place until you act or go back.
@@ -191,7 +193,15 @@ export function GameScreen({
         c={c}
         onMail={() => {
           setMailOpen((n) => n + 1);
+          setToForum(null);
           setToMail(true);
+          setView("talk");
+          window.scrollTo({ top: 0 });
+        }}
+        onForum={(t) => {
+          setMailOpen((n) => n + 1);
+          setToMail(false);
+          setToForum(t);
           setView("talk");
           window.scrollTo({ top: 0 });
         }}
@@ -269,7 +279,7 @@ export function GameScreen({
       {!c.fight && view === "talk" && (
         <Talk
           key={mailOpen}
-          start={toMail ? "mail" : undefined}
+          start={toMail ? "mail" : toForum ? { topic: toForum.id, section: toForum.section } : undefined}
           c={c}
           busy={busy}
           act={act}
@@ -397,6 +407,7 @@ export function GameScreen({
           onWild={(action) => act("/api/wild", { action })}
           onView={(v) => {
             setToMail(false);
+            setToForum(null);
             setView(v);
           }}
         />
@@ -670,9 +681,13 @@ function CrierLine({ minutes }: { minutes: number }) {
   );
 }
 
-function StatusLine({ c, onMail }: { c: CharacterView; onMail: () => void }) {
+function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => void; onForum: (t: { id: string; section: string }) => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
+  const seen = useForumSeen();
+  // Before the first visit on this device, only the day before the newest post counts as new.
+  const since = seen || (c.forumPosts[0]?.at ?? 0) - 86_400_000;
+  const fresh = c.forumPosts.filter((p) => p.at > since);
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p className="flex flex-wrap gap-x-4">
@@ -707,6 +722,18 @@ function StatusLine({ c, onMail }: { c: CharacterView; onMail: () => void }) {
           >
             <span aria-hidden>✉</span>
             <span>+{c.unreadMail}</span>
+          </button>
+        )}
+        {fresh.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onForum({ id: fresh[0].topicId, section: fresh[0].section })}
+            title="New on the forum"
+            aria-label={`New on the forum: ${fresh.length}`}
+            className="inline-flex items-center gap-1 rounded-full border border-red-500/70 bg-red-950/60 px-2 font-bold text-red-400 hover:border-red-400 active:scale-95"
+          >
+            <span aria-hidden>✉</span>
+            <span>+{fresh.length}</span>
           </button>
         )}
       </p>

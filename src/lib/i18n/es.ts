@@ -1474,6 +1474,8 @@ export const ES: Dict = {
   "✉ Write": "✉ Escribir",
   "Remove {0}": "Quitar a {0}",
   "A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster's rarest own loot.": "Cada victoria da como mucho una cosa. Si fueran a caer varias, recibes la más rara: primero un hallazgo afortunado, luego un pergamino y luego el botín más raro del propio monstruo.",
+  "New on the forum": "Novedades en el foro",
+  "New on the forum: {0}": "Novedades en el foro: {0}",
   "To the bottom": "Al final de la página",
   "Zander": "Lucioperca",
   "Zinc Ore": "Mineral de zinc",

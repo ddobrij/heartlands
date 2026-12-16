@@ -23,3 +23,6 @@ export const TALK_LIMITS = {
   /** At most this many private messages per hour. */
   messagesPerHour: 60,
 };
+
+/** The one hero (by lowercase name) who gets a red mark when others post on the forum. */
+export const FORUM_WATCHER = "imhustlemaleikum";

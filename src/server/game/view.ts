@@ -1,5 +1,6 @@
 import "server-only";
 import { CLAN } from "@/content/clans";
+import { FORUM_WATCHER } from "@/content/forum";
 import { db } from "@/server/db/client";
 import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./character-view";
 import { MINES } from "@/content/gathering";
@@ -43,6 +44,18 @@ export async function loadView(characterId: string, now = new Date()) {
     take: 20,
   });
   const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null } });
+  // Only the forum watcher: the latest posts by others (the browser counts those newer than its last forum visit).
+  const forumPosts =
+    fresh.nameKey === FORUM_WATCHER
+      ? (
+          await db.forumPost.findMany({
+            where: { authorId: { not: fresh.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+            select: { createdAt: true, topic: { select: { id: true, section: true } } },
+          })
+        ).map((p) => ({ at: p.createdAt.getTime(), topicId: p.topic.id, section: p.topic.section }))
+      : [];
   const clanRequests =
     fresh.clanId && (fresh.clanRank === "leader" || fresh.clanRank === "officer")
       ? await db.clanRequest.count({ where: { clanId: fresh.clanId, createdAt: { gte: new Date(now.getTime() - CLAN.inviteDays * 86_400_000) } } })
@@ -54,7 +67,7 @@ export async function loadView(characterId: string, now = new Date()) {
     for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
   }
   const bankGear = await db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } });
-  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests);
+  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */
