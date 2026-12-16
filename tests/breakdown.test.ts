@@ -8,7 +8,7 @@ const worn = (Object.keys(ITEMS) as ItemKey[]).filter((k) => (ITEMS[k] as ItemDe
 
 describe("artifact breakdown and crystals", () => {
   // Knowledge and Luck stones hold no gem stat: they cannot be broken.
-  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
+  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || k === "heartstone" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
   it("every worn artifact but the Horn and Knowledge/Luck stones breaks into real items", () => {
     expect(breakdownOf("champions_horn", rng)).toBeNull();
     expect(breakdownOf("iron_ore", rng)).toBeNull();
@@ -73,5 +73,14 @@ describe("unique artifacts", () => {
     expect(isUnique("rock_of_knowledge")).toBe(false);
     expect(isUnique("crystal_of_happiness")).toBe(false);
     expect((ITEMS.rock_of_luck as ItemDef).wear!.level).toBe(50);
+  });
+});
+
+describe("Heartstone", () => {
+  it("is unique and adds experience, life, mana and stamina", async () => {
+    const { isUnique, artifactBonus } = await import("@/server/game/jewels");
+    expect(isUnique("heartstone")).toBe(true);
+    const b = artifactBonus({ art1: "heartstone" });
+    expect([b.xp, b.life, b.mana, b.stamina]).toEqual([100, 111, 111, 111]);
   });
 });

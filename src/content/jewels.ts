@@ -1,6 +1,6 @@
 // Gems and worn artifacts (rings, bracelets, amulets). Our own names and numbers.
 
-export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | SpecialStat;
+export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | "stamina" | SpecialStat;
 /** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
 export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold";
 export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold"];
@@ -15,6 +15,7 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   strength: "Strength",
   life: "Life",
   mana: "Mana",
+  stamina: "Stamina",
   knowledge: "Knowledge",
   accuracy: "Accuracy",
   ripper: "Ripper",

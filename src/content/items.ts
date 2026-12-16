@@ -193,6 +193,7 @@ export const ITEMS = {
   rock_of_luck: { name: "Rock of Luck", description: "Fortune itself, set in stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { gold: 40 } } },
   // One of a kind: never dropped, sold or made; given by the realm's keepers.
   star_of_heaven: { name: "Star of Heaven", description: "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.", price: 50000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { attack: 333, xp: 100 } } },
+  heartstone: { name: "Heartstone", description: "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.", price: 50000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { xp: 100, life: 111, mana: 111, stamina: 111 } } },
   crystal_of_happiness: { name: "Crystal of Happiness", description: "Knowledge and luck grown together. It is hard to be sad near it.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { xp: 30, gold: 30 } } },
   gudgeon: { name: "Gudgeon", description: "A tiny bottom fish.", price: 1, herb: { kind: "life", power: 5 } },
   roach: { name: "Roach", description: "Silver and common.", price: 2, herb: { kind: "life", power: 8 } },

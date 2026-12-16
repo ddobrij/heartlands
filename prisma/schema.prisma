@@ -135,6 +135,8 @@ model Character {
   /// Life and mana from worn gems and artifacts, already counted in maxHp / maxMana.
   lifeBonus     Int               @default(0)
   manaBonus     Int               @default(0)
+  /// Max stamina added by worn things (kept in step like lifeBonus and manaBonus).
+  staminaBonus  Int               @default(0)
   /// Attack and defense from elixirs, for the next fight only.
   buffAttack    Int               @default(0)
   buffDefense   Int               @default(0)

@@ -4387,4 +4387,7 @@ export const RU: Dict = {
   "A class can be taken from {0} experience, a mastery from level {1}.": "Класс можно взять с {0} опыта, мастерство — с {1} уровня.",
   "From level {0} each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.": "С {0} уровня каждый класс делится на два мастерства, их наставники живут в дальних углах мира; цена — испытание, а не золото.",
   "more experience (%) from monsters; everything worn adds up, auras come on top": "больше опыта (%) с монстров; всё надетое складывается, ауры сверху",
+  "Stamina +{0}": "Выносливость +{0}",
+  "Heartstone": "Камень Сердца",
+  "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Тёплый красный камень, который бьётся, как сердце. Он придаёт сил, а каждый враг учит вдвое больше.",
 };

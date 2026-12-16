@@ -13,9 +13,11 @@ export async function syncLife(tx: Tx, characterId: string) {
   const b = gearBonus(c.gear, 1, c);
   const dLife = b.life - c.lifeBonus;
   const dMana = b.mana - c.manaBonus;
-  if (dLife === 0 && dMana === 0) return;
+  const dStamina = b.stamina - c.staminaBonus;
+  if (dLife === 0 && dMana === 0 && dStamina === 0) return;
   const maxHp = Math.max(1, c.maxHp + dLife);
   const maxMana = Math.max(0, c.maxMana + dMana);
+  const maxStamina = Math.max(1, c.maxStamina + dStamina);
   await tx.character.update({
     where: { id: characterId },
     data: {
@@ -23,8 +25,11 @@ export async function syncLife(tx: Tx, characterId: string) {
       hp: Math.min(c.hp, maxHp),
       maxMana,
       mana: Math.min(c.mana, maxMana),
+      maxStamina,
+      stamina: Math.min(c.stamina, maxStamina),
       lifeBonus: b.life,
       manaBonus: b.mana,
+      staminaBonus: b.stamina,
       version: { increment: 1 },
     },
   });

@@ -4392,4 +4392,7 @@ export const ES: Dict = {
   "A class can be taken from {0} experience, a mastery from level {1}.": "Una clase se puede tomar desde {0} de experiencia, una maestría desde el nivel {1}.",
   "From level {0} each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.": "Desde el nivel {0} cada clase se divide en dos maestrías, enseñadas en rincones lejanos del mundo; el precio es una prueba, no oro.",
   "more experience (%) from monsters; everything worn adds up, auras come on top": "más experiencia (%) de los monstruos; todo lo que llevas se suma, las auras aparte",
+  "Stamina +{0}": "Aguante +{0}",
+  "Heartstone": "Piedra Corazón",
+  "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Una cálida piedra roja que late como un corazón. Te da fuerzas, y cada enemigo enseña el doble.",
 };

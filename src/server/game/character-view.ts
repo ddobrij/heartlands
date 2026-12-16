@@ -219,6 +219,7 @@ export function characterView(
     worn: { art1: c.art1, art2: c.art2, art3: c.art3 },
     lifeBonus: c.lifeBonus,
     manaBonus: c.manaBonus,
+    staminaBonus: c.staminaBonus,
     gear: (c.gear ?? [])
       .map((g) => ({
         id: g.id,

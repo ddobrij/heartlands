@@ -14,9 +14,9 @@ import { Conflict, loadView } from "./view";
 
 const article = (name: string) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 
-type Hero = { level: number; hp: number; mana: number; stamina: number; lifeBonus: number; manaBonus: number };
+type Hero = { level: number; hp: number; mana: number; stamina: number; lifeBonus: number; manaBonus: number; staminaBonus: number };
 
-/** A new class, a mastery or the Unbinder: stats go back to a fresh hero's and every point is free to spend again. Gear life and mana stay. */
+/** A new class, a mastery or the Unbinder: stats go back to a fresh hero's and every point is free to spend again. Gear life, mana and stamina stay. */
 function freshStats(c: Hero) {
   const maxHp = STARTING_STATS.maxHp + c.lifeBonus;
   const maxMana = STARTING_STATS.maxMana + c.manaBonus;
@@ -31,8 +31,8 @@ function freshStats(c: Hero) {
     hp: Math.min(c.hp, maxHp),
     maxMana,
     mana: Math.min(c.mana, maxMana),
-    maxStamina: STARTING_STATS.maxStamina,
-    stamina: Math.min(c.stamina, STARTING_STATS.maxStamina),
+    maxStamina: STARTING_STATS.maxStamina + c.staminaBonus,
+    stamina: Math.min(c.stamina, STARTING_STATS.maxStamina + c.staminaBonus),
     statPoints: (c.level - 1) * STAT_POINTS_PER_LEVEL,
   };
 }
