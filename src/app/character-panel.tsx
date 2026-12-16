@@ -28,16 +28,23 @@ type CharacterResponse = { character: CharacterView | null };
 export function CharacterPanel() {
   const character = useQuery({
     queryKey: ["character"],
-    queryFn: () => getJson<CharacterResponse>("/api/character"),
-    // Stamina comes back over time; refresh now and then.
-    refetchInterval: (query) => (query.state.error ? false : 10_000),
+    queryFn: async () => {
+      const data = await getJson<CharacterResponse>("/api/character");
+      // Only an explicit `character: null` means "no hero yet"; anything else is a bad answer.
+      if (!("character" in data)) throw new Error("The server did not answer properly. Try again in a moment.");
+      return data;
+    },
+    // Stamina comes back over time; refresh now and then (also after a failed try).
+    refetchInterval: 10_000,
   });
 
   if (character.isPending) return <p className="text-sm text-zinc-500">Loading character…</p>;
+  const c = character.data?.character;
+  // A hero we already have stays on screen through a failed refresh: the next one fixes it.
+  if (c) return <GameScreen c={c} sheet={<CharacterSheet c={c} />} />;
   if (character.isError) return <p className="text-sm text-red-600">{character.error.message}</p>;
-  if (!character.data.character) return <CreateCharacterForm />;
-  const c = character.data.character;
-  return <GameScreen c={c} sheet={<CharacterSheet c={c} />} />;
+  if (c === null) return <CreateCharacterForm />;
+  return <p className="text-sm text-zinc-500">Loading character…</p>;
 }
 
 function CreateCharacterForm() {
@@ -53,7 +60,7 @@ function CreateCharacterForm() {
     setError(null);
     try {
       const data = await postJson<CharacterResponse>("/api/character", { name, alignment });
-      queryClient.setQueryData(["character"], data);
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -251,7 +258,7 @@ function SpendPoints({ available }: { available: number }) {
     try {
       const allocation = Object.fromEntries(Object.entries(alloc).filter(([, v]) => v));
       const data = await postJson<CharacterResponse>("/api/character/stats", { allocation });
-      queryClient.setQueryData(["character"], data);
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
       setAlloc({});
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -310,7 +317,7 @@ function AvatarPicker({ current }: { current: string | null }) {
     setBusy(true);
     try {
       const data = await postJson<CharacterResponse>("/api/character/avatar", { avatar });
-      queryClient.setQueryData(["character"], data);
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
       setOpen(false);
     } finally {
       setBusy(false);

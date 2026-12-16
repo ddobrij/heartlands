@@ -184,7 +184,7 @@ export function SpellBook({ c }: { c: CharacterView }) {
     setBusy(true);
     try {
       const data = await postJson<{ character: CharacterView; log?: string[] }>("/api/scroll", { forget: k });
-      queryClient.setQueryData(["character"], { character: data.character });
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
       setNote(data.log?.[0] ?? null);
     } catch (err) {
       setNote(err instanceof Error ? err.message : String(err));

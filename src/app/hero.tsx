@@ -354,7 +354,7 @@ function DisplaySettings({ c }: { c: CharacterView }) {
     setNote(null);
     try {
       const data = await postJson<{ character: CharacterView }>("/api/display", { hidden: [...hidden] });
-      queryClient.setQueryData(["character"], { character: data.character });
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
       setNote("Saved.");
     } catch (err) {
       setNote(err instanceof Error ? err.message : String(err));

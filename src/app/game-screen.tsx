@@ -131,7 +131,7 @@ export function GameScreen({
     setError(null);
     try {
       const data = await postJson<CharacterResponse>(url, body);
-      queryClient.setQueryData(["character"], { character: data.character });
+      if (data.character) queryClient.setQueryData(["character"], { character: data.character });
       setLog(data.log?.length ? data.log : done ? [done] : []);
       setLoot(data.loot ?? []);
       setPicture(data.scene ?? null);
