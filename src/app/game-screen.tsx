@@ -1332,7 +1332,7 @@ const SHORT: Record<Direction, string> = {
   se: "SE",
 };
 
-/** Eight directions as text links in a 3×3 grid. */
+/** Eight directions as big keys in a 3×3 grid; their colours follow the theme (globals.css, .compass-key). */
 const DIAGONALS: Direction[] = ["nw", "ne", "sw", "se"];
 
 function Compass({
@@ -1350,27 +1350,25 @@ function Compass({
     <div
       data-notr
       translate="no"
-      className="grid w-fit shrink-0 grid-cols-3 gap-1 self-center text-center"
+      className="grid w-fit shrink-0 grid-cols-3 gap-1.5 self-center text-center"
     >
       {PAD.map((d, i) =>
         d && !diagonal && DIAGONALS.includes(d) ? (
-          <span key={d} className="h-11 w-11" />
+          <span key={d} className="h-14 w-14" />
         ) : d ? (
-          <Btn
+          <button
             key={d}
+            type="button"
             onClick={() => onMove(d)}
             disabled={!open[d] || busy}
-            label={`Go ${DIRECTIONS[d].label}`}
-            className="h-11 w-11 px-0 py-0"
+            aria-label={`Go ${DIRECTIONS[d].label}`}
+            className={`compass-key h-14 w-14 ${DIAGONALS.includes(d) ? "compass-diag" : ""}`}
           >
             {SHORT[d]}
-          </Btn>
+          </button>
         ) : (
-          <span
-            key={i}
-            className="flex h-11 w-11 items-center justify-center text-zinc-600"
-          >
-            {busy ? "…" : "+"}
+          <span key={i} className="compass-hub flex h-14 w-14 items-center justify-center">
+            {busy ? "…" : "✦"}
           </span>
         ),
       )}

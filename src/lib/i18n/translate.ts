@@ -57,6 +57,18 @@ export function makeTranslator(dict: Dict) {
         return t === null ? v : /^\s*/.exec(v)![0] + t + /\s*$/.exec(v)![0];
       });
     }
+    // A count before a thing, as in parcels and loot lists: "3 Tin Ore" → "<name> ×3" (no case endings to get wrong).
+    const counted = /^(\d[\d,]*) (\S[\s\S]*)$/.exec(text);
+    if (counted) {
+      const t = core(counted[2], depth + 1);
+      if (t !== null) return counted[1] === "1" ? t : `${t} ×${counted[1]}`;
+    }
+    // A piece of gear with its own given name: "«Sharp» Iron Sword" keeps the name.
+    const titled = /^(«[^»]*») (\S[\s\S]*)$/.exec(text);
+    if (titled) {
+      const t = core(titled[2], depth + 1);
+      if (t !== null) return `${titled[1]} ${t}`;
+    }
     return null;
   }
 

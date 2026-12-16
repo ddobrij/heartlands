@@ -64,3 +64,53 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .lp-drift, .lp-awaken, .lp-flash, .lp-glow, .lp-fog, .lp-rain, .lp-lightning, .lp-mote { animation: none; }
 }
+
+/* Movement keys (N, NE, … SW): big and soft to tap, coloured to suit each theme. */
+.compass-key {
+  --ck-bg: #121b26;
+  --ck-edge: #2c4258;
+  --ck-text: #cfe4f6;
+  --ck-glow: rgba(125, 211, 252, 0.16);
+  --ck-press: #1a2836;
+  border-radius: 0.9rem;
+  border: 1px solid var(--ck-edge);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ck-bg), white 6%), var(--ck-bg));
+  color: var(--ck-text);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.28);
+  transition: transform 90ms ease, background 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.compass-diag { font-size: 0.92rem; }
+.compass-key:not(:disabled):hover {
+  border-color: color-mix(in oklab, var(--ck-edge), var(--ck-text) 30%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px var(--ck-glow), 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.compass-key:not(:disabled):active {
+  transform: translateY(1px) scale(0.95);
+  background: var(--ck-press);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.compass-key:focus-visible { outline: 2px solid var(--ck-text); outline-offset: 2px; }
+.compass-key:disabled {
+  background: transparent;
+  border-color: color-mix(in oklab, var(--ck-edge), transparent 55%);
+  color: color-mix(in oklab, var(--ck-text), transparent 75%);
+  box-shadow: none;
+  cursor: default;
+}
+.compass-hub { color: color-mix(in oklab, var(--ck-text, #cfe4f6), transparent 65%); font-size: 0.9rem; }
+
+:root[data-theme="light"] .compass-key { --ck-bg: #ffffff; --ck-edge: #d6d3cc; --ck-text: #3f3a35; --ck-glow: rgba(3, 105, 161, 0.14); --ck-press: #efede8; box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(60, 50, 40, 0.14); }
+:root[data-theme="parchment"] .compass-key { --ck-bg: #e3cfa4; --ck-edge: #b08a52; --ck-text: #5b3b17; --ck-glow: rgba(146, 64, 14, 0.16); --ck-press: #d6bf8f; box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.6), 0 1px 3px rgba(90, 60, 20, 0.2); }
+:root[data-theme="deep"] .compass-key { --ck-bg: #0b1e33; --ck-edge: #1f4a70; --ck-text: #a8cff3; --ck-glow: rgba(147, 197, 253, 0.2); --ck-press: #11294a; }
+:root[data-theme="dusk"] .compass-key { --ck-bg: #27183b; --ck-edge: #5a3d7a; --ck-text: #f2c766; --ck-glow: rgba(245, 196, 90, 0.2); --ck-press: #321f4c; }
+:root[data-theme="light"] .compass-hub { color: #a8a29e; }
+:root[data-theme="parchment"] .compass-hub { color: #b08a52; }
+:root[data-theme="deep"] .compass-hub { color: #355d85; }
+:root[data-theme="dusk"] .compass-hub { color: #7d5aa3; }
+:root:not([data-theme]) .compass-hub { color: #3f4f60; }
