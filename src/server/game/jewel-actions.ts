@@ -54,7 +54,7 @@ export async function jeweller(request: Request) {
       });
     } catch (err) {
       if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-      if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+      if (err instanceof BagFull) return jsonError(err.text, 400);
       if (err instanceof NotEnough) return jsonError(`Not enough ${err.message}.`, 400);
       throw err;
     }
@@ -73,7 +73,7 @@ export async function jeweller(request: Request) {
       });
     } catch (err) {
       if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-      if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+      if (err instanceof BagFull) return jsonError(err.text, 400);
       if (err instanceof NotEnough) return jsonError("You have none in your bag (take it off first).", 400);
       throw err;
     }
@@ -151,7 +151,7 @@ export async function jeweller(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) {
       const need = body.action === "combine_gems" ? JEWELS.gemsToCombine : body.action === "combine_artifacts" ? JEWELS.artifactsToCombine : 1;
       return jsonError(`You need ${need} ${ITEMS[item].name}.`, 400);
@@ -207,7 +207,7 @@ export async function artifact(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError("It is not in your bag.", 400);
     throw err;
   }
@@ -273,7 +273,7 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError(`You need: ${countsText(take)}.`, 400);
     throw err;
   }

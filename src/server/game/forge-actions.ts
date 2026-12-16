@@ -7,7 +7,7 @@ import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
-import { NotEnough, countsText, giveItems, saveCharacter, takeItems, BagFull, ensureRoom, newStacks } from "./inventory";
+import { NotEnough, countsText, giveItems, saveCharacter, takeItems, BagFull, ensureRoom } from "./inventory";
 import { ALL_ORES } from "@/content/smithing";
 import { skillUpChance, skillUpXp } from "./gathering";
 import { loadAction } from "./load";
@@ -66,7 +66,7 @@ export async function forgeGear(request: Request) {
       });
     } catch (err) {
       if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-      if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+      if (err instanceof BagFull) return jsonError(err.text, 400);
       if (err instanceof NotEnough) return jsonError(`You need one of every ore: no ${err.message}.`, 400);
       throw err;
     }
@@ -126,7 +126,7 @@ export async function forgeGear(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError(`Not enough ${err.message} in your bag.`, 400);
     throw err;
   }
@@ -166,7 +166,7 @@ async function makeArrows(character: Awaited<ReturnType<typeof loadAction>>["cha
       if (updated.count !== 1) throw new Conflict();
       await takeItems(tx, character.id, check.metals);
       if (ok) {
-        await ensureRoom(tx, character.id, await newStacks(tx, character.id, ["arrow"]));
+        await ensureRoom(tx, character.id, arrows);
         await tx.inventoryItem.upsert({
           where: { characterId_item: { characterId: character.id, item: "arrow" } },
           create: { characterId: character.id, item: "arrow", quantity: arrows },
@@ -176,7 +176,7 @@ async function makeArrows(character: Awaited<ReturnType<typeof loadAction>>["cha
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError(`Not enough ${err.message} in your bag.`, 400);
     throw err;
   }
@@ -350,7 +350,7 @@ export async function changeGear(request: Request) {
     }
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError(`Not enough ${err.message} in your bag.`, 400);
     throw err;
   }

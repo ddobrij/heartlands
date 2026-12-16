@@ -52,6 +52,8 @@ import { HousePanel, useHouses } from "./house";
 import { GuildLine } from "./guild";
 import { TRADER_GROUPS, traderAt } from "@/content/quests";
 import { Inventory } from "./inventory";
+import { BagWarning } from "./bag-meter";
+import { BAG } from "@/content/bag";
 import { PlaceFeed, PlayersHere, PvpScreen, type Foe } from "./place";
 import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
@@ -683,6 +685,7 @@ function StatusLine({ c }: { c: CharacterView }) {
           something or wait a little.
         </p>
       )}
+      <BagWarning bag={c.bag} />
       {(c.buffs.attack > 0 || c.buffs.defense > 0) && (
         <p
           className="text-amber-200"
@@ -775,13 +778,10 @@ function Here({
       {show("bag") && (
         <Act onClick={() => onView("bag")}>
           <Icon name={UI_ICON.inventory} className="mr-1 text-amber-600" />»
-          Inventory
-          {c.items.length + c.gear.filter((g) => !g.listed).length > 0 && (
-            <span className="text-zinc-500">
-              {" "}
-              ({c.items.reduce((n, i) => n + i.quantity, 0) + c.gear.filter((g) => !g.listed).length})
-            </span>
-          )}
+          Inventory{" "}
+          <span className={c.bag.used >= c.bag.size ? "text-red-400" : c.bag.size - c.bag.used < BAG.warnBelow ? "text-amber-400" : "text-zinc-500"}>
+            ({c.bag.used}/{c.bag.size})
+          </span>
         </Act>
       )}
       {show("talk") && (

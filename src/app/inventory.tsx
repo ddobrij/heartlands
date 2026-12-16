@@ -15,6 +15,7 @@ import { bonusText, isUnique, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
 import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { KindChips, type KindChoice } from "./kind-filter";
+import { BagMeter } from "./bag-meter";
 
 type Group = KindChoice;
 type Action = "wear" | "takeoff" | "drop";
@@ -146,9 +147,7 @@ export function Inventory({
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">Inventory</h2>
-      <p className={`text-sm ${c.bag.used >= c.bag.size ? "text-red-400" : "text-zinc-500"}`}>
-        Bag: {c.bag.used} / {c.bag.size} places
-      </p>
+      <BagMeter bag={c.bag} />
       <Worn c={c} busy={busy} act={act} />
       <KindChips
         keys={rows.map((r) => (r.gear ? GEAR_KEY : r.id.slice(2)))}

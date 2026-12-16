@@ -106,9 +106,9 @@ export function characterView(
   return {
     /** Seconds until the herbs / the tree on this tile grow back (0 = ready). */
     regrow,
-    /** Places taken in the bag and its size (stacks + gear not worn and not on the market). */
+    /** Places taken in the bag and its size (every piece of every thing + gear not worn and not on the market). */
     bag: {
-      used: (c.items ?? []).filter((i) => i.quantity > 0).length + (c.gear ?? []).filter((g) => !g.equipped && !g.listed).length,
+      used: (c.items ?? []).reduce((n, i) => n + Math.max(0, i.quantity), 0) + (c.gear ?? []).filter((g) => !g.equipped && !g.listed).length,
       size: bagSize(c),
     },
     name: c.name,

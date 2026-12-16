@@ -19,10 +19,9 @@ import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
-import { BagFull, ensureRoom, newStacks } from "./inventory";
+import { BagFull, ensureRoom } from "./inventory";
 import { harvestKey, regrowSeconds } from "@/content/nature";
 
-const BAG_FULL = "Your bag is full. Sell something or store it in the bank or at home.";
 import { Conflict, loadView } from "./view";
 
 /** Herbalists' signature: a second chance for Herbalism to grow. */
@@ -122,7 +121,7 @@ export async function gather(request: Request) {
       });
       if (updated.count !== 1) throw new Conflict();
       if (ore) {
-        await ensureRoom(tx, character.id, await newStacks(tx, character.id, [ore]));
+        await ensureRoom(tx, character.id, 1);
         await tx.inventoryItem.upsert({
           where: { characterId_item: { characterId: character.id, item: ore } },
           create: { characterId: character.id, item: ore, quantity: 1 },
@@ -133,7 +132,7 @@ export async function gather(request: Request) {
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     if (err instanceof Empty) return jsonError("The mine is dug out. It fills up again later.", 400);
-    if (err instanceof BagFull) return jsonError(BAG_FULL, 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
 
@@ -201,7 +200,7 @@ export async function digForTreasure(request: Request) {
       });
       if (updated.count !== 1) throw new Conflict();
       if (result.item) {
-        await ensureRoom(tx, character.id, await newStacks(tx, character.id, [result.item]));
+        await ensureRoom(tx, character.id, 1);
         await tx.inventoryItem.upsert({
           where: { characterId_item: { characterId: character.id, item: result.item } },
           create: { characterId: character.id, item: result.item, quantity: 1 },
@@ -211,7 +210,7 @@ export async function digForTreasure(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError(BAG_FULL, 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
   return Response.json({ character: await loadView(character.id, now), log });
@@ -299,7 +298,7 @@ export async function gatherWild(request: Request) {
       });
       if (updated.count !== 1) throw new Conflict();
       if (result.item) {
-        await ensureRoom(tx, character.id, await newStacks(tx, character.id, [result.item]));
+        await ensureRoom(tx, character.id, 1);
         await tx.inventoryItem.upsert({
           where: { characterId_item: { characterId: character.id, item: result.item } },
           create: { characterId: character.id, item: result.item, quantity: 1 },
@@ -313,7 +312,7 @@ export async function gatherWild(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError(BAG_FULL, 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
   if (result.item && harvest) {

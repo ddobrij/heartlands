@@ -108,7 +108,7 @@ export async function auction(request: Request) {
       return Response.json({ character: await loadView(character.id), log: [line] });
     } catch (err) {
       if (err instanceof Conflict) return jsonError("Someone was faster — look again.", 409);
-      if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+      if (err instanceof BagFull) return jsonError(err.text, 400);
       if (err instanceof NotEnough) return jsonError(`Not enough ${err.message}.`, 400);
       if (err instanceof Refuse) return jsonError(err.message, 400);
       throw err;

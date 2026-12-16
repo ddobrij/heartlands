@@ -41,7 +41,7 @@ export async function shop(request: Request) {
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
   return Response.json({ character: await loadView(character.id), log: [`You buy ${quantity} ${goodName(good)} for ${price} gold.`] });

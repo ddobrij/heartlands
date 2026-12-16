@@ -31,7 +31,7 @@ export async function readScroll(request: Request) {
       await saveCharacter(tx, character, { scrolls: { push: key } });
     });
   } catch (err) {
-    if (err instanceof BagFull) return jsonError("Your bag is full. Sell something or store it in the bank or at home.", 400);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) return jsonError("It is not in your bag.", 400);
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     throw err;

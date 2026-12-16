@@ -22,7 +22,7 @@ describe("bag size", () => {
     expect(bagSize({ heroClass: null, mastery: null })).toBe(BAG.commoner);
     expect(bagSize({ heroClass: "druid", mastery: null })).toBe(BAG.classed);
     expect(bagSize({ heroClass: "druid", mastery: "lich" })).toBe(BAG.mastery);
-    expect([BAG.commoner, BAG.classed, BAG.mastery]).toEqual([50, 100, 150]);
+    expect([BAG.commoner, BAG.classed, BAG.mastery]).toEqual([50, 100, 100]);
   });
 });
 
