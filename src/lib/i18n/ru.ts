@@ -4379,4 +4379,6 @@ export const RU: Dict = {
   "Newcomers' word. Works up to level 50.": "Слово новичков. Работает до 50 уровня.",
   "Star of Heaven": "Звезда Небес",
   "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.": "Упавшая звезда на тонкой цепочке. Горит холодно и ярко, и каждый враг учит вдвое больше.",
+  "Experience +{0}%": "Опыт +{0}%",
+  "Gold +{0}%": "Золото +{0}%",
 };

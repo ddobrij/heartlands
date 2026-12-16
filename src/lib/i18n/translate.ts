@@ -9,6 +9,9 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 type Pattern = { re: RegExp; to: string; weight: number };
 
+/** One bonus in a list: "Attack +333", "Block +5%", "Experience +100%". */
+const STAT_PART = /^[A-Z][A-Za-z' ]* [+−-]\d[\d,]*%?$/;
+
 export function makeTranslator(dict: Dict) {
   const exact = new Map<string, string>();
   const patterns: Pattern[] = [];
@@ -48,6 +51,13 @@ export function makeTranslator(dict: Dict) {
     const hit = exact.get(text);
     if (hit !== undefined) return hit;
     if (depth > 6 || !/[A-Za-z]{2}/.test(text)) return null;
+    // A list of bonuses ("Attack +333, Experience +100%"): each part on its own, so a looser
+    // pattern cannot swallow the commas and leave half of it in English.
+    const parts = text.split(", ");
+    if (parts.length > 1 && parts.every((p) => STAT_PART.test(p))) {
+      const done = parts.map((p) => core(p, depth + 1));
+      if (done.every((t) => t !== null)) return done.join(", ");
+    }
     for (const p of patterns) {
       const m = p.re.exec(text);
       if (!m) continue;
@@ -83,7 +93,7 @@ export function makeTranslator(dict: Dict) {
     // when it matches better than the whole line does.
     const whole = norm(text);
     let t: string | null = null;
-    const m = /^([^A-Za-z«"(+\-−\d]*)([\s\S]*?)([^A-Za-z.!?)»"\d]*)$/u.exec(whole);
+    const m = /^([^A-Za-z«"(+\-−\d]*)([\s\S]*?)([^A-Za-z.!?)»"\d%]*)$/u.exec(whole);
     if (m && (m[1] || m[3]) && weightOf(m[2]) >= weightOf(whole) && weightOf(m[2]) >= 0) {
       const inner = core(m[2], 0);
       if (inner !== null) t = m[1] + inner + m[3];

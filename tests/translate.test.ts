@@ -70,3 +70,12 @@ describe("counted things", () => {
     expect(makeTranslator(RU)("Parcel: 2 Zorblax")).toBe("Посылка: 2 Zorblax");
   });
 });
+
+describe("bonus lists", () => {
+  it("translates every bonus in a list, percents included", () => {
+    const tr = makeTranslator(RU);
+    expect(tr("level 50: Attack +333, Experience +100%")).toBe("уровень 50: Атака +333, Опыт +100%");
+    expect(tr("Attack +333, Block +5%")).toBe("Атака +333, Блок +5%");
+    expect(tr("Experience +30%, Gold +30%")).toBe("Опыт +30%, Золото +30%");
+  });
+});
