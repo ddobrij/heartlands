@@ -106,3 +106,13 @@ describe("poisoned weapons", () => {
     expect(r.log.some((l) => l.includes("Poison burns") && l.includes("10"))).toBe(true);
   });
 });
+
+describe("one-of-a-kind gear", () => {
+  it("adds its extra bonuses only while worn and unbroken", () => {
+    const gloves = { ...worn("gloves", 133), bonus: { life: 200, xp: 100, junk: 5, mana: "x" } };
+    const b = gearBonus([gloves]);
+    expect(b).toMatchObject({ attack: 133, life: 200, xp: 100, mana: 0 });
+    expect(gearBonus([{ ...gloves, equipped: false }])).toMatchObject({ attack: 0, life: 0, xp: 0 });
+    expect(gearBonus([{ ...gloves, durability: 0 }])).toMatchObject({ life: 0, xp: 0 });
+  });
+});

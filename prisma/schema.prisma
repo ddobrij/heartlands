@@ -440,6 +440,8 @@ model Gear {
   tempered      Int       @default(0)
   /// Poison strength on a weapon or gloves (0 = clean).
   poison        Int       @default(0)
+  /// Extra bonuses of a one-of-a-kind piece ({ life: 200, xp: 100 }), on top of its power. Null for ordinary gear.
+  bonus         Json?
   /// On sale at the market (cannot be worn or repaired meanwhile).
   listed        Boolean   @default(false)
   /// Kept away from the bag: "bank" (the owner's vault) or a house id (that house's chest).

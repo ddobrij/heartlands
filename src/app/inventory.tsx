@@ -146,7 +146,7 @@ export function Inventory({
             </CardBtn>
           ),
           details: (close: () => void) => <GearDetails g={g} heroLevel={c.level} onClose={close} />,
-          note: `${g.metals.startsWith("Found on") ? g.metals : `Made by ${g.maker} from ${g.metals}.`}${g.signedBy ? ` Signed by ${g.signedBy}.` : ""}${g.gemmedBy ? ` Stones set by ${g.gemmedBy}.` : ""}`,
+          note: `${g.metals.startsWith("Found on") || Object.keys(g.bonus).length > 0 ? g.metals : `Made by ${g.maker} from ${g.metals}.`}${g.signedBy ? ` Signed by ${g.signedBy}.` : ""}${g.gemmedBy ? ` Stones set by ${g.gemmedBy}.` : ""}`,
         };
       }),
     ...c.items.map((i) => {

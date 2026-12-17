@@ -10,7 +10,7 @@ import type { ActiveTask } from "./guild";
 import "server-only";
 import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
 import { elixirName, elixirPrice } from "./alchemy";
-import { gearBonus, heroSpellPower } from "./smithing";
+import { gearBonus, heroSpellPower, uniqueBonus } from "./smithing";
 import { activePet, canTame, tameChance } from "./taming";
 import { ITEMS, isItemKey, type ItemDef } from "@/content/items";
 import { currentTask, TUTORIAL } from "@/content/tutorial";
@@ -244,6 +244,8 @@ export function characterView(
         grade: g.grade,
         tempered: g.tempered,
         poison: g.poison,
+        /** Extra bonuses of a one-of-a-kind piece (empty for ordinary gear). */
+        bonus: uniqueBonus(g.bonus),
       }))
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.power - a.power),
     /** Gear kept in the bank vault. */

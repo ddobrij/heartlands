@@ -72,6 +72,8 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
   const def = GEAR[g.kind as GearKind];
   const broken = g.durability <= 0;
   const found = g.metals.startsWith("Found on");
+  /** One of a kind: extra bonuses on top of its power, given by the realm's keepers. */
+  const unique = Object.keys(g.bonus).length > 0;
   const worn = g.durability / Math.max(1, g.maxDurability);
   return (
     <Card onClose={onClose}>
@@ -81,9 +83,22 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
           +{g.power}
         </Row>
       )}
+      {unique && (
+        <Row label="When worn" tone="text-amber-300">
+          {bonusText(g.bonus)
+            .split(", ")
+            .map((p, k) => (
+              <span key={k}>
+                {k > 0 && ", "}
+                <span>{p}</span>
+              </span>
+            ))}
+        </Row>
+      )}
       <Row label="Wear from level" tone={g.level > heroLevel ? "text-red-400" : "text-zinc-200"}>
         {g.level}
       </Row>
+      {unique && <Row label="Rarity" tone="text-violet-300">unique</Row>}
       <Row label="Durability" tone={broken ? "text-red-400" : worn < 0.25 ? "text-amber-400" : "text-zinc-200"}>
         {g.durability} / {g.maxDurability}
       </Row>
@@ -110,7 +125,9 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
           </Row>
         );
       })}
-      {found ? (
+      {unique ? (
+        <Row label="Origin">{g.metals}</Row>
+      ) : found ? (
         <Row label="Found on">{g.metals.replace(/^Found on (a |an )?/, "")}</Row>
       ) : (
         <>

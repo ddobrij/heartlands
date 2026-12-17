@@ -3,7 +3,7 @@
 import { masteryGift } from "@/content/classes";
 import { heroMagic, setBonus } from "./sets";
 import { spellPower } from "@/content/spells";
-import { SPECIAL } from "@/content/jewels";
+import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat } from "@/content/jewels";
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
@@ -100,7 +100,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
 
 /** What equipped, unbroken gear adds to the character's stats. A bow adds nothing without arrows. */
 export function gearBonus(
-  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null }[],
+  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; bonus?: unknown }[],
   arrows = 1,
   worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null; level?: number } = {},
 ) {
@@ -113,8 +113,19 @@ export function gearBonus(
     if (!g.equipped || g.durability <= 0 || !isGearKind(g.kind)) continue;
     if (GEAR[g.kind].needsArrows && arrows <= 0) continue;
     bonus[GEAR[g.kind].stat] += g.power;
+    for (const [k, n] of Object.entries(uniqueBonus(g.bonus))) bonus[k as keyof typeof bonus] += n ?? 0;
   }
   return bonus;
+}
+
+/** The extra bonuses of a one-of-a-kind piece (Gear.bonus), only known stats with whole numbers. */
+export function uniqueBonus(raw: unknown): Bonus {
+  const out: Bonus = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, n] of Object.entries(raw)) {
+    if (k in STAT_LABEL && typeof n === "number" && Number.isFinite(n)) out[k as BonusStat] = Math.round(n);
+  }
+  return out;
 }
 
 /** Experience and gold (%) from everything worn (auras come on top); only gold has a cap. */
