@@ -38,8 +38,15 @@ export function Forge({
   craft?: Craft;
 }) {
   const kinds = GEAR_KINDS.filter((k) => GEAR[k].craft === craft);
-  const [mode, setMode] = useState<Mode>({ kind: kinds[0] });
+  const [chosenMode, setMode] = useState<Mode>({ kind: kinds[0] });
   const [picked, setChosen] = useState<Record<string, number>>({});
+  // The piece being upgraded stays chosen after each try, read fresh from the hero (its new grade),
+  // so "+1 material → Upgrade" can be repeated; it lets go once the piece is gone, worn or fully upgraded.
+  const mode: Mode = (() => {
+    if (!("upgrade" in chosenMode)) return chosenMode;
+    const g = c.gear.find((x) => x.id === chosenMode.upgrade.id);
+    return g && !g.equipped && !g.listed && g.grade < IMPROVE.maxGrades ? { upgrade: g } : { kind: kinds[0] };
+  })();
   const target = "repair" in mode ? mode.repair : "upgrade" in mode ? mode.upgrade : null;
   const making = "kind" in mode ? mode.kind : (target!.kind as GearKind);
   const kind: GearKind = making === "arrows" ? "bow" : making;
@@ -83,7 +90,6 @@ export function Forge({
             text: "Upgrade",
             run: () => {
               onUpgrade(mode.upgrade.id, chosen);
-              pick({ kind: kinds[0] });
             },
           }
         : { icon: "🛠", text: "Repair", run: () => onRepair(mode.repair.id, chosen) };
