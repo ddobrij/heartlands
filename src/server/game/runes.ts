@@ -11,6 +11,16 @@ export function carveChance(skill: number, letter: Letter) {
   return Math.max(RUNECRAFT.carveMin, Math.min(RUNECRAFT.carveMax, c));
 }
 
+/** Enchanting grows after a signature: 100 / (skill / runes) %, at most 100 (as in the old game). */
+export function signSkillUpChance(enchanting: number, word: string) {
+  return enchanting >= RUNECRAFT.enchantingMax ? 0 : Math.min(100, (100 * word.length) / Math.max(1, enchanting));
+}
+
+/** Enchanting grows after a gem is set: 100 / (skill / gem level) %, at most 100 (as in the old game: 1 / (skill / level)). */
+export function setSkillUpChance(enchanting: number, gemLevel: number) {
+  return enchanting >= RUNECRAFT.enchantingMax ? 0 : Math.min(100, (100 * gemLevel) / Math.max(1, enchanting));
+}
+
 export const signatureOf = (word: string | null | undefined): Signature | null => SIGNATURES.find((s) => s.word === word) ?? null;
 
 /** Can this hero use (and sign) this signature? Class words only for their class line or mastery. */
@@ -28,7 +38,7 @@ export function runesFor(word: string) {
 }
 
 export function signChance(enchanting: number, word: string) {
-  return Math.min(RUNECRAFT.signMax, Math.floor((enchanting * RUNECRAFT.signFactor) / word.length));
+  return Math.min(RUNECRAFT.signMax, Math.ceil((enchanting * RUNECRAFT.signFactor) / word.length));
 }
 
 /** Levels the runes add to the piece. */

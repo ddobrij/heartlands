@@ -132,17 +132,17 @@ export const BREAKDOWN: { fromLevel: number; size: "tiny" | "small"; gems: numbe
 export const JEWELS = {
   /** Gems to make one of the next size. */
   gemsToCombine: 5,
-  /** Combining gems: chance = base + skill × perSkill, at most max. A failure cracks one stone. */
-  combineBase: 30,
-  combinePerSkill: 2,
+  /** Combining gems: chance = base + skill × perSkill, at most max. A failure cracks one stone. As in the old game: the skill, at most 90%. */
+  combineBase: 0,
+  combinePerSkill: 1,
   combineMax: 90,
   /** Identical worn artifacts to melt into a new one. */
   artifactsToCombine: 3,
   /** The new artifact's level is at most Jewelcraft / this (and at least artifactMinLevel). */
   artifactLevelShare: 2,
   artifactMinLevel: 5,
-  /** Setting a gem: chance = Enchanting × setFactor / √(gem level), at most setMax. A failure loses the gem. */
-  setFactor: 10,
+  /** Setting a gem: chance = Enchanting × setFactor / √(gem level) (rounded up), at most setMax. A failure loses the gem. As in the old game: skill / √level. */
+  setFactor: 1,
   setMax: 90,
   /** Different stones in one piece of gear. */
   gemsPerGear: 2,

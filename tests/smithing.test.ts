@@ -42,17 +42,19 @@ describe("choosing metals", () => {
 });
 
 describe("forging", () => {
-  it("chance is skill × 3 / metals, within 10–90%", () => {
-    expect(forgeChance(10, 1)).toBe(30);
-    expect(forgeChance(10, 5)).toBe(10);
-    expect(forgeChance(20, 3)).toBe(20);
+  it("chance is skill / metals, within 10–90%", () => {
+    expect(forgeChance(10, 1)).toBe(10);
+    expect(forgeChance(200, 4)).toBe(50);
+    expect(forgeChance(101, 10)).toBe(11);
     expect(forgeChance(300, 1)).toBe(90);
   });
 
   it("more metals at once, faster skill growth", () => {
-    expect(smithSkillUpChance(10, 1)).toBe(10);
-    expect(smithSkillUpChance(10, 5)).toBe(50);
-    expect(smithSkillUpChance(100, 1)).toBe(1);
+    // As in the old game: 100 / (skill / (metals × 5)).
+    expect(smithSkillUpChance(10, 1)).toBe(50);
+    expect(smithSkillUpChance(200, 2)).toBe(5);
+    expect(smithSkillUpChance(200, 10)).toBe(25);
+    expect(smithSkillUpChance(2000, 10)).toBe(0); // the top
   });
 
   it("names, levels and durability grow with power", () => {

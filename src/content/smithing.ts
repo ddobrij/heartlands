@@ -11,13 +11,16 @@ export const ALL_ORES = (Object.keys(ITEMS) as ItemKey[]).filter((k) => {
 
 export const SMITHING = {
   startSkill: 10,
-  maxSkill: 300,
+  /** As in the old game: Smithing has no real top; Tailoring and Carpentry stop at 2000. One top for all three. */
+  maxSkill: 2000,
   /** At most this many pieces of ore in one piece of gear. */
   maxMetals: 40,
   /** Smelting one Adamant Ingot: one of every ore and this much Smithing. */
   adamantSkill: 60,
-  /** Success chance (%) = skill × chanceFactor / number of metals, within these limits. */
-  chanceFactor: 3,
+  /** Success chance (%) = skill × chanceFactor / number of metals (rounded up), within these limits. As in the old game: skill / metals. */
+  chanceFactor: 1,
+  /** Skill-up chance (%) after a success = skillUpPerPiece × pieces / skill, at most 100. As in the old game: 100 / (skill / (pieces × 5)). */
+  skillUpPerPiece: 500,
   chanceMin: 10,
   chanceMax: 90,
   /** Experience for each new skill point: new skill × this. */
@@ -219,14 +222,14 @@ export const IMPROVE = {
   maxGrades: 9,
   /** Highest power: weapons, armour, shields, bows, staves. Hats, gloves, cloaks and boots keep their own caps. */
   powerCap: 2000,
-  /** Upgrade chance = skill × chanceFactor / pieces / (grade + 1), within [min, max]. */
-  chanceMin: 5,
+  /** Upgrade chance = skill × chanceFactor / pieces, within [min, max], like making a piece (as in the old game). */
+  chanceMin: 10,
   chanceMax: 90,
   maxTempers: 3,
   /** Oil strength = √(sum of nut power). Weapons and armour gain the oil strength; hats, gloves, cloaks and boots oil / 4. */
   temperGain: 1,
-  /** Temper chance = craft skill × Alchemy × temperFactor / (power × oil), within [min, max]. */
-  temperFactor: 10,
+  /** Temper chance = craft skill × Alchemy × temperFactor / (power × oil), within [min, max]. As in the old game: (smith × alchemist) / power / oil. */
+  temperFactor: 1,
   maxNuts: 20,
 };
 

@@ -47,6 +47,7 @@ export function brewChance(skill: number, count: number) {
 }
 
 export function brewSkillUpChance(skill: number, count: number) {
+  if (skill >= ALCHEMY.maxSkill) return 0;
   return Math.min(ALCHEMY.skillUpMax, Math.round(((count * ALCHEMY.skillUpPerIngredient) / Math.max(1, skill)) * 100) / 100);
 }
 

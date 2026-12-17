@@ -1046,11 +1046,11 @@ function Book({ book }: { book: BookKey }) {
             shields take defense metals. The power of the piece is the sum of the metals&apos; power.
           </P>
           <P>
-            Success chance = Smithing × {SMITHING.chanceFactor} / number of ore pieces, from {SMITHING.chanceMin}% to {SMITHING.chanceMax}%. On a
+            Success chance = Smithing / number of ore pieces, from {SMITHING.chanceMin}% to {SMITHING.chanceMax}%. On a
             failure the ore is lost. Up to {SMITHING.maxMetals} pieces at once.
           </P>
           <P>
-            After a success Smithing may grow: chance = 100 × pieces / skill. Each new point gives skill ×{" "}
+            After a success Smithing may grow: chance = {SMITHING.skillUpPerPiece} × pieces / skill (at most 100%). Each new point gives skill ×{" "}
             {SMITHING.xpPerSkillPoint} experience.
           </P>
           <P>

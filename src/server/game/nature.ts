@@ -2,9 +2,7 @@ import { CATCH, GEMS, HERBS, NATURE, NUTS, WILD_SPOT_EVERY, WOODS, riverX } from
 import type { ItemKey } from "@/content/items";
 import { TERRAINS } from "@/content/world";
 import { mineChance, skillUpChance } from "./gathering";
-import { GATHERING } from "@/content/gathering";
 
-const GATHERING_MAX = GATHERING.maxSkill;
 import type { Rng } from "./combat";
 
 export type Find = { item: ItemKey | null; skillUp: boolean };
@@ -33,7 +31,7 @@ export function cutGem(skill: number, rng: Rng, table: typeof GEMS = GEMS): Find
 
 /** Chance (%) that Herbalism grows after a find. */
 export function herbUpChance(skill: number) {
-  return skill >= GATHERING_MAX ? 0 : Math.round((NATURE.herbUpPerSkill / Math.max(1, skill)) * 100) / 100;
+  return skill >= NATURE.herbalismMax ? 0 : Math.round((NATURE.herbUpPerSkill / Math.max(1, skill)) * 100) / 100;
 }
 
 export function herbChance(skill: number) {
@@ -53,13 +51,13 @@ export function chopTree(skill: number, distance: number, rng: Rng, nutGrove = f
     WOODS.filter((w) => NUTS.includes(w.item) === nutGrove && skill >= w.minSkill && (nutGrove || distance >= w.minDistance)),
     rng,
   );
-  return { item: wood.item, skillUp: rng.chance(skillUpChance(skill)) };
+  return { item: wood.item, skillUp: rng.chance(skillUpChance(skill, NATURE.woodcuttingMax)) };
 }
 
 /** Fishing always catches something (even if it's a boot). */
 export function catchFish(skill: number, rng: Rng): Find {
   const fish = pickWeighted(CATCH.filter((f) => skill >= f.minSkill), rng);
-  return { item: fish.item, skillUp: rng.chance(skillUpChance(skill)) };
+  return { item: fish.item, skillUp: rng.chance(skillUpChance(skill, NATURE.fishingMax)) };
 }
 
 /** Seconds between casts. */

@@ -40,7 +40,8 @@ describe("alchemy", () => {
     expect(brewSkillUpChance(200, 10)).toBe(25);
     expect(brewSkillUpChance(100, 20)).toBe(100);
     expect(brewSkillUpChance(10, 1)).toBe(50);
-    expect(brewSkillUpChance(2000, 1)).toBe(0.25);
+    expect(brewSkillUpChance(1999, 1)).toBe(0.25);
+    expect(brewSkillUpChance(2000, 20)).toBe(0); // the top
   });
 
   it("drinking fills up to the max and stacks fight bonuses", () => {

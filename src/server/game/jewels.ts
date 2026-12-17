@@ -35,7 +35,7 @@ export function combineChance(skill: number) {
 }
 
 export function setChance(enchanting: number, gemLevel: number) {
-  return Math.min(JEWELS.setMax, Math.floor((enchanting * JEWELS.setFactor) / Math.sqrt(gemLevel)));
+  return Math.min(JEWELS.setMax, Math.ceil((enchanting * JEWELS.setFactor) / Math.sqrt(gemLevel)));
 }
 
 /** Can this gem go into a piece that already has these gems? */

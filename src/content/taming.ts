@@ -1,10 +1,10 @@
 // Taming wild monsters. Change balance here, not in the logic.
 
 export const TAMING = {
-  /** Chance in percent = skill × chanceFactor / monster level, kept between min and max. */
-  chanceFactor: 3,
-  minChance: 5,
-  maxChance: 75,
+  /** Chance in percent = skill × chanceFactor / monster level, kept between min and max. As in the old game: skill / level × class bonus (Pathfinder 3, Spiritcaller 2, others 1). */
+  chanceFactor: 1,
+  minChance: 1,
+  maxChance: 100,
   /** How long a pet stays: base minutes + minutes per skill point. */
   serviceMinutes: 30,
   serviceMinutesPerSkill: 3,

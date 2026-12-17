@@ -5,8 +5,8 @@ import type { ItemKey } from "@/content/items";
 import type { Rng } from "./combat";
 
 /** Chance (%) of a new skill point after a successful dig: 100 / skill. */
-export function skillUpChance(skill: number) {
-  return skill >= GATHERING.maxSkill ? 0 : 100 / Math.max(1, skill);
+export function skillUpChance(skill: number, max: number = GATHERING.maxSkill) {
+  return skill >= max ? 0 : 100 / Math.max(1, skill);
 }
 
 /** Experience for reaching `newSkill`. */

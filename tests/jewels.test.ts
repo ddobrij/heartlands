@@ -18,10 +18,11 @@ describe("gems and artifacts", () => {
     expect(gemStats("small_obsidian")).toEqual({ stat: "attack", bonus: 40, level: 18 });
     expect(gemStats("great_opal")).toEqual({ stat: "block", bonus: 12, level: 50 });
     expect(gemStats("tiny_jasper")).toEqual({ stat: "ripper", bonus: 3, level: 8 });
-    expect(combineChance(10)).toBe(50);
+    expect(combineChance(10)).toBe(10); // the skill, at most 90%
     expect(combineChance(100)).toBe(90);
-    expect(setChance(10, 8)).toBe(35);
-    expect(setChance(100, 8)).toBe(90);
+    expect(setChance(10, 8)).toBe(4); // skill / √level, rounded up
+    expect(setChance(100, 8)).toBe(36);
+    expect(setChance(1000, 8)).toBe(90);
   });
 
   it("at most two different stones per piece", () => {
@@ -52,7 +53,7 @@ describe("gems and artifacts", () => {
 });
 
 import { SIGNATURES, LETTERS, RUNES } from "@/content/runes";
-import { boosted, canSign, carveChance, runesFor, signChance, signLevel, signatureBonus } from "@/server/game/runes";
+import { boosted, canSign, carveChance, runesFor, setSkillUpChance, signChance, signLevel, signSkillUpChance, signatureBonus } from "@/server/game/runes";
 
 describe("runes and signatures", () => {
   it("every rune is an item and every word uses known runes", () => {
@@ -61,11 +62,14 @@ describe("runes and signatures", () => {
   });
 
   it("chances, levels and bonuses", () => {
-    expect(carveChance(10, "A")).toBe(47);
-    expect(carveChance(10, "Q")).toBe(23);
+    expect(carveChance(10, "A")).toBe(10); // the skill, at most 90%
+    expect(carveChance(10, "Q")).toBe(10);
     expect(carveChance(200, "Q")).toBe(90);
-    expect(signChance(10, "OAK")).toBe(16);
-    expect(signChance(100, "DRAGON HEART")).toBe(41);
+    expect(signChance(10, "OAK")).toBe(4); // skill / runes, rounded up
+    expect(signChance(100, "DRAGON HEART")).toBe(9);
+    expect(signSkillUpChance(200, "OAK")).toBe(1.5);
+    expect(signSkillUpChance(10, "DRAGON HEART")).toBe(100);
+    expect(setSkillUpChance(100, 8)).toBe(8);
     expect(runesFor("OAK")).toEqual({ rune_o: 1, rune_a: 1, rune_k: 1 });
     expect(runesFor("OLD KING")).toMatchObject({ rune_space: 1, rune_o: 1, rune_k: 1 });
     expect(signLevel("OAK")).toBe(6);

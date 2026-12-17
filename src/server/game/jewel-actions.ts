@@ -11,17 +11,18 @@ import { canSet, combineChance, gemOf, gemStats, meltArtifacts, nextGem, setChan
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
-import { boosted, canSign, carveChance, isLetter, runesFor, signChance, signLevel, signatureOf, sigFor, titleWord } from "./runes";
-import { runeKey } from "@/content/runes";
+import { boosted, canSign, carveChance, isLetter, runesFor, setSkillUpChance, signChance, signLevel, signSkillUpChance, signatureOf, sigFor, titleWord } from "./runes";
+import { RUNECRAFT, runeKey } from "@/content/runes";
+import { GATHERING } from "@/content/gathering";
 import { Conflict, loadView } from "./view";
 import { atBuilding } from "./world";
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAction>>["character"]>;
 
 /** Skill-up after a good piece of work: the new skill, xp data and log lines. */
-function grow(character: Loaded, field: "jewelcraft" | "enchanting", label: string, log: string[]) {
+function grow(character: Loaded, field: "jewelcraft" | "enchanting", label: string, log: string[], chance = skillUpChance(character[field])) {
   const skill = character[field];
-  if (!serverRng.chance(skillUpChance(skill))) return {};
+  if (!serverRng.chance(chance)) return {};
   const xp = skillUpXp(skill + 1);
   const p = addExperience(character, xp);
   log.push(`${label} grows to ${skill + 1}! +${xp} experience.`);
@@ -131,7 +132,7 @@ export async function jeweller(request: Request) {
           data: { gems: [...piece.gems, item], level: piece.level + stats.level, gemmedBy: character.name },
         });
       resync = piece.equipped;
-      data = grow(character, "enchanting", "Enchanting", log);
+      data = grow(character, "enchanting", "Enchanting", log, setSkillUpChance(character.enchanting, stats.level));
     } else {
       log.push(`The ${ITEMS[item].name} slips and shatters. The ${piece.name} is unharmed.`);
     }
@@ -232,7 +233,7 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
     if (lucky.chance(carveChance(character.jewelcraft, body.letter))) {
       give = { [key]: 1 };
       log.push(`You carve a ${ITEMS[key].name}.`);
-      data = grow(character, "jewelcraft", "Jewelcraft", log);
+      data = grow(character, "jewelcraft", "Jewelcraft", log, character.jewelcraft >= GATHERING.maxSkill ? 0 : RUNECRAFT.carveSkillUp);
     } else {
       log.push("The chisel slips and the rune stone splits in two.");
     }
@@ -259,7 +260,7 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
           data: { name, power, level, signature: sig.word, signedBy: character.name },
         });
       resync = piece.equipped;
-      data = grow(character, "enchanting", "Enchanting", log);
+      data = grow(character, "enchanting", "Enchanting", log, signSkillUpChance(character.enchanting, sig.word));
     } else {
       log.push("The runes crumble to dust. The piece is unharmed.");
     }

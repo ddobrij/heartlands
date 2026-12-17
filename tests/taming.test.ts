@@ -7,7 +7,7 @@ const fixed = (n: number) => ({ int: (min: number, max: number) => Math.min(max,
 
 describe("taming", () => {
   it("is harder for stronger monsters and stays in bounds", () => {
-    expect(tameChance(10, "field_vole")).toBe(30);
+    expect(tameChance(10, "field_vole")).toBe(10); // skill / level, as in the old game
     expect(tameChance(10, "grey_wolf")).toBeLessThan(tameChance(10, "field_vole"));
     expect(tameChance(1, "road_bandit")).toBe(TAMING.minChance);
     expect(tameChance(1000, "field_vole")).toBe(TAMING.maxChance);

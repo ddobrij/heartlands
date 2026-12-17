@@ -80,7 +80,7 @@ export function Forge({
   }
 
   const chance =
-    count === 0 ? null : "upgrade" in mode ? upgradeChance(skill, count, mode.upgrade.grade) : "repair" in mode ? null : forgeChance(skill, count);
+    count === 0 ? null : "upgrade" in mode ? upgradeChance(skill, count) : "repair" in mode ? null : forgeChance(skill, count);
   const action =
     "kind" in mode
       ? { icon: VERB_ICON[craft], text: CRAFTS[craft].verb, run: () => onForge(making, chosen) }
@@ -188,7 +188,7 @@ export function Forge({
             {"upgrade" in mode && (
               <p className="text-zinc-200">
                 {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {upgradedPower(kind, mode.upgrade.power, sum)}, upgrade{" "}
-                {mode.upgrade.grade + 1} of {IMPROVE.maxGrades}. Success chance {upgradeChance(skill, count, mode.upgrade.grade)}%. If it fails, the
+                {mode.upgrade.grade + 1} of {IMPROVE.maxGrades}. Success chance {upgradeChance(skill, count)}%. If it fails, the
                 materials are lost but the piece is safe.
               </p>
             )}
@@ -224,7 +224,7 @@ export function Forge({
         </>
       )}
       <p className="text-xs text-zinc-600">
-        Success chance is {CRAFTS[craft].skillName} × {SMITHING.chanceFactor} / number of pieces (10–90%). More pieces make stronger gear
+        Success chance is {CRAFTS[craft].skillName} / number of pieces (10–90%). More pieces make stronger gear
         and grow the skill faster, but fail more often.
       </p>
     </div>

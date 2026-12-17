@@ -6,6 +6,8 @@ export type ElixirPart = (typeof ELIXIR_PARTS)[number];
 export const ALCHEMY = {
   /** Each ingredient's power is multiplied by this in the elixir. */
   brewFactor: 2,
+  /** Alchemy stops growing here (as in the old game). */
+  maxSkill: 2000,
   /** At most this many ingredients in one brew. */
   maxIngredients: 20,
   /** Success (%) = skill × successPerSkill / ingredients (rounded up), within min..max. As in the old game: Alchemy / ingredients. */

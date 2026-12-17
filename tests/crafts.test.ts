@@ -57,17 +57,20 @@ describe("upgrading and tempering", () => {
     expect(materialSum("hat", 20)).toBe(100);
     expect(upgradedPower("hat", 20, 44)).toBe(24);
     expect(upgradedPower("boots", 30, 100)).toBe(30);
-    expect(upgradeChance(10, 3, 0)).toBe(10);
-    expect(upgradeChance(10, 3, 4)).toBe(5);
-    expect(upgradeChance(100, 2, 1)).toBe(75);
+    // As in the old game: skill / pieces, whatever the grade.
+    expect(upgradeChance(10, 3)).toBe(10);
+    expect(upgradeChance(100, 2)).toBe(50);
+    expect(upgradeChance(300, 2)).toBe(90);
   });
 
   it("tempering with nut oil", () => {
     expect(oilStrength(9)).toBe(3);
     expect(temperGain("weapon", 30)).toBe(30);
     expect(temperGain("hat", 30)).toBe(7);
-    expect(temperChance(10, 10, 20, 3)).toBe(16);
-    expect(temperChance(1, 1, 2000, 10)).toBe(5);
+    // As in the old game: smith 100, alchemist 100, a sword of 100 and oil 10 → 10%.
+    expect(temperChance(100, 100, 100, 10)).toBe(10);
+    expect(temperChance(300, 300, 100, 10)).toBe(90);
+    expect(temperChance(1, 1, 2000, 10)).toBe(10);
     expect(checkNuts({ hazelnut: 2, walnut: 1, cedar_nut: 1 })).toMatchObject({ ok: true, sum: 80 });
     expect(checkNuts({ copper_ore: 1 })).toMatchObject({ ok: false });
   });

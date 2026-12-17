@@ -23,10 +23,11 @@ describe("nature", () => {
   });
 
   it("far lands give better herbs and wood", () => {
-    expect(herbChance(10)).toBe(50);
-    expect(herbChance(300)).toBe(95);
-    expect(herbUpChance(10)).toBe(2); // 20 / skill
-    expect(herbUpChance(100)).toBe(0.2);
+    expect(herbChance(10)).toBe(100); // picking always works
+    expect(herbChance(300)).toBe(100);
+    expect(herbUpChance(10)).toBe(1); // 10 / skill
+    expect(herbUpChance(100)).toBe(0.1);
+    expect(herbUpChance(2000)).toBe(0);
     expect(gatherHerb(100, 5, top).item).toBe("ergot");
     expect(gatherHerb(100, 200, top).item).toBe("male_fern");
     for (let i = 1; i <= 2000; i += 7) {
@@ -67,8 +68,8 @@ describe("nature", () => {
     expect(catchFish(10, always).item).toBe("gudgeon");
     expect(catchFish(10, top).item).toBe("tiny_pearl");
     expect(catchFish(60, top).item).toBe("river_pearl");
-    expect(fishWait(10)).toBe(30);
-    expect(fishWait(400)).toBe(10);
+    expect(fishWait(10)).toBe(75); // 300 / ⌈√skill⌉
+    expect(fishWait(400)).toBe(15);
   });
 
 

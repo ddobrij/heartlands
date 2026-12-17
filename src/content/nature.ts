@@ -207,21 +207,25 @@ export function patchAt(x: number, y: number): Patch | undefined {
 }
 
 export const NATURE = {
-  /** Herbalism grows after a find with chance herbUpPerSkill / skill %. */
-  herbUpPerSkill: 20,
-  /** Herbs: chance (%) to find something = base + skill, at most max. */
-  herbChanceBase: 40,
-  herbChanceMax: 95,
+  /** Herbalism grows after a find with chance herbUpPerSkill / skill % (as in the old game: 1 / skill × 10). */
+  herbUpPerSkill: 10,
+  /** Herbs: chance (%) to find something = base + skill, at most max. As in the old game: picking always works. */
+  herbChanceBase: 100,
+  herbChanceMax: 100,
+  /** Tops of the land skills, as in the old game. */
+  herbalismMax: 2000,
+  woodcuttingMax: 2000,
+  fishingMax: 500,
   /** Chopping a tree costs stamina. */
   chopStamina: 2,
-  /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds. */
-  fishSeconds: 120,
-  fishMinSeconds: 10,
-  /** A picked herb tile grows back after this many minutes, a felled tree after these… */
+  /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds (as in the old game: 300 / ⌈√skill⌉). */
+  fishSeconds: 300,
+  fishMinSeconds: 1,
+  /** A picked herb tile grows back after this many minutes, a felled tree after these (as in the old game: 10 minutes and 1 hour)… */
   herbRegrowMinutes: 10,
-  treeRegrowMinutes: 25,
-  /** …and faster with skill: at regrowSkillMax (Herbalism or Woodcutting) only this share of the time. */
-  regrowMinShare: 0.5,
+  treeRegrowMinutes: 60,
+  /** …and faster with skill: at regrowSkillMax (Herbalism or Woodcutting) only this share of the time. 1 = never faster, as in the old game. */
+  regrowMinShare: 1,
   regrowSkillMax: 300,
 };
 

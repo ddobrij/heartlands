@@ -9,6 +9,7 @@ import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { NotEnough, countsText, giveItems, saveCharacter, takeItems, BagFull, ensureRoom } from "./inventory";
 import { ALL_ORES } from "@/content/smithing";
+import { ALCHEMY } from "@/content/alchemy";
 import { skillUpChance, skillUpXp } from "./gathering";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
@@ -250,7 +251,7 @@ export async function changeGear(request: Request) {
       const skill = character[craft];
       let data: Record<string, unknown> = {};
       let change: Record<string, unknown> | null = null;
-      if (lucky.chance(upgradeChance(skill, check.count, piece.grade))) {
+      if (lucky.chance(upgradeChance(skill, check.count))) {
         const power = upgradedPower(piece.kind, piece.power, check.power);
         const grow = gearDurability(power) - gearDurability(piece.power);
         change = {
@@ -291,11 +292,12 @@ export async function changeGear(request: Request) {
         done = true;
         const level = piece.level + poisonLevel(herbs.strength);
         log = `You coat the ${piece.name} with poison (strength ${herbs.strength}). Each blow will burn for ${poisonDamage(herbs.strength)}. Level ${level}.`;
-        if (serverRng.chance(skillUpChance(character.alchemy))) {
-          const xp = skillUpXp(character.alchemy + 1);
+        // As in the old game, a good poisoning trains the weaponsmith, not the alchemist.
+        if (serverRng.chance(skillUpChance(character.smithing, SMITHING.maxSkill))) {
+          const xp = skillUpXp(character.smithing + 1);
           const p = addExperience(character, xp);
-          data = { alchemy: character.alchemy + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
-          extra.push(`Alchemy grows to ${character.alchemy + 1}! +${xp} experience.`);
+          data = { smithing: character.smithing + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
+          extra.push(`Smithing grows to ${character.smithing + 1}! +${xp} experience.`);
           if (p.levelsGained > 0) extra.push(`Level up! You are now level ${p.level}.`);
         }
       } else {
@@ -325,7 +327,7 @@ export async function changeGear(request: Request) {
       if (lucky.chance(temperChance(skill, character.alchemy, piece.power, oil))) {
         power = Math.min(powerCap(piece.kind), piece.power + temperGain(piece.kind, oil));
         log = `You rub hot oil (strength ${oil}) into the ${piece.name}: ${GEAR[piece.kind].stat} ${piece.power} → ${power}. Its level stays ${piece.level}.`;
-        if (serverRng.chance(skillUpChance(character.alchemy))) {
+        if (serverRng.chance(skillUpChance(character.alchemy, ALCHEMY.maxSkill))) {
           const xp = skillUpXp(character.alchemy + 1);
           const p = addExperience(character, xp);
           data = { alchemy: character.alchemy + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };

@@ -171,13 +171,17 @@ export const SIGNATURES: Signature[] = [
 ];
 
 export const RUNECRAFT = {
-  /** Carving a rune: chance = base + Jewelcraft × perSkill − rune level × perLevel, within [min, max]. Failure loses the stone. */
-  carveBase: 40,
+  /** Carving a rune: chance = base + Jewelcraft × perSkill − rune level × perLevel, within [min, max]. Failure loses the stone. As in the old game: the skill, at most 90%. */
+  carveBase: 0,
   carvePerSkill: 1,
-  carvePerLevel: 3,
-  carveMin: 5,
+  carvePerLevel: 0,
+  carveMin: 1,
   carveMax: 90,
-  /** Signing: chance = Enchanting × signFactor / number of runes, at most signMax. Failure loses the runes. */
-  signFactor: 5,
+  /** Jewelcraft grows after a carved rune with this chance (%), whatever the skill (as in the old game). */
+  carveSkillUp: 2,
+  /** Signing: chance = Enchanting × signFactor / number of runes (rounded up), at most signMax. Failure loses the runes. As in the old game: skill / runes. */
+  signFactor: 1,
   signMax: 90,
+  /** Tops: Enchanting goes to 2000 (as in the old game); Jewelcraft keeps the usual 300. */
+  enchantingMax: 2000,
 };

@@ -287,8 +287,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <>
         <P>
           The Jeweller carves letter-runes from rune stones. An enchanter spells a word with them on a clean weapon, bow, staff, armour or shield (no
-          gems, not tempered, not poisoned). Signing chance = Enchanting × {RUNECRAFT.signFactor} / number of runes, at most {RUNECRAFT.signMax}%. The
-          piece grows stronger and gains the word&apos;s bonus plus each rune&apos;s own bonus.
+          gems, not tempered, not poisoned). Signing chance = Enchanting / number of runes, at most {RUNECRAFT.signMax}%; after a good signature
+          Enchanting grows with a chance of 100 × runes / skill %. The piece grows stronger and gains the word&apos;s bonus plus each rune&apos;s own bonus.
         </P>
         <H>Signatures</H>
         {SIGNATURES.filter((s) => !s.cls).map((s) => (
@@ -423,8 +423,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         chopping. Near every city lie a herb glade and a grove ({3} × {3} tiles) where every tile has them; they are marked on the map.
       </Small>
       <Small>
-        A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes, a felled tree in {NATURE.treeRegrowMinutes}; the higher your Herbalism or
-        Woodcutting, the sooner (at {NATURE.regrowSkillMax}, in half the time).
+        A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes, a felled tree in {NATURE.treeRegrowMinutes}, whatever your skill.
       </Small>
       <Small>
         Herbs and nuts can be eaten straight from the bag: a herb gives its own power (health, mana, stamina, or attack or defense for the next fight), a

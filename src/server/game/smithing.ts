@@ -65,7 +65,7 @@ export function forgeChance(skill: number, metalCount: number) {
 /** Chance (%) of a new skill point after a success: more metals at once, more likely. */
 export function smithSkillUpChance(skill: number, metalCount: number) {
   if (skill >= SMITHING.maxSkill) return 0;
-  return Math.min(100, Math.ceil((100 * metalCount) / skill));
+  return Math.min(100, Math.ceil((SMITHING.skillUpPerPiece * metalCount) / Math.max(1, skill)));
 }
 
 export function gearName(kind: GearKind, power: number) {
@@ -175,8 +175,9 @@ export function upgradedPower(kind: GearKind, power: number, sum: number) {
   return Math.min(powerCap(kind), Math.max(power + 1, next));
 }
 
-export function upgradeChance(skill: number, pieces: number, grade: number) {
-  const raw = Math.ceil((skill * SMITHING.chanceFactor) / pieces / (grade + 1));
+/** As in the old game: an upgrade is as hard as making a piece, whatever its grade. */
+export function upgradeChance(skill: number, pieces: number) {
+  const raw = Math.ceil((skill * SMITHING.chanceFactor) / pieces);
   return Math.min(IMPROVE.chanceMax, Math.max(IMPROVE.chanceMin, raw));
 }
 
