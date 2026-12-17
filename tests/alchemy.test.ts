@@ -30,13 +30,17 @@ describe("alchemy", () => {
   });
 
   it("more ingredients: harder brew, faster skill", () => {
-    expect(brewChance(10, 1)).toBe(50);
-    expect(brewChance(10, 5)).toBe(10);
+    // As in the old game: success = Alchemy / ingredients (rounded up), 10..90%.
+    expect(brewChance(10, 1)).toBe(10);
+    expect(brewChance(101, 10)).toBe(11);
     expect(brewChance(100, 1)).toBe(90);
-    expect(brewSkillUpChance(10, 1)).toBe(0.5); // 1 herb at skill 10: 0.5%
-    expect(brewSkillUpChance(10, 20)).toBe(10); // a full pot at skill 10: 10%
-    expect(brewSkillUpChance(100, 20)).toBe(1); // every next point is harder
-    expect(brewSkillUpChance(400, 1)).toBe(0.01);
+    expect(brewChance(2000, 20)).toBe(90);
+    // Skill-up = 1 / (skill / (ingredients × 5)): skill 200 and 2 herbs → 5%, 10 herbs → 25%.
+    expect(brewSkillUpChance(200, 2)).toBe(5);
+    expect(brewSkillUpChance(200, 10)).toBe(25);
+    expect(brewSkillUpChance(100, 20)).toBe(100);
+    expect(brewSkillUpChance(10, 1)).toBe(50);
+    expect(brewSkillUpChance(2000, 1)).toBe(0.25);
   });
 
   it("drinking fills up to the max and stacks fight bonuses", () => {

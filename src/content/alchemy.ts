@@ -8,13 +8,13 @@ export const ALCHEMY = {
   brewFactor: 2,
   /** At most this many ingredients in one brew. */
   maxIngredients: 20,
-  /** Success (%) = skill × successPerSkill / ingredients, within min..max. */
-  successPerSkill: 5,
+  /** Success (%) = skill × successPerSkill / ingredients (rounded up), within min..max. As in the old game: Alchemy / ingredients. */
+  successPerSkill: 1,
   successMin: 10,
   successMax: 90,
-  /** Skill-up chance (%) after a good brew = ingredients × this / skill, at most skillUpMax. */
-  skillUpPerIngredient: 5,
-  skillUpMax: 50,
+  /** Skill-up chance (%) after a good brew = ingredients × this / skill, at most skillUpMax. As in the old game: 1 / (skill / (ingredients × 5)), a share, so × 500 in %. */
+  skillUpPerIngredient: 500,
+  skillUpMax: 100,
   /** A poisonous herb in the pot explodes: damage = poison × this (never below 1 health). */
   blastFactor: 2,
   /** The pawnshop pays this much gold per point of an elixir. */

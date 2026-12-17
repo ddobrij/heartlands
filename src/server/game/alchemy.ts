@@ -43,7 +43,7 @@ export function brewResult(items: Ingredients) {
 }
 
 export function brewChance(skill: number, count: number) {
-  return clamp(Math.floor((skill * ALCHEMY.successPerSkill) / count), ALCHEMY.successMin, ALCHEMY.successMax);
+  return clamp(Math.ceil((skill * ALCHEMY.successPerSkill) / count), ALCHEMY.successMin, ALCHEMY.successMax);
 }
 
 export function brewSkillUpChance(skill: number, count: number) {

@@ -364,8 +364,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           vial&apos;s full strength, through any hide. Vials do nothing outside a fight and in duels.
         </P>
         <P>
-          Alchemy grows after a good brew with a chance of ingredients × {ALCHEMY.skillUpPerIngredient} / skill % (at most {ALCHEMY.skillUpMax}%): a full
-          pot of {ALCHEMY.maxIngredients} at Alchemy 10 gives 10%, at 100 only 1%. Every next point is harder.
+          A brew succeeds with a chance of Alchemy / ingredients % ({ALCHEMY.successMin}% to {ALCHEMY.successMax}%). Alchemy grows after a good brew
+          with a chance of ingredients × {ALCHEMY.skillUpPerIngredient} / skill % (at most {ALCHEMY.skillUpMax}%): at Alchemy 100 one herb gives 5%,
+          {ALCHEMY.maxIngredients} herbs give 100% but brew only one time in ten. Every next point is harder.
         </P>
         <H>Weaponsmith&apos;s Forge</H>
         <P>
