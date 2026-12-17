@@ -121,6 +121,8 @@ export function GameScreen({
   const [houseAt, setHouseAt] = useState<string | null>(null);
   // The hero you tapped: their screen replaces the place until you act or go back.
   const [foe, setFoe] = useState<Foe | null>(null);
+  // "» Equipment" opened from a workshop: the gear page stands in for that workshop until "« Back".
+  const [gearFrom, setGearFrom] = useState<View | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [loot, setLoot] = useState<Loot[]>([]);
@@ -175,6 +177,7 @@ export function GameScreen({
   );
 
   const goHome = () => {
+    setGearFrom(null);
     setView("here");
     setFoe(null);
     window.scrollTo({ top: 0 });
@@ -182,8 +185,52 @@ export function GameScreen({
 
   const back = (
     <Menu>
-      <Act onClick={() => setView("here")}>« Back</Act>
+      <Act
+        onClick={() => {
+          setGearFrom(null);
+          setView("here");
+        }}
+      >
+        « Back
+      </Act>
     </Menu>
+  );
+
+  // Workshops where gear is made: a link to put it on or take it off without leaving.
+  const gearOpen = gearFrom === view;
+  const openGear = () => {
+    setGearFrom(view);
+    window.scrollTo({ top: 0 });
+  };
+  const workshopBack = (
+    <Menu>
+      <Act onClick={openGear}>» Equipment</Act>
+      <Act
+        onClick={() => {
+          setGearFrom(null);
+          setView("here");
+        }}
+      >
+        « Back
+      </Act>
+    </Menu>
+  );
+  const gearPage = (
+    <>
+      {messages}
+      <Equipment c={c} busy={busy} act={act} onBag={() => setView("bag")} />
+      <Divider />
+      <Menu>
+        <Act
+          onClick={() => {
+            setGearFrom(null);
+            window.scrollTo({ top: 0 });
+          }}
+        >
+          « Back
+        </Act>
+      </Menu>
+    </>
   );
 
   return (
@@ -238,7 +285,9 @@ export function GameScreen({
         </>
       )}
 
-      {!c.fight && view === "forge" && (
+      {!c.fight && view === "forge" && gearOpen && gearPage}
+
+      {!c.fight && view === "forge" && !gearOpen && (
         <>
           <Forge
             c={c}
@@ -255,12 +304,15 @@ export function GameScreen({
           />
           {messages}
           <Divider />
-          {back}
+          {workshopBack}
         </>
       )}
 
+      {!c.fight && view === "building" && gearOpen && gearPage}
+
       {!c.fight &&
         view === "building" &&
+        !gearOpen &&
         c.inCity &&
         cityTile(c.x, c.y, c.city).building && (
           <>
@@ -272,7 +324,7 @@ export function GameScreen({
               messages={messages}
             />
             <Divider />
-            {back}
+            {cityTile(c.x, c.y, c.city).building === "jeweller" ? workshopBack : back}
           </>
         )}
 
