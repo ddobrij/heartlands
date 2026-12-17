@@ -215,15 +215,16 @@ export const NATURE = {
   /** Tops of the land skills, as in the old game. */
   herbalismMax: 2000,
   woodcuttingMax: 2000,
-  fishingMax: 500,
+  /** Fishing keeps our own top (the old game had 500). */
+  fishingMax: 300,
   /** Chopping a tree costs stamina. */
   chopStamina: 2,
-  /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds (as in the old game: 300 / ⌈√skill⌉). */
-  fishSeconds: 300,
-  fishMinSeconds: 1,
-  /** A picked herb tile grows back after this many minutes, a felled tree after these (as in the old game: 10 minutes and 1 hour)… */
+  /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds (our own, faster than the old game's 300). */
+  fishSeconds: 120,
+  fishMinSeconds: 10,
+  /** A picked herb tile grows back after this many minutes (as in the old game), a felled tree after these (ours; the old game had an hour)… */
   herbRegrowMinutes: 10,
-  treeRegrowMinutes: 60,
+  treeRegrowMinutes: 25,
   /** …and faster with skill: at regrowSkillMax (Herbalism or Woodcutting) only this share of the time. 1 = never faster, as in the old game. */
   regrowMinShare: 1,
   regrowSkillMax: 300,

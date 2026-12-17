@@ -27,10 +27,10 @@ describe("bag size", () => {
 });
 
 describe("regrowth", () => {
-  it("herbs in 10 minutes, trees in an hour, whatever the skill (as in the old game)", () => {
+  it("herbs in 10 minutes, trees in 25, whatever the skill", () => {
     expect(regrowSeconds("herbs", 0)).toBe(600);
-    expect(regrowSeconds("wood", 0)).toBe(3600);
+    expect(regrowSeconds("wood", 0)).toBe(1500);
     expect(regrowSeconds("herbs", NATURE.regrowSkillMax)).toBe(600);
-    expect(regrowSeconds("wood", 1000)).toBe(3600);
+    expect(regrowSeconds("wood", 1000)).toBe(1500);
   });
 });

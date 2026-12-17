@@ -68,8 +68,8 @@ describe("nature", () => {
     expect(catchFish(10, always).item).toBe("gudgeon");
     expect(catchFish(10, top).item).toBe("tiny_pearl");
     expect(catchFish(60, top).item).toBe("river_pearl");
-    expect(fishWait(10)).toBe(75); // 300 / ⌈√skill⌉
-    expect(fishWait(400)).toBe(15);
+    expect(fishWait(10)).toBe(30);
+    expect(fishWait(400)).toBe(10);
   });
 
 
