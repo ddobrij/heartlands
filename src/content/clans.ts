@@ -3,7 +3,7 @@
 
 export const CLAN = {
   /** Founding a clan costs this much gold (paid in the Guild Hall). */
-  foundPrice: 150_000,
+  foundPrice: 300_000,
   /** A founder must be at least this level. */
   foundLevel: 10,
   /** No limit on how many heroes a clan has. Description and rules, written by the leader and deputies: */
