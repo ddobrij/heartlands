@@ -108,6 +108,13 @@ export const RECIPES: { make: string; skill: number; parts: Record<string, numbe
   { make: "boulder_of_luck", skill: 60, parts: { stone_of_luck: 5 } },
   { make: "rock_of_luck", skill: 100, parts: { boulder_of_luck: 5 } },
   { make: "crystal_of_happiness", skill: 120, parts: { shard_of_knowledge: 1, stone_of_knowledge: 1, boulder_of_knowledge: 1, shard_of_luck: 1, stone_of_luck: 1, boulder_of_luck: 1 } },
+  // Five hearts of one creature make its soul.
+  { make: "soul_of_a_demon", skill: 100, parts: { heart_of_a_demon: 5 } },
+  { make: "soul_of_an_angel", skill: 100, parts: { heart_of_an_angel: 5 } },
+  { make: "soul_of_a_seraph", skill: 100, parts: { heart_of_a_seraph: 5 } },
+  { make: "soul_of_a_phoenix", skill: 100, parts: { heart_of_a_phoenix: 5 } },
+  { make: "soul_of_a_unicorn", skill: 100, parts: { heart_of_a_unicorn: 5 } },
+  { make: "soul_of_a_dragon", skill: 100, parts: { heart_of_a_dragon: 5 } },
 ];
 
 /** Breaking a worn artifact at the Jeweller: gems of its main stone and shards, by its level. */

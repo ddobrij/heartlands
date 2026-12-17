@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOOT_ARTIFACTS, itemLevel, lootChance } from "@/content/loot";
 import { ITEMS, type ItemDef } from "@/content/items";
+import { RECIPES } from "@/content/jewels";
 import { rollWildLoot } from "@/server/game/combat";
 
 const top = { int: (_: number, max: number) => max, chance: () => true };
@@ -21,6 +22,7 @@ describe("wild loot", () => {
     expect(itemLevel("heart_of_a_demon")).toBe(35);
     expect(itemLevel("heart_of_a_phoenix")).toBe(42);
     for (const k of ["soul_of_an_angel", "heart_of_a_unicorn", "dragon_tongue"] as const) expect(LOOT_ARTIFACTS).toContain(k);
+    expect(RECIPES.find((r) => r.make === "soul_of_a_phoenix")?.parts).toEqual({ heart_of_a_phoenix: 5 });
   });
 
   it("the chance is √Ripper %", () => {
