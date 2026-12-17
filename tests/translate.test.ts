@@ -79,3 +79,21 @@ describe("bonus lists", () => {
     expect(tr("Experience +30%, Gold +30%")).toBe("Опыт +30%, Золото +30%");
   });
 });
+
+describe("news of 2026-12-17", () => {
+  const tr = makeTranslator(RU);
+  it("shows the whole outage letter in Russian, line breaks kept", () => {
+    const t = tr("Dear heroes of Heartlands!\n\nWe want to be honest about what happened. For a while the game was unavailable: our game server has a monthly data limit, and we went over it. The game is growing, with more heroes and more actions every day, and the server was loading the same hero data again and again far too often. Because of that, the limit ran out sooner than we expected.\n\nWe sincerely apologise for the trouble and for the interrupted journeys. Thank you for your patience!\n\nWhat we have done:\n- Moved to a bigger plan with plenty of headroom, so this limit will not stop the game again.\n- We are reworking the server so it stops loading data it does not need. The game will run faster and more smoothly.\n- Every day we make a backup copy of the whole game, so every hero's progress is safe.\n\nA reminder: Heartlands is on testnet. We are testing the game together with you, so sometimes there are outages, bugs and balance changes. Your reports help us a lot to find them.\n\nMost importantly: all your progress is kept exactly as it is. Levels, experience, gold, items, houses and everything else stay with you and will not be lost.\n\nIf you notice anything strange or something is missing, send us a letter or write on the forum, and we will sort it out.\n\nThank you for being with us!\nThe Heartlands team");
+    expect(t?.startsWith("Дорогие герои Heartlands!\n\nХотим честно")).toBe(true);
+    expect(t?.endsWith("Команда Heartlands")).toBe(true);
+    expect(tr("Why the game was down — and what's next")).toBe("Почему игра не работала — и что дальше");
+  });
+});
+
+describe("news of 2026-12-17 in Spanish", async () => {
+  const { ES } = await import("@/lib/i18n/es");
+  it("stays English", () => {
+    const t = makeTranslator(ES)("Why the game was down — and what's next");
+    expect(t === null || t === "Why the game was down — and what's next").toBe(true);
+  });
+});
