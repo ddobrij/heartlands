@@ -8,7 +8,7 @@ const worn = (Object.keys(ITEMS) as ItemKey[]).filter((k) => (ITEMS[k] as ItemDe
 
 describe("artifact breakdown and crystals", () => {
   // Knowledge and Luck stones hold no gem stat: they cannot be broken.
-  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || k === "heartstone" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
+  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || k === "heartstone" || k === "ring_of_fair_balance" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
   it("every worn artifact but the Horn and Knowledge/Luck stones breaks into real items", () => {
     expect(breakdownOf("champions_horn", rng)).toBeNull();
     expect(breakdownOf("iron_ore", rng)).toBeNull();
@@ -82,5 +82,16 @@ describe("Heartstone", () => {
     expect(isUnique("heartstone")).toBe(true);
     const b = artifactBonus({ art1: "heartstone" });
     expect([b.xp, b.life, b.mana, b.stamina]).toEqual([100, 111, 111, 111]);
+  });
+});
+
+describe("Ring of Fair Balance", () => {
+  it("is unique, never drops and adds experience, Ripper and Hunting %", async () => {
+    const { isUnique, artifactBonus } = await import("@/server/game/jewels");
+    const { LOOT_ARTIFACTS } = await import("@/content/loot");
+    expect(isUnique("ring_of_fair_balance")).toBe(true);
+    expect(LOOT_ARTIFACTS).not.toContain("ring_of_fair_balance");
+    const b = artifactBonus({ art1: "ring_of_fair_balance" });
+    expect([b.xp, b.ripper, b.hunting]).toEqual([100, 44, 44]);
   });
 });

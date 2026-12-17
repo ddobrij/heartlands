@@ -3,6 +3,7 @@ import { MONSTERS } from "@/content/monsters";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { rollEncounter } from "@/server/game/combat";
+import { gearBonus } from "@/server/game/smithing";
 import { loadAction } from "@/server/game/load";
 import { serverRng } from "@/server/game/rng";
 import { Conflict, loadView } from "@/server/game/view";
@@ -26,7 +27,9 @@ export async function POST(request: Request) {
 
   // On the world map a monster may jump at you.
   const back = character.prevX === result.x && character.prevY === result.y;
-  const monster = character.inCity ? null : rollEncounter(result.x, result.y, serverRng, back, character.hunting);
+  // Worn things (Ring of Fair Balance) make the Hunting skill count some % higher.
+  const hunting = Math.round(character.hunting * (1 + gearBonus(character.gear, 1, character).hunting / 100));
+  const monster = character.inCity ? null : rollEncounter(result.x, result.y, serverRng, back, hunting);
 
   try {
     await db.$transaction(async (tx) => {

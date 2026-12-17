@@ -50,7 +50,7 @@ export function canSet(gems: string[], gem: string): string | null {
 /** All worn-artifact keys, by level. */
 /** Rare-recipe artifacts never come out of melting. */
 /** One-of-a-kind artifacts (boss drops and custom pieces): not made, melted or broken, one worn at a time. */
-export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", "star_of_heaven", "heartstone"];
+export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", "star_of_heaven", "heartstone", "ring_of_fair_balance"];
 export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && !ONE_OF_A_KIND.includes(k) && !RECIPES.some((r) => r.make === k));
 
 /** Melting 3 identical artifacts: a random artifact up to Jewelcraft / 2 levels. */
@@ -60,7 +60,7 @@ export function meltArtifacts(skill: number, rng: Rng): ItemKey {
   return open[rng.int(0, open.length - 1)];
 }
 
-export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, stamina: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0 });
+export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, stamina: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0, hunting: 0 });
 
 /** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
 /** Unique: boss drops and custom pieces only. Crafted artifacts are not unique: wear as many as you like. */
