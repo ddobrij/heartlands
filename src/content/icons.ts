@@ -30,6 +30,18 @@ const MUSHROOMS = new Set(["porcini", "death_cap"]);
 
 const SPECIAL: Record<string, IconRef> = {
   arrow: { name: "arrow-cluster", tint: "text-zinc-300" },
+  heart_of_a_demon: { name: "hearts", tint: "text-rose-400" },
+  heart_of_an_angel: { name: "hearts", tint: "text-rose-400" },
+  heart_of_a_seraph: { name: "hearts", tint: "text-rose-400" },
+  heart_of_a_phoenix: { name: "hearts", tint: "text-rose-400" },
+  heart_of_a_unicorn: { name: "hearts", tint: "text-rose-400" },
+  heart_of_a_dragon: { name: "hearts", tint: "text-rose-400" },
+  soul_of_a_demon: { name: "ghost", tint: "text-sky-200" },
+  soul_of_an_angel: { name: "ghost", tint: "text-sky-200" },
+  soul_of_a_seraph: { name: "ghost", tint: "text-sky-200" },
+  soul_of_a_phoenix: { name: "ghost", tint: "text-sky-200" },
+  soul_of_a_unicorn: { name: "ghost", tint: "text-sky-200" },
+  soul_of_a_dragon: { name: "ghost", tint: "text-sky-200" },
   old_boot: { name: "leather-boot", tint: "text-amber-700" },
   snapping_turtle: { name: "turtle", tint: "text-emerald-500" },
   victors_laurel: { name: "laurel-crown", tint: "text-amber-300" },

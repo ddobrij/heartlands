@@ -15,6 +15,14 @@ describe("wild loot", () => {
     expect(itemLevel("starsteel_band")).toBe(50);
   });
 
+  it("hearts, souls and dragon parts drop at their own level", () => {
+    expect(itemLevel("soul_of_a_demon")).toBe(50);
+    expect(itemLevel("dragon_paw")).toBe(50);
+    expect(itemLevel("heart_of_a_demon")).toBe(35);
+    expect(itemLevel("heart_of_a_phoenix")).toBe(42);
+    for (const k of ["soul_of_an_angel", "heart_of_a_unicorn", "dragon_tongue"] as const) expect(LOOT_ARTIFACTS).toContain(k);
+  });
+
   it("the chance is √Ripper %", () => {
     expect(lootChance(100)).toBe(10);
     expect(lootChance(300)).toBeCloseTo(17.32);

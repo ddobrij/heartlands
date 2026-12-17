@@ -120,7 +120,7 @@ export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?:
 export function bonusText(b: Bonus) {
   return (Object.entries(b) as [BonusStat, number][])
     .filter(([, n]) => n)
-    .map(([s, n]) => `${STAT_LABEL[s] ?? s} +${n}${PERCENT_STATS.includes(s) ? "%" : ""}`)
+    .map(([s, n]) => `${STAT_LABEL[s] ?? s} ${n > 0 ? "+" : "−"}${Math.abs(n)}${PERCENT_STATS.includes(s) ? "%" : ""}`)
     .join(", ");
 }
 

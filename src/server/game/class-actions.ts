@@ -19,8 +19,10 @@ type Hero = { level: number; hp: number; mana: number; stamina: number; lifeBonu
 /** A new class, a mastery or the Unbinder: stats go back to a fresh hero's and every point is free to spend again. Gear life, mana and stamina stay. */
 function freshStats(c: Hero) {
   const maxHp = STARTING_STATS.maxHp + c.lifeBonus;
-  const maxMana = STARTING_STATS.maxMana + c.manaBonus;
+  // A mana minus (Demon's Soul) stops at 0; the bonus keeps what was really taken.
+  const maxMana = Math.max(0, STARTING_STATS.maxMana + c.manaBonus);
   return {
+    manaBonus: maxMana - STARTING_STATS.maxMana,
     strength: STARTING_STATS.strength,
     agility: STARTING_STATS.agility,
     attack: STARTING_STATS.attack,

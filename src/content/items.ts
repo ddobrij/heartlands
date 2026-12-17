@@ -408,6 +408,22 @@ export const ITEMS = {
   sunfire_amulet_of_the_hedgehog: { name: "Sunfire Amulet of the Hedgehog", description: "Whoever strikes it gets pricked.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { life: 144, reflect: 6 } } },
   sunfire_ring_of_the_lion: { name: "Sunfire Ring of the Lion", description: "Brave in every way.", price: 2040, group: "artifact", wear: { slot: "ring", level: 50, bonus: { attack: 70, defense: 68, life: 68 } } },
   sunfire_bracelet_of_the_bear: { name: "Sunfire Bracelet of the Bear", description: "For those who hit hard and ask later.", price: 2040, group: "artifact", wear: { slot: "bracelet", level: 50, bonus: { attack: 103, strength: 103 } } },
+
+  // Parts of great creatures: hearts (bracelets), souls (amulets), the dragon's paw and tongue (rings).
+  heart_of_a_demon: { name: "Heart of a Demon", description: "Black and still smouldering. Strength that eats at the mind.", price: 1155, group: "artifact", wear: { slot: "bracelet", level: 35, bonus: { strength: 50, mana: -50 } } },
+  heart_of_an_angel: { name: "Heart of an Angel", description: "It glows softly and beats on its own.", price: 1400, group: "artifact", wear: { slot: "bracelet", level: 40, bonus: { life: 75, strength: 75 } } },
+  heart_of_a_seraph: { name: "Heart of a Seraph", description: "Light as a feather, bright as a candle.", price: 1400, group: "artifact", wear: { slot: "bracelet", level: 40, bonus: { mana: 75, agility: 75 } } },
+  heart_of_a_phoenix: { name: "Heart of a Phoenix", description: "Hot ash around a living ember.", price: 1500, group: "artifact", wear: { slot: "bracelet", level: 42, bonus: { strength: 75, agility: 75 } } },
+  heart_of_a_unicorn: { name: "Heart of a Unicorn", description: "Silver-white and pure. It calms whoever holds it.", price: 1400, group: "artifact", wear: { slot: "bracelet", level: 40, bonus: { life: 75, mana: 75 } } },
+  heart_of_a_dragon: { name: "Heart of a Dragon", description: "Heavy as a stone and covered in scales.", price: 2040, group: "artifact", wear: { slot: "bracelet", level: 50, bonus: { defense: 100 } } },
+  dragon_paw: { name: "Dragon Paw", description: "A clawed paw bound in gold. It strikes for you.", price: 2040, group: "artifact", wear: { slot: "ring", level: 50, bonus: { attack: 100 } } },
+  dragon_tongue: { name: "Dragon Tongue", description: "Still warm and forked. Its fire runs in your arms.", price: 2040, group: "artifact", wear: { slot: "ring", level: 50, bonus: { strength: 100 } } },
+  soul_of_an_angel: { name: "Soul of an Angel", description: "A white light in a crystal. It sings when you fight.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { life: 100, strength: 100 } } },
+  soul_of_a_seraph: { name: "Soul of a Seraph", description: "Six tiny wings of light flutter inside.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { mana: 100, agility: 100 } } },
+  soul_of_a_phoenix: { name: "Soul of a Phoenix", description: "A flame that never goes out.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { strength: 100, agility: 100 } } },
+  soul_of_a_unicorn: { name: "Soul of a Unicorn", description: "Moonlight caught in silver.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { life: 100, mana: 100 } } },
+  soul_of_a_dragon: { name: "Soul of a Dragon", description: "Golden eyes open inside the stone, then close.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { agility: 100 } } },
+  soul_of_a_demon: { name: "Soul of a Demon", description: "It whispers of power and takes your magic as the price.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { strength: 150, mana: -150 } } },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemKey = keyof typeof ITEMS;

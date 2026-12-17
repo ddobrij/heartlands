@@ -27,9 +27,11 @@ export async function syncLife(tx: Tx, characterId: string) {
       mana: Math.min(c.mana, maxMana),
       maxStamina,
       stamina: Math.min(c.stamina, maxStamina),
-      lifeBonus: b.life,
-      manaBonus: b.mana,
-      staminaBonus: b.stamina,
+      // What was really moved in: a minus (Demon's Soul) cannot push a maximum below its floor,
+      // so taking the piece off later gives back only what it took.
+      lifeBonus: c.lifeBonus + (maxHp - c.maxHp),
+      manaBonus: c.manaBonus + (maxMana - c.maxMana),
+      staminaBonus: c.staminaBonus + (maxStamina - c.maxStamina),
       version: { increment: 1 },
     },
   });
