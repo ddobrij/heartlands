@@ -37,7 +37,7 @@ import {
   type MetalCounts,
 } from "./smithing";
 import { Conflict, loadView } from "./view";
-import { syncLife } from "./equipment";
+import { WORN_TEXT, syncLife } from "./equipment";
 
 const metalsText = (metals: MetalCounts) => countsText(metals);
 
@@ -193,6 +193,8 @@ export async function changeGear(request: Request) {
   const piece = await db.gear.findFirst({ where: { id: body.id, ownerId: character.id, stored: null } });
   if (!piece || !isGearKind(piece.kind)) return jsonError("You do not have that.", 404);
   if (piece.listed) return jsonError("It is on sale at the market. Take it back first.", 400);
+  if (piece.equipped && (body.action === "upgrade" || body.action === "temper" || body.action === "poison"))
+    return jsonError(WORN_TEXT, 400);
 
   let log: string;
   let extra: string[] = [];

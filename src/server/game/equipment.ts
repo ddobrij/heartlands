@@ -34,3 +34,6 @@ export async function syncLife(tx: Tx, characterId: string) {
     },
   });
 }
+
+/** Gear is improved (upgraded, tempered, poisoned, gemmed, signed) only off the body. */
+export const WORN_TEXT = "Take it off first: worn gear cannot be improved.";

@@ -9,7 +9,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
 import { arrowsFrom, forgeChance, gearLevel, gearName, gearPower, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
-import { Act, AmountPicker, Btn, Divider, GearChooser } from "./ui";
+import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
 type Mode = { kind: GearKind | "arrows" } | { repair: GearPiece } | { upgrade: GearPiece };
@@ -58,7 +58,8 @@ export function Forge({
   const count = Object.values(chosen).reduce((a, b) => a + b, 0);
   const sum = metals.reduce((total, m) => total + (chosen[m.key] ?? 0) * (m.power ?? 0), 0);
   const power = gearPower(kind, sum);
-  const upgradable = c.gear.filter((g) => !g.listed && GEAR[g.kind as GearKind]?.craft === craft && g.grade < IMPROVE.maxGrades);
+  const ofCraft = c.gear.filter((g) => !g.listed && GEAR[g.kind as GearKind]?.craft === craft && g.grade < IMPROVE.maxGrades);
+  const upgradable = ofCraft.filter((g) => !g.equipped);
   const skill = c.skills[craft];
 
   function pick(next: Mode) {
@@ -198,13 +199,14 @@ export function Forge({
         </Btn>
       </div>
 
-      {upgradable.length > 0 && !("upgrade" in mode) && (
+      {ofCraft.length > 0 && !("upgrade" in mode) && (
         <>
           <Divider />
           <p className="font-bold text-zinc-300">
             <span aria-hidden>⬆</span> <span>Upgrade gear</span>
           </p>
-          <p className="text-zinc-500">Upgrade gear (add more {MATERIAL_NAME[GEAR[upgradable[0].kind as GearKind].metal]}, up to {IMPROVE.maxGrades} times):</p>
+          <p className="text-zinc-500">Upgrade gear (add more {MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}, up to {IMPROVE.maxGrades} times):</p>
+          <WornHint />
           <GearChooser
             pieces={upgradable.map((g) => ({ id: g.id, text: `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade > 0 ? ` +${g.grade}` : ""} · power ${g.power}` }))}
             label="Choose"

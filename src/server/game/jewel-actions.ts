@@ -4,7 +4,7 @@ import { ARTIFACT_SLOTS, JEWELS, RECIPES, type ArtifactSlot } from "@/content/je
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
-import { syncLife } from "./equipment";
+import { WORN_TEXT, syncLife } from "./equipment";
 import { skillUpChance, skillUpXp } from "./gathering";
 import { NotEnough, countsText, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
 import { canSet, combineChance, gemOf, gemStats, meltArtifacts, nextGem, setChance, wearOf, wearRefusal, breakdownOf } from "./jewels";
@@ -119,6 +119,7 @@ export async function jeweller(request: Request) {
     const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id, stored: null } });
     if (!piece) return jsonError("You do not have that.", 404);
     if (piece.listed) return jsonError("It is on sale at the market.", 400);
+    if (piece.equipped) return jsonError(WORN_TEXT, 400);
     const why = canSet(piece.gems, item);
     if (why) return jsonError(why, 400);
     take = { [item]: 1 };
@@ -242,6 +243,7 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
     const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id, stored: null } });
     if (!piece) return jsonError("You do not have that.", 404);
     if (piece.listed) return jsonError("It is on sale at the market.", 400);
+    if (piece.equipped) return jsonError(WORN_TEXT, 400);
     const why = canSign(piece, sig);
     if (why) return jsonError(why, 400);
     if (!sigFor(sig, character)) return jsonError("Only a hero of that class can sign this word.", 400);

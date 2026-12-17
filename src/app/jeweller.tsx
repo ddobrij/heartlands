@@ -8,7 +8,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES } from "@/content/jewels";
 import { ONE_OF_A_KIND, bonusText, canSet, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
 import type { Props } from "./city";
-import { Act, Divider, GearChooser } from "./ui";
+import { Act, Divider, GearChooser, WornHint } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
 import { canSign, carveChance, runesFor, signChance, signatureBonus, sigFor } from "@/server/game/runes";
 
@@ -16,7 +16,7 @@ export function Jeweller({ c, busy, act, messages }: Props) {
   const [gearId, setGearId] = useState<string | null>(null);
   const gems = c.items.filter((i) => gemOf(i.key));
   const artifacts = c.items.filter((i) => wearOf(i.key));
-  const pieces = c.gear.filter((g) => !g.listed);
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped);
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const top = Math.max(JEWELS.artifactMinLevel, Math.floor(c.skills.jewelcraft / JEWELS.artifactLevelShare));
 
@@ -116,6 +116,7 @@ export function Jeweller({ c, busy, act, messages }: Props) {
         Up to {JEWELS.gemsPerGear} different stones per piece. The gem&apos;s level is added to the piece&apos;s level. A failure breaks only the
         gem.
       </p>
+      <WornHint />
       {pieces.length === 0 && <p className="text-zinc-500">No gear. Make some at the forge, the tanner&apos;s or the bowyer&apos;s.</p>}
       {!piece && (
         <GearChooser
@@ -169,7 +170,7 @@ function Runes({ c, busy, act }: Pick<Props, "c" | "busy" | "act">) {
   const [gearId, setGearId] = useState<string | null>(null);
   const have = (k: string) => c.items.find((i) => i.key === k)?.quantity ?? 0;
   const stones = have("rune_stone");
-  const pieces = c.gear.filter((g) => !g.listed && !g.signature && g.gems.length === 0 && !g.tempered && !g.poison);
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.signature && g.gems.length === 0 && !g.tempered && !g.poison);
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const label = (l: Letter) => (l === " " ? "␣" : l);
 
@@ -203,6 +204,7 @@ function Runes({ c, busy, act }: Pick<Props, "c" | "busy" | "act">) {
         Spell a word with runes on a clean weapon, armour or shield (no gems yet). It gets a new name, more power and a bonus. A failure loses the
         runes.
       </p>
+      <WornHint />
       {!piece &&
         (pieces.length === 0 ? (
           <p className="text-zinc-500">No clean unsigned gear.</p>

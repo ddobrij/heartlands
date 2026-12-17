@@ -58,15 +58,26 @@ export function makeTranslator(dict: Dict) {
       const done = parts.map((p) => core(p, depth + 1));
       if (done.every((t) => t !== null)) return done.join(", ");
     }
+    // The most specific pattern wins, unless it leaves a value with words untranslated and a
+    // looser one understands everything: "Elixir [Attack 30 · Stamina 32] ×1" is "{0} ×{1}",
+    // not "{0} · {1}" cut through the middle of the name.
+    let first: string | null = null;
+    let tried = 0;
     for (const p of patterns) {
       const m = p.re.exec(text);
       if (!m) continue;
-      return p.to.replace(/\{(\d+)\}/g, (_, i: string) => {
+      let whole = true;
+      const out = p.to.replace(/\{(\d+)\}/g, (_, i: string) => {
         const v = m.groups?.[`g${i}`] ?? "";
         const t = core(norm(v), depth + 1);
+        if (t === null && /[A-Za-z]{2}/.test(v)) whole = false;
         return t === null ? v : /^\s*/.exec(v)![0] + t + /\s*$/.exec(v)![0];
       });
+      if (whole) return out;
+      first ??= out;
+      if (++tried >= 4) break;
     }
+    if (first !== null) return first;
     // A count before a thing, as in parcels and loot lists: "3 Tin Ore" → "<name> ×3" (no case endings to get wrong).
     const counted = /^(\d[\d,]*) (\S[\s\S]*)$/.exec(text);
     if (counted) {

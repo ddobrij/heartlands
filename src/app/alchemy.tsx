@@ -12,7 +12,7 @@ import {
   isIngredient,
 } from "@/server/game/alchemy";
 import type { Props } from "./city";
-import { Act, AmountPicker, Btn, Divider, GearChooser } from "./ui";
+import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
 import {
   isGearKind,
@@ -115,7 +115,7 @@ function Temper({ c, busy, act }: Omit<Props, "messages">) {
     (i) => (ITEMS[i.key as ItemKey] as ItemDef)?.nut,
   );
   const pieces = c.gear.filter(
-    (g) => !g.listed && g.tempered < IMPROVE.maxTempers && isGearKind(g.kind),
+    (g) => !g.listed && !g.equipped && g.tempered < IMPROVE.maxTempers && isGearKind(g.kind),
   );
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const count = Object.values(nuts).reduce((a, b) => a + b, 0);
@@ -140,6 +140,7 @@ function Temper({ c, busy, act }: Omit<Props, "messages">) {
           No nuts. Hazelnuts, walnuts and cedar nuts grow only in the Nut Grove [280S / 275E], the farthest grove of all.
         </p>
       )}
+      {owned.length > 0 && !piece && <WornHint />}
       {owned.length > 0 &&
         !piece &&
         <GearChooser
@@ -233,7 +234,7 @@ function Poison({ c, busy, act }: Omit<Props, "messages">) {
   );
   const pieces = c.gear.filter(
     (g) =>
-      !g.listed && !g.poison && POISONING.kinds.includes(g.kind as GearKind),
+      !g.listed && !g.equipped && !g.poison && POISONING.kinds.includes(g.kind as GearKind),
   );
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const count = Object.values(herbs).reduce((a, b) => a + b, 0);
@@ -263,6 +264,7 @@ function Poison({ c, busy, act }: Omit<Props, "messages">) {
           pufferfish swim in the river.
         </p>
       )}
+      {owned.length > 0 && !piece && <WornHint />}
       {owned.length > 0 &&
         !piece &&
         (pieces.length === 0 ? (

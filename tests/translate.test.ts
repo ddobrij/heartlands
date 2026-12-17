@@ -34,6 +34,17 @@ describe("translator lists", () => {
   });
 });
 
+describe("translator picks the pattern that understands everything", () => {
+  const tr = makeTranslator(RU);
+  it("an elixir with a count stays whole", () => {
+    expect(tr("Elixir [Attack 30 · Stamina 32] ×1")).toBe("Эликсир [Атака 30 · Выносливость 32] ×1");
+    expect(tr("Elixir [Life 154 · Attack 60] ×1")).toBe("Эликсир [Жизнь 154 · Атака 60] ×1");
+  });
+  it("arena share with prizes", () => {
+    expect(tr(" and prizes: 3")).toBe(" и призы: 3");
+  });
+});
+
 describe("Spanish", async () => {
   const { ES } = await import("@/lib/i18n/es");
   const tr = makeTranslator(ES);

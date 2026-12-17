@@ -320,3 +320,8 @@ export function Input({
     />
   );
 }
+
+/** Under every "improve your gear" chooser: worn pieces are left out of it. */
+export function WornHint() {
+  return <p className="text-xs text-zinc-500">Worn gear is not listed: take it off to improve it.</p>;
+}

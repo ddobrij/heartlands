@@ -55,7 +55,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
 
   const rewards = d && d.rewards.count > 0 && (
     <Btn onClick={() => doAct({ action: "claim" })} disabled={busy} tone="gold" className="mt-1 w-full py-2">
-      Collect your share: {d.rewards.xp} experience, {d.rewards.gold} gold{d.rewards.items.length > 0 && ` and ${d.rewards.items.length} prize${d.rewards.items.length > 1 ? "s" : ""}`}
+      Collect your share: {d.rewards.xp} experience, {d.rewards.gold} gold{d.rewards.items.length > 0 && ` and prizes: ${d.rewards.items.length}`}
     </Btn>
   );
 
