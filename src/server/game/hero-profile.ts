@@ -76,10 +76,22 @@ export async function getRatings() {
       return { skill, top: rows.map((r) => ({ name: r.name, level: r.level, value: (r as unknown as Record<string, number>)[skill] })) };
     }),
   );
-  const groups = await db.character.groupBy({ by: ["heroClass", "mastery"], where: real, _count: { _all: true }, _max: { level: true } });
-  const classes = groups
-    .map((g) => ({ title: classTitle(g.heroClass, g.mastery), heroes: g._count._all, best: g._max.level ?? 0, mastery: !!g.mastery }))
-    .sort((a, b) => b.heroes - a.heroes);
+  // Every hero by class path, strongest first: tapping a class in Ratings lists its heroes.
+  const all = await db.character.findMany({
+    where: real,
+    orderBy: [{ level: "desc" }, { xp: "desc" }],
+    select: { name: true, level: true, heroClass: true, mastery: true },
+  });
+  const byTitle = new Map<string, { title: string; mastery: boolean; top: { name: string; level: number }[] }>();
+  for (const h of all) {
+    const title = classTitle(h.heroClass, h.mastery);
+    const g = byTitle.get(title) ?? { title, mastery: !!h.mastery, top: [] };
+    g.top.push({ name: h.name, level: h.level });
+    byTitle.set(title, g);
+  }
+  const classes = [...byTitle.values()]
+    .map((g) => ({ title: g.title, mastery: g.mastery, heroes: g.top.length, best: g.top[0]?.level ?? 0, top: g.top.slice(0, 20) }))
+    .sort((a, b) => b.heroes - a.heroes || b.best - a.best);
   const best = await Promise.all(
     [...(Object.keys(CLASSES) as string[]).map((k) => ({ heroClass: k, mastery: null as string | null })), ...(Object.keys(MASTERIES) as string[]).map((k) => ({ heroClass: undefined, mastery: k }))].map(
       async (w) => {

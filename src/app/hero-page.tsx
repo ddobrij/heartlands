@@ -215,7 +215,7 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
 
 type Ratings = {
   crafts: { skill: RatedSkill; top: { name: string; level: number; value: number }[] }[];
-  classes: { title: string; heroes: number; best: number; mastery: boolean }[];
+  classes: { title: string; heroes: number; best: number; mastery: boolean; top: { name: string; level: number }[] }[];
   leaders: { title: string; name: string; level: number }[];
 };
 
@@ -224,6 +224,7 @@ export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
   const q = useQuery({ queryKey: ["ratings"], queryFn: () => getJson<Ratings>("/api/ratings") });
   const [tab, setTab] = useState<"crafts" | "gather" | "classes">("crafts");
   const [craft, setCraft] = useState<RatedSkill>("smithing");
+  const [openClass, setOpenClass] = useState<string | null>(null);
   if (q.isPending) return <p className="text-zinc-500">Loading…</p>;
   if (q.isError) return <p className="text-red-400">{q.error.message}</p>;
   const tabBtn = (k: typeof tab, label: string) => (
@@ -265,12 +266,32 @@ export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
       )}
       {tab === "classes" && (
         <>
-          {q.data.classes.map((k) => (
-            <p key={k.title}>
-              <span className={k.mastery ? "text-violet-300" : ""}>{k.title}</span>{" "}
-              <span className="text-zinc-500">{`${k.heroes} heroes · best level ${k.best}`}</span>
-            </p>
-          ))}
+          <p className="text-sm text-zinc-500">Tap a class to see its heroes, tap a hero to see their gear.</p>
+          {q.data.classes.map((k) => {
+            const open = openClass === k.title;
+            return (
+              <div key={k.title} className={open ? "rounded-lg border border-sky-900 bg-zinc-900/50 px-2 py-1.5" : ""}>
+                <button type="button" aria-expanded={open} onClick={() => setOpenClass(open ? null : k.title)} className="text-left hover:underline">
+                  <span aria-hidden className="inline-block w-4 text-zinc-500">
+                    {open ? "▾" : "▸"}
+                  </span>
+                  <span className={k.mastery ? "text-violet-300" : "text-sky-300"}>{k.title}</span>{" "}
+                  <span className="text-zinc-500">{`Heroes: ${k.heroes} · best level ${k.best}`}</span>
+                </button>
+                {open && (
+                  <div className="mt-1 flex flex-col gap-0.5 pl-4">
+                    {k.top.map((r, i) => (
+                      <p key={r.name}>
+                        <span className="inline-block w-7 text-zinc-500">{i + 1}.</span>
+                        <HeroLink name={r.name} onOpen={onOpen} /> <span className="text-zinc-500">{`level ${r.level}`}</span>
+                      </p>
+                    ))}
+                    {k.heroes > k.top.length && <p className="text-zinc-500">{`…and ${k.heroes - k.top.length} more`}</p>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {q.data.leaders.length > 0 && (
             <>
               <p className="mt-2 font-bold">Leaders of each path</p>
