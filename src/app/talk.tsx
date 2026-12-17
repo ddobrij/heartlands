@@ -174,15 +174,16 @@ export function Field({
 function useSend() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string[]>([]);
   async function send<T>(url: string, body: unknown, ok?: (data: T) => void) {
     if (busy) return;
     setBusy(true);
     setError(null);
-    setNote(null);
+    setNote([]);
     try {
       const data = await postJson<T & { log?: string[] }>(url, body);
-      if (data.log?.length) setNote(data.log.join(" "));
+      // Each line on its own, so each is translated whole.
+      if (data.log?.length) setNote(data.log);
       ok?.(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -192,11 +193,19 @@ function useSend() {
   }
   const messages = (
     <>
-      {note && <p className="text-amber-300">{note}</p>}
+      {note.map((line, i) => (
+        <p key={i} className="text-amber-300">
+          {line}
+        </p>
+      ))}
       {error && <p className="text-red-400">{error}</p>}
     </>
   );
-  return { busy, send, messages };
+  function clear() {
+    setError(null);
+    setNote([]);
+  }
+  return { busy, send, messages, clear };
 }
 
 // ---------- Mail ----------
@@ -260,6 +269,11 @@ function Mail({ to: initialTo }: { to?: string }) {
   const [text, setText] = useState("");
   const [tab, setTab] = useState<"inbox" | "sent">("inbox");
   const { busy, send, messages } = useSend();
+  // Cleaning up: a hero picked by tapping their name, a letter waiting for the second tap on 🗑, "delete all?" asked.
+  const [hero, setHero] = useState<string | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
+  const [askAll, setAskAll] = useState(false);
+  const clean = useSend();
 
   function submit() {
     send("/api/mail", { to, text }, () => {
@@ -276,7 +290,36 @@ function Mail({ to: initialTo }: { to?: string }) {
     });
   }
 
-  const list = tab === "inbox" ? mail.data?.inbox : mail.data?.sent;
+  function write(name: string) {
+    setTo(name);
+    // The letter form is at the top: bring it into view and put the cursor in it.
+    const box = document.getElementById("mail-text");
+    box?.scrollIntoView({ behavior: "smooth", block: "center" });
+    box?.focus({ preventScroll: true });
+  }
+
+  function pick(name: string | null) {
+    setHero(name);
+    setAskAll(false);
+    setArmed(null);
+    clean.clear();
+    if (name) document.getElementById("mail-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function remove(body: { id: string } | { with: string }) {
+    clean.send("/api/mail/delete", body, () => {
+      setArmed(null);
+      setAskAll(false);
+      queryClient.invalidateQueries({ queryKey: ["mail"] });
+      queryClient.invalidateQueries({ queryKey: ["character"] });
+    });
+  }
+
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const all = tab === "inbox" ? mail.data?.inbox : mail.data?.sent;
+  const list = hero ? all?.filter((m) => same(m.name, hero)) : all;
+  // Letters with this hero on both tabs, so "delete all" says how many go.
+  const withHero = hero ? [...(mail.data?.inbox ?? []), ...(mail.data?.sent ?? [])].filter((m) => same(m.name, hero)).length : 0;
   const fresh = mail.data?.inbox.filter((m) => m.unread).length ?? 0;
   return (
     <div className="flex flex-col gap-3">
@@ -310,9 +353,52 @@ function Mail({ to: initialTo }: { to?: string }) {
           </button>
         ))}
       </div>
+      <div id="mail-list" className="scroll-mt-4" />
+      {hero ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-sky-700 bg-sky-950/40 p-3">
+          <p>
+            <span className="text-zinc-400">Letters with </span>
+            <span className="font-bold text-sky-300" data-notr>
+              {hero}
+            </span>
+            <span className="text-zinc-400">{`: ${withHero}`}</span>
+          </p>
+          {askAll ? (
+            <div className="flex flex-col gap-2 rounded border border-red-800 bg-red-950/40 p-2">
+              <p className="text-sm text-red-200">Delete all letters with this hero? They go only from your mail; the other hero keeps theirs.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Btn onClick={() => remove({ with: hero })} disabled={clean.busy} tone="danger">
+                  <span aria-hidden>🗑</span> <span>Yes, delete</span>
+                </Btn>
+                <Btn onClick={() => setAskAll(false)} disabled={clean.busy}>
+                  No
+                </Btn>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              <Btn onClick={() => write(hero)} className="text-sm">
+                <span aria-hidden>✉</span> <span>Write</span>
+              </Btn>
+              <Btn onClick={() => setAskAll(true)} disabled={withHero === 0} tone="danger" className="text-sm">
+                <span aria-hidden>🗑</span> <span>Delete all</span>
+              </Btn>
+              <Btn onClick={() => pick(null)} className="text-sm">
+                <span aria-hidden>✕</span> <span>All letters</span>
+              </Btn>
+            </div>
+          )}
+          {clean.messages}
+        </div>
+      ) : (
+        <>
+          {!!all?.length && <p className="text-center text-xs text-zinc-500">Tap a hero&apos;s name to see all your letters with them and clean them up. 🗑 deletes one letter.</p>}
+          {clean.messages}
+        </>
+      )}
       {mail.isLoading && <p className="text-zinc-500">Loading…</p>}
       {mail.error && <p className="text-red-400">{mail.error.message}</p>}
-      {list?.length === 0 && <p className="py-4 text-center text-zinc-500">No letters yet.</p>}
+      {list?.length === 0 && <p className="py-4 text-center text-zinc-500">{hero ? "No letters with this hero here." : "No letters yet."}</p>}
       {list?.map((m) => {
         const unread = "unread" in m && m.unread === true;
         return (
@@ -323,13 +409,42 @@ function Mail({ to: initialTo }: { to?: string }) {
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate">
                 <span className="text-zinc-500">{tab === "inbox" ? "From" : "To"} </span>
-                <span className="font-bold text-sky-300" data-notr>
+                <button
+                  type="button"
+                  onClick={() => pick(hero ? null : m.name)}
+                  aria-label={hero ? "All letters" : `Letters with ${m.name}`}
+                  className="font-bold text-sky-300 underline decoration-sky-700 decoration-dotted underline-offset-4 hover:text-sky-200"
+                  data-notr
+                >
                   {m.name}
-                </span>{" "}
+                </button>{" "}
                 <span className="text-zinc-500">[{m.level}]</span>
                 {unread && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-zinc-950">new</span>}
               </p>
-              <span className="shrink-0 text-xs text-zinc-500">{when(m.at)}</span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="text-xs text-zinc-500">{when(m.at)}</span>
+                {!(tab === "inbox" && m.waiting) &&
+                  (armed === m.id ? (
+                    <button
+                      type="button"
+                      onClick={() => remove({ id: m.id })}
+                      disabled={clean.busy}
+                      className="rounded border border-red-600 bg-red-900/60 px-2 py-0.5 text-xs font-bold text-red-100"
+                    >
+                      Delete?
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setArmed(m.id)}
+                      aria-label="Delete the letter"
+                      title="Delete the letter"
+                      className="rounded px-1.5 py-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-300"
+                    >
+                      🗑
+                    </button>
+                  ))}
+              </span>
             </div>
             {m.text && <p className="whitespace-pre-wrap break-words text-zinc-200">{m.text}</p>}
             {"parcel" in m && typeof m.parcel === "string" && (
@@ -360,13 +475,7 @@ function Mail({ to: initialTo }: { to?: string }) {
             {tab === "inbox" && (
               <button
                 type="button"
-                onClick={() => {
-                  setTo(m.name);
-                  // The letter form is at the top: bring it into view and put the cursor in it.
-                  const box = document.getElementById("mail-text");
-                  box?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  box?.focus({ preventScroll: true });
-                }}
+                onClick={() => write(m.name)}
                 className="self-start rounded border border-sky-800 px-3 py-1 text-sm text-sky-300 hover:border-sky-500 active:bg-sky-900"
               >
                 <span aria-hidden>↩</span> <span>Reply</span>

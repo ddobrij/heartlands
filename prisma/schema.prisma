@@ -313,6 +313,10 @@ model Message {
   claimedAt   DateTime?
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  /// The receiver deleted it from their inbox (the sender still sees it in Sent).
+  hiddenByTo   Boolean  @default(false)
+  /// The sender deleted it from their Sent.
+  hiddenByFrom Boolean  @default(false)
 
   @@index([toId, createdAt])
   @@index([fromId, createdAt])

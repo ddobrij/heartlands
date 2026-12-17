@@ -1,5 +1,6 @@
 import "server-only";
 import { FORUM_SECTIONS, PLAYER_SECTIONS, TALK_LIMITS } from "@/content/forum";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -22,8 +23,8 @@ export async function getMail() {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
   const [inbox, sent] = await Promise.all([
-    db.message.findMany({ where: { toId: me.id }, orderBy: { createdAt: "desc" }, take: 40, include: { from: who } }),
-    db.message.findMany({ where: { fromId: me.id }, orderBy: { createdAt: "desc" }, take: 20, include: { to: who } }),
+    db.message.findMany({ where: { toId: me.id, hiddenByTo: false }, orderBy: { createdAt: "desc" }, take: 40, include: { from: who } }),
+    db.message.findMany({ where: { fromId: me.id, hiddenByFrom: false }, orderBy: { createdAt: "desc" }, take: 20, include: { to: who } }),
   ]);
   await db.message.updateMany({ where: { toId: me.id, readAt: null }, data: { readAt: new Date() } });
   return Response.json({
@@ -83,6 +84,54 @@ export async function sendMail(request: Request) {
 
   await db.message.create({ data: { fromId: character.id, toId: to.id, text: text.text } });
   return Response.json({ ok: true, log: [`Letter sent to ${to.name}.`] });
+}
+
+/** A letter whose things or gear the receiver has not taken yet: it cannot leave their inbox. */
+const holdsParcel = {
+  claimedAt: null,
+  OR: [{ parcelGear: { isEmpty: false } }, { NOT: { parcelItems: { equals: Prisma.DbNull } } }],
+} satisfies Prisma.MessageWhereInput;
+
+/**
+ * POST /api/mail/delete — { id } one letter, or { with: name } the whole correspondence with a hero.
+ * It leaves only your own mail: the other hero keeps their copy. A parcel not yet taken stays.
+ */
+export async function deleteMail(request: Request) {
+  const loaded = await loadAction(request);
+  if (loaded.error) return loaded.error;
+  const { character, body } = loaded;
+  const me = character.id;
+
+  let inbox: Prisma.MessageWhereInput;
+  let sent: Prisma.MessageWhereInput;
+  let other: string | null = null;
+  if (typeof body.id === "string") {
+    inbox = { id: body.id, toId: me };
+    sent = { id: body.id, fromId: me };
+  } else if (typeof body.with === "string" && body.with.trim()) {
+    const hero = await db.character.findUnique({ where: { nameKey: body.with.trim().toLowerCase() }, select: { id: true, name: true } });
+    if (!hero) return jsonError(`There is no hero called "${body.with.trim()}".`, 400);
+    other = hero.name;
+    inbox = { fromId: hero.id, toId: me };
+    sent = { fromId: me, toId: hero.id };
+  } else return jsonError("Which letters?", 400);
+
+  // Untaken parcels in the inbox stay, or their things would be lost.
+  const kept = await db.message.count({ where: { ...inbox, hiddenByTo: false, ...holdsParcel } });
+  const [a, b] = await db.$transaction([
+    db.message.updateMany({ where: { ...inbox, hiddenByTo: false, NOT: holdsParcel }, data: { hiddenByTo: true, readAt: new Date() } }),
+    db.message.updateMany({ where: { ...sent, hiddenByFrom: false }, data: { hiddenByFrom: true } }),
+  ]);
+  // Letters both heroes deleted are gone for good.
+  await db.message.deleteMany({ where: { OR: [{ toId: me }, { fromId: me }], hiddenByTo: true, hiddenByFrom: true } });
+
+  const gone = a.count + b.count;
+  const log: string[] = [];
+  if (other && (gone > 0 || kept === 0)) log.push(gone > 0 ? `Letters with ${other} deleted: ${gone}.` : `No letters with ${other} to delete.`);
+  else if (gone > 0) log.push("Letter deleted.");
+  if (kept > 0) log.push(`Letters with a parcel not taken yet stay: ${kept}. Take it into the bag first.`);
+  if (!other && gone === 0 && kept === 0) return jsonError("There is no such letter.", 400);
+  return Response.json({ ok: true, log });
 }
 
 // ---------- Forum ----------

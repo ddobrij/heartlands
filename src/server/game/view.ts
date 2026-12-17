@@ -43,7 +43,7 @@ export async function loadView(characterId: string, now = new Date()) {
     orderBy: { updatedAt: "desc" },
     take: 20,
   });
-  const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null } });
+  const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null, hiddenByTo: false } });
   // Only the forum watcher: the latest posts by others (the browser counts those newer than its last forum visit).
   const forumPosts =
     fresh.nameKey === FORUM_WATCHER
