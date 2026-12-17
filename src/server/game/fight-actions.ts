@@ -246,7 +246,9 @@ async function settleRound(
   if (round.outcome === "won") {
     const def = MONSTERS[monster];
     const aura = auraNow(character, now) ?? {};
-    const ripper = character.ripper + gearBonus(character.gear, 1, character).ripper + (aura.ripper ?? 0);
+    const worn = gearBonus(character.gear, 1, character);
+    // Ripper % (Ring of Fair Balance) raises the whole Ripper: skill, gear and auras.
+    const ripper = Math.round((character.ripper + worn.ripper + (aura.ripper ?? 0)) * (1 + worn.ripperPct / 100));
     const drops = rollDrops(monster, serverRng, ripper);
     let found: WildFind | null = null;
     if (!slot) {

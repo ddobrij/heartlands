@@ -86,12 +86,12 @@ describe("Heartstone", () => {
 });
 
 describe("Ring of Fair Balance", () => {
-  it("is unique, never drops and adds experience, Ripper and Hunting %", async () => {
+  it("is unique, never drops and adds experience, Ripper % and Hunting %", async () => {
     const { isUnique, artifactBonus } = await import("@/server/game/jewels");
     const { LOOT_ARTIFACTS } = await import("@/content/loot");
     expect(isUnique("ring_of_fair_balance")).toBe(true);
     expect(LOOT_ARTIFACTS).not.toContain("ring_of_fair_balance");
     const b = artifactBonus({ art1: "ring_of_fair_balance" });
-    expect([b.xp, b.ripper, b.hunting]).toEqual([100, 44, 44]);
+    expect([b.xp, b.ripper, b.ripperPct, b.hunting]).toEqual([100, 0, 44, 44]);
   });
 });

@@ -4544,4 +4544,5 @@ export const RU: Dict = {
   "Ring of Fair Balance": "Кольцо справедливого баланса",
   "Two scales in perfect rest. It weighs every fight fairly: more lessons, more spoils, more foes.": "Две чаши в полном покое. Оно честно взвешивает каждый бой: больше уроков, больше добычи, больше врагов.",
   "your Hunting skill counts this many % higher, so monsters jump at you more often": "навык Охота считается на столько % выше, поэтому монстры нападают чаще",
+  "your whole Ripper (skill, gear and auras) counts this many % higher, so monsters drop loot more often": "весь Потрошитель (навык, вещи и ауры) считается на столько % выше, поэтому добыча с монстров падает чаще",
 };

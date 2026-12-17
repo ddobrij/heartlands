@@ -4549,4 +4549,5 @@ export const ES: Dict = {
   "Ring of Fair Balance": "Anillo del Justo Equilibrio",
   "Two scales in perfect rest. It weighs every fight fairly: more lessons, more spoils, more foes.": "Dos platillos en perfecto reposo. Pesa cada combate con justicia: más lecciones, más botín, más enemigos.",
   "your Hunting skill counts this many % higher, so monsters jump at you more often": "tu habilidad de Caza cuenta este % más alta, así que los monstruos te atacan más a menudo",
+  "your whole Ripper (skill, gear and auras) counts this many % higher, so monsters drop loot more often": "todo tu Destripador (habilidad, equipo y auras) cuenta este % más alto, así que los monstruos sueltan botín más a menudo",
 };

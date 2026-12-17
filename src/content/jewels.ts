@@ -2,10 +2,10 @@
 
 export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | "stamina" | SpecialStat;
 /** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
-export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold" | "hunting";
-export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold", "hunting"];
+export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold" | "hunting" | "ripperPct";
+export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold", "hunting", "ripperPct"];
 /** Bonuses shown as percents. */
-export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "xp", "gold", "hunting"];
+export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "xp", "gold", "hunting", "ripperPct"];
 export type Bonus = Partial<Record<BonusStat, number>>;
 
 export const STAT_LABEL: Record<BonusStat, string> = {
@@ -25,6 +25,7 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   xp: "Experience",
   gold: "Gold",
   hunting: "Hunting",
+  ripperPct: "Ripper",
 };
 
 /** What the rare bonuses do (our own numbers). */
@@ -53,6 +54,7 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
   xp: "more experience (%) from monsters; everything worn adds up, auras come on top",
+  ripperPct: "your whole Ripper (skill, gear and auras) counts this many % higher, so monsters drop loot more often",
   hunting: "your Hunting skill counts this many % higher, so monsters jump at you more often",
   gold: `more gold (%) from gold mines; all worn things together give at most +${SPECIAL.goldMax}%, auras come on top`,
 };
