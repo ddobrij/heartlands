@@ -4489,6 +4489,7 @@ export const ES: Dict = {
   "more experience (%) from monsters; everything worn adds up, auras come on top": "más experiencia (%) de los monstruos; todo lo que llevas se suma, las auras aparte",
   "Stamina +{0}": "Aguante +{0}",
   "Gauntlets of Endless Thirst": "Guanteletes de la Sed Eterna",
+  "Gnome's Pickaxe": "Pico del Gnomo",
   "A gift of the realm's keepers": "Un regalo de los guardianes del reino",
   "Heartstone": "Piedra Corazón",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Una cálida piedra roja que late como un corazón. Te da fuerzas, y cada enemigo enseña el doble.",

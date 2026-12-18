@@ -4484,6 +4484,7 @@ export const RU: Dict = {
   "more experience (%) from monsters; everything worn adds up, auras come on top": "больше опыта (%) с монстров; всё надетое складывается, ауры сверху",
   "Stamina +{0}": "Выносливость +{0}",
   "Gauntlets of Endless Thirst": "Рукавицы Вечной Жажды",
+  "Gnome's Pickaxe": "Кирка Гнома",
   "A gift of the realm's keepers": "Дар хранителей королевства",
   "Heartstone": "Камень Сердца",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Тёплый красный камень, который бьётся, как сердце. Он придаёт сил, а каждый враг учит вдвое больше.",
