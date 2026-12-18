@@ -3,7 +3,8 @@
 // Herbs, fish, ore and wood are never dropped: they are gathered. The chance grows with Ripper (√Ripper %, as in the old game).
 
 import { ITEMS, type ItemDef, type ItemKey } from "./items";
-import { SIZES } from "./jewels";
+import { SIZES, type Bonus } from "./jewels";
+import type { GearKind } from "./smithing";
 
 export const LOOT = {
   /** What kind of thing drops (weights): forged gear, or gems/runes/artifacts. */
@@ -14,6 +15,14 @@ export const LOOT = {
   /** Gear power per level (a piece of level L has power about L × this). */
   gearPowerPerLevel: 5,
 };
+
+/** Rare named gear with worn bonuses: a lucky find like an artifact, from wild monsters of its level up. */
+export const RARE_GEAR: Record<string, { kind: GearKind; name: string; power: number; level: number; durability: number; bonus: Bonus }> = {
+  gnomes_pickaxe: { kind: "weapon", name: "Gnome's Pickaxe", power: 11, level: 50, durability: 1360, bonus: { mining: 11, delving: 11 } },
+};
+
+/** Is this gear name one of the rare drops (so not one of a kind)? */
+export const isRareGearName = (name: string) => Object.values(RARE_GEAR).some((g) => g.name === name);
 
 /** Never dropped at random: scrolls have their own rule; trophies and boss prizes stay special. */
 const NEVER: ItemKey[] = ["victors_laurel", "champion_hide", "champions_horn", "star_of_heaven", "heartstone", "ring_of_fair_balance", "hunters_trophy", "adamant_ingot", "old_boot"];

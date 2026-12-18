@@ -305,6 +305,7 @@ async function settleRound(
               maxDurability: foundGear.durability,
               maker: def.name,
               metals: `Found on a ${def.name}`,
+              ...(foundGear.bonus ? { bonus: foundGear.bonus } : {}),
             },
           });
         }

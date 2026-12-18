@@ -8,9 +8,9 @@ import { totalXpForLevel } from "./leveling";
 import { COMPANION, TAMING, isCompanion } from "@/content/taming";
 import { gearDurability, gearLevel, gearName, poisonDamage } from "./smithing";
 import { CRAFTING, GEAR, GEAR_KINDS, type GearKind } from "@/content/smithing";
-import { LOOT, LOOT_ARTIFACTS, itemLevel, lootChance } from "@/content/loot";
+import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, itemLevel, lootChance } from "@/content/loot";
 import { SCROLL_SPELLS, SPELLS, SPELL_RULES, scrollItem, type SpellDef } from "@/content/spells";
-import { SPECIAL } from "@/content/jewels";
+import { SPECIAL, type Bonus } from "@/content/jewels";
 
 export type Rng = {
   int: (min: number, max: number) => number;
@@ -220,7 +220,7 @@ export function rollDrops(monsterKey: MonsterKey, rng: Rng, ripper = 0): ItemKey
   return drops.filter((d) => rng.chance(Math.min(100, Math.round(d.chance * k)))).map((d) => d.item);
 }
 
-export type WildFind = { item: ItemKey } | { gear: { kind: GearKind; name: string; power: number; level: number; durability: number } };
+export type WildFind = { item: ItemKey } | { gear: { kind: GearKind; name: string; power: number; level: number; durability: number; bonus?: Bonus } };
 
 /** Maybe a random find from a wild monster: anything at most its level, more often with Ripper. */
 export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFind | null {
@@ -235,8 +235,15 @@ export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFi
   }
   // Any monster may drop any of them; only the level counts.
   const list = LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= monsterLevel);
-  if (list.length === 0) return null;
-  return { item: list[rng.int(0, list.length - 1)] };
+  // Rare named gear (Gnome's Pickaxe...) is one more thing on the same list.
+  const rare = Object.values(RARE_GEAR).filter((g) => g.level <= monsterLevel);
+  if (list.length + rare.length === 0) return null;
+  const pick = rng.int(0, list.length + rare.length - 1);
+  if (pick >= list.length) {
+    const g = rare[pick - list.length];
+    return { gear: { kind: g.kind, name: g.name, power: g.power, level: g.level, durability: g.durability, bonus: { ...g.bonus } } };
+  }
+  return { item: list[pick] };
 }
 
 /** Maybe a scroll from a wild monster of this level: one whose spell is at most a few levels above it. */

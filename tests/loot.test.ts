@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOOT_ARTIFACTS, itemLevel, lootChance } from "@/content/loot";
+import { LOOT_ARTIFACTS, isRareGearName, itemLevel, lootChance } from "@/content/loot";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { RECIPES } from "@/content/jewels";
 import { rollWildLoot } from "@/server/game/combat";
@@ -70,5 +70,20 @@ describe("wild loot", () => {
     expect(seen.size).toBeGreaterThan(20);
     const tier = LOOT_ARTIFACTS.filter((k) => (ITEMS[k] as ItemDef).wear?.level === 41);
     expect(tier.length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("rare gear finds", () => {
+  it("Gnome's Pickaxe falls from level 50 monsters, with its worn bonuses, never earlier", () => {
+    const last = { int: (min: number, max: number) => max, chance: () => true };
+    // weight roll picks the artifact side (max), then the last entry of the list is the pickaxe.
+    const f = rollWildLoot(50, last, 100);
+    expect(f && "gear" in f && f.gear).toMatchObject({ name: "Gnome's Pickaxe", kind: "weapon", power: 11, level: 50, bonus: { mining: 11, delving: 11 } });
+    expect(isRareGearName("Gnome's Pickaxe")).toBe(true);
+    for (let i = 0; i < 300; i++) {
+      const rng = { int: (min: number, max: number) => min + ((i * 7919) % (max - min + 1)), chance: () => true };
+      const g = rollWildLoot(49, rng, 100);
+      if (g && "gear" in g) expect(g.gear.name).not.toBe("Gnome's Pickaxe");
+    }
   });
 });

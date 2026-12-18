@@ -4485,6 +4485,7 @@ export const RU: Dict = {
   "Stamina +{0}": "Выносливость +{0}",
   "Gauntlets of Endless Thirst": "Рукавицы Вечной Жажды",
   "Gnome's Pickaxe": "Кирка Гнома",
+  "Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines.": "Так же выпадают редкие инструменты. Кирка Гнома (оружие, уровень 50, атака +11): надетая, даёт Горное дело +11 и Подземные работы +11 в шахтах.",
   "A gift of the realm's keepers": "Дар хранителей королевства",
   "Heartstone": "Камень Сердца",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Тёплый красный камень, который бьётся, как сердце. Он придаёт сил, а каждый враг учит вдвое больше.",

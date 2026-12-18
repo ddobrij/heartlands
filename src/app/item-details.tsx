@@ -9,6 +9,7 @@ import { CRAFTS, GEAR, MATERIAL_NAME, type GearKind, type Material } from "@/con
 import { BUILDINGS } from "@/content/world";
 import { itemSources, type Source } from "@/content/item-sources";
 import { ITEMS, type ItemDef } from "@/content/items";
+import { isRareGearName } from "@/content/loot";
 import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
 import { bonusText, isUnique, setStats, wornStats } from "@/server/game/jewels";
@@ -72,8 +73,10 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
   const def = GEAR[g.kind as GearKind];
   const broken = g.durability <= 0;
   const found = g.metals.startsWith("Found on");
-  /** One of a kind: extra bonuses on top of its power, given by the realm's keepers. */
-  const unique = Object.keys(g.bonus).length > 0;
+  /** Extra bonuses on top of its power (one-of-a-kind pieces and rare finds like Gnome's Pickaxe). */
+  const extra = Object.keys(g.bonus).length > 0;
+  /** One of a kind: given by the realm's keepers, never dropped. */
+  const unique = extra && !found && !isRareGearName(g.name);
   const worn = g.durability / Math.max(1, g.maxDurability);
   return (
     <Card onClose={onClose}>
@@ -83,7 +86,7 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
           +{g.power}
         </Row>
       )}
-      {unique && (
+      {extra && (
         <Row label="When worn" tone="text-amber-300">
           {bonusText(g.bonus)
             .split(", ")
@@ -125,7 +128,7 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
           </Row>
         );
       })}
-      {unique ? (
+      {extra && !found ? (
         <Row label="Origin">{g.metals}</Row>
       ) : found ? (
         <Row label="Found on">{g.metals.replace(/^Found on (a |an )?/, "")}</Row>

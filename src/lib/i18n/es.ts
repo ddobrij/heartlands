@@ -4490,6 +4490,7 @@ export const ES: Dict = {
   "Stamina +{0}": "Aguante +{0}",
   "Gauntlets of Endless Thirst": "Guanteletes de la Sed Eterna",
   "Gnome's Pickaxe": "Pico del Gnomo",
+  "Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines.": "Las herramientas raras caen igual. Pico del Gnomo (arma, nivel 50, ataque +11): equipado, Minería +11 y Excavación +11 en las minas.",
   "A gift of the realm's keepers": "Un regalo de los guardianes del reino",
   "Heartstone": "Piedra Corazón",
   "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.": "Una cálida piedra roja que late como un corazón. Te da fuerzas, y cada enemigo enseña el doble.",
