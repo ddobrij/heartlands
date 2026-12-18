@@ -16,6 +16,7 @@ import { loadAction } from "./load";
 import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
+import { wornSkill } from "./smithing";
 import { Conflict, loadView } from "./view";
 import { atBuilding } from "./world";
 
@@ -27,6 +28,8 @@ export async function brew(request: Request) {
   if (character.fight) return jsonError("You are in a fight!", 400);
   if (!atBuilding(character, "alchemist")) return jsonError("Go to the Alchemist's Lab first.", 400);
   const lucky = await luckyRngFor(character);
+  // Healers' rings make Alchemy count higher for the brew; growth still uses the own points.
+  const brewSkill = wornSkill(character, character.alchemy, "alchemy");
   const check = checkIngredients(body.herbs);
   if (!check.ok) return jsonError(check.reason, 400);
   const { stats, poison } = brewResult(check.items);
@@ -40,7 +43,7 @@ export async function brew(request: Request) {
   if (onlyPoison) {
     // Only poisonous herbs: a poison vial for the first-aid kit.
     const strength = Math.min(ALCHEMY.vialMaxPoison, poison);
-    if (!lucky.chance(vialChance(character.alchemy, strength))) {
+    if (!lucky.chance(vialChance(brewSkill, strength))) {
       log.push("The poison boils over and turns to harmless steam. The herbs are lost.");
     } else {
       made = true;
@@ -61,7 +64,7 @@ export async function brew(request: Request) {
     const left = Math.max(1, hp.value - poison * ALCHEMY.blastFactor);
     log.push(`BOOM! The poison in the pot explodes. You lose ${hp.value - left} health and all the ingredients.`);
     data = { hp: left, hpUpdatedAt: hp.updatedAt };
-  } else if (!lucky.chance(brewChance(character.alchemy, check.count))) {
+  } else if (!lucky.chance(brewChance(brewSkill, check.count))) {
     log.push("The brew turns to grey sludge. The ingredients are lost.");
   } else {
     made = true;

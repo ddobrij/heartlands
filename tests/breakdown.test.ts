@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
-import { RECIPES } from "@/content/jewels";
+import { CRAFT_STATS, RECIPES, type CraftStat } from "@/content/jewels";
 import { breakdownOf } from "@/server/game/jewels";
 
 const rng = { int: (a: number) => a, chance: () => false };
 const worn = (Object.keys(ITEMS) as ItemKey[]).filter((k) => (ITEMS[k] as ItemDef).wear);
 
 describe("artifact breakdown and crystals", () => {
+  // Rings of the trades and luck charms hold only skill points: no gem stat either.
+  const tradeOnly = (k: string) => Object.keys((ITEMS[k as ItemKey] as ItemDef).wear!.bonus).every((s) => CRAFT_STATS.includes(s as CraftStat));
   // Knowledge and Luck stones hold no gem stat: they cannot be broken.
-  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || k === "heartstone" || k === "ring_of_fair_balance" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k);
+  const whole = (k: string) => k === "champions_horn" || k === "star_of_heaven" || k === "heartstone" || k === "ring_of_fair_balance" || /(_of_knowledge|_of_luck|crystal_of_happiness)$/.test(k) || tradeOnly(k);
   it("every worn artifact but the Horn and Knowledge/Luck stones breaks into real items", () => {
     expect(breakdownOf("champions_horn", rng)).toBeNull();
     expect(breakdownOf("iron_ore", rng)).toBeNull();
     expect(breakdownOf("rock_of_knowledge", rng)).toBeNull();
     expect(breakdownOf("crystal_of_happiness", rng)).toBeNull();
+    expect(breakdownOf("stonehall_ring", rng)).toBeNull();
     for (const k of worn.filter((k) => !whole(k))) {
       const out = breakdownOf(k, rng)!;
       for (const key of Object.keys(out)) expect(ITEMS[key as ItemKey]).toBeDefined();

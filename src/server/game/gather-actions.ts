@@ -19,7 +19,7 @@ import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
-import { wornBoost } from "./smithing";
+import { wornBoost, wornSkill } from "./smithing";
 import { BagFull, ensureRoom } from "./inventory";
 import { harvestKey, regrowSeconds } from "@/content/nature";
 
@@ -59,12 +59,14 @@ export async function gather(request: Request) {
 
   const def = MINES[key];
   const skill = character[def.skill];
+  // Rings and amulets of the trade make the skill count higher; the own points still decide its growth.
+  const worn = wornSkill(character, skill, def.skill);
   const lucky = await luckyRngFor(character);
   let gold = 0;
   let ore: ItemKey | null = null;
   let skillUp = false;
   if (def.kind === "gold") {
-    const r = prospect(skill, serverRng); // the nugget size is not a success roll, so luck stays out
+    const r = prospect(worn, serverRng, skill); // the nugget size is not a success roll, so luck stays out
     // Greed: more gold from every nugget while it lasts.
     const greed = (auraNow(character)?.gold ?? 0) + wornBoost(character).gold;
     [gold, skillUp] = [Math.round(r.gold * (def.goldFactor ?? 1) * (1 + greed / 100)), r.skillUp];
@@ -72,9 +74,9 @@ export async function gather(request: Request) {
     // Every ore mine (the Pit too) gives any ore, every gem mine any tiny stone.
     const r =
       def.kind === "gem"
-        ? cutGem(skill, lucky)
+        ? cutGem(worn, lucky, undefined, skill)
         : (() => {
-            const m = mineOre(skill, lucky);
+            const m = mineOre(worn, lucky, undefined, skill);
             return { item: m.ore, skillUp: m.skillUp };
           })();
     [ore, skillUp] = [r.item, r.skillUp];
@@ -258,11 +260,16 @@ export async function gatherWild(request: Request) {
 
   const skillKey = action === "herbs" ? "herbalism" : action === "wood" ? "woodcutting" : "fishing";
   const skill = character[skillKey];
+  const worn = wornSkill(character, skill, skillKey);
   const distance = distanceFromCapital(character.x, character.y);
   const lucky = await luckyRngFor(character);
   const result =
-    action === "herbs" ? gatherHerb(skill, distance, lucky) : action === "wood" ? chopTree(skill, distance, serverRng, tile.nuts === true) : catchFish(skill, serverRng);
-  const wait = action === "fish" ? fishWait(skill) : GATHERING.cooldownSeconds;
+    action === "herbs"
+      ? gatherHerb(worn, distance, lucky, skill)
+      : action === "wood"
+        ? chopTree(worn, distance, serverRng, tile.nuts === true, skill)
+        : catchFish(worn, serverRng, skill);
+  const wait = action === "fish" ? fishWait(worn) : GATHERING.cooldownSeconds;
 
   const log: string[] = [];
   if (!result.item) log.push("You search the grass but find nothing useful.");

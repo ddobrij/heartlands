@@ -22,10 +22,10 @@ export function pickWeighted<T extends { weight: number }>(list: T[], rng: Rng):
 export const distanceFromCapital = (x: number, y: number) => Math.max(Math.abs(x), Math.abs(y));
 
 /** Gem mines: like ore mining, but gems. */
-export function cutGem(skill: number, rng: Rng, table: typeof GEMS = GEMS): Find {
+export function cutGem(skill: number, rng: Rng, table: typeof GEMS = GEMS, grow = skill): Find {
   if (!rng.chance(mineChance(skill))) return { item: null, skillUp: false };
   const gem = pickWeighted(table.filter((g) => skill >= g.minSkill), rng);
-  return { item: gem.item, skillUp: rng.chance(skillUpChance(skill)) };
+  return { item: gem.item, skillUp: rng.chance(skillUpChance(grow)) };
 }
 
 
@@ -39,25 +39,25 @@ export function herbChance(skill: number) {
 }
 
 /** Wild herbs: better ones grow far from the capital and need more skill to spot. */
-export function gatherHerb(skill: number, distance: number, rng: Rng): Find {
+export function gatherHerb(skill: number, distance: number, rng: Rng, grow = skill): Find {
   if (!rng.chance(herbChance(skill))) return { item: null, skillUp: false };
   const herb = pickWeighted(HERBS.filter((h) => distance >= h.minDistance && skill >= h.minSkill), rng);
-  return { item: herb.item, skillUp: rng.chance(herbUpChance(skill)) };
+  return { item: herb.item, skillUp: rng.chance(herbUpChance(grow)) };
 }
 
 /** Chopping always gives something; better trees grow far away. Nuts come only from the Nut Grove. */
-export function chopTree(skill: number, distance: number, rng: Rng, nutGrove = false): Find {
+export function chopTree(skill: number, distance: number, rng: Rng, nutGrove = false, grow = skill): Find {
   const wood = pickWeighted(
     WOODS.filter((w) => NUTS.includes(w.item) === nutGrove && skill >= w.minSkill && (nutGrove || distance >= w.minDistance)),
     rng,
   );
-  return { item: wood.item, skillUp: rng.chance(skillUpChance(skill, NATURE.woodcuttingMax)) };
+  return { item: wood.item, skillUp: rng.chance(skillUpChance(grow, NATURE.woodcuttingMax)) };
 }
 
 /** Fishing always catches something (even if it's a boot). */
-export function catchFish(skill: number, rng: Rng): Find {
+export function catchFish(skill: number, rng: Rng, grow = skill): Find {
   const fish = pickWeighted(CATCH.filter((f) => skill >= f.minSkill), rng);
-  return { item: fish.item, skillUp: rng.chance(skillUpChance(skill, NATURE.fishingMax)) };
+  return { item: fish.item, skillUp: rng.chance(skillUpChance(grow, NATURE.fishingMax)) };
 }
 
 /** Seconds between casts. */

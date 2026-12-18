@@ -2,8 +2,11 @@
 
 export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | "stamina" | SpecialStat;
 /** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
-export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold" | "hunting" | "ripperPct";
-export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold", "hunting", "ripperPct"];
+export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold" | "hunting" | "ripperPct" | CraftStat;
+/** Points added to a gathering or craft skill (and Luck) while worn. */
+export type CraftStat = "prospecting" | "mining" | "delving" | "herbalism" | "woodcutting" | "fishing" | "alchemy" | "luck";
+export const CRAFT_STATS: CraftStat[] = ["prospecting", "mining", "delving", "herbalism", "woodcutting", "fishing", "alchemy", "luck"];
+export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold", "hunting", "ripperPct", ...CRAFT_STATS];
 /** Bonuses shown as percents. */
 export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "xp", "gold", "hunting", "ripperPct"];
 export type Bonus = Partial<Record<BonusStat, number>>;
@@ -26,6 +29,14 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   gold: "Gold",
   hunting: "Hunting",
   ripperPct: "Ripper",
+  prospecting: "Prospecting",
+  mining: "Mining",
+  delving: "Delving",
+  herbalism: "Herbalism",
+  woodcutting: "Woodcutting",
+  fishing: "Fishing",
+  alchemy: "Alchemy",
+  luck: "Luck",
 };
 
 /** What the rare bonuses do (our own numbers). */
@@ -57,6 +68,14 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   ripperPct: "your whole Ripper (skill, gear and auras) counts this many % higher, so monsters drop loot more often",
   hunting: "your Hunting skill counts this many % higher, so monsters jump at you more often",
   gold: `more gold (%) from gold mines; all worn things together give at most +${SPECIAL.goldMax}%, auras come on top`,
+  prospecting: "Prospecting counts this many points higher: bigger nuggets (the skill itself grows as before)",
+  mining: "Mining counts this many points higher: fewer misses in ore mines (the skill itself grows as before)",
+  delving: "Delving counts this many points higher: fewer misses in gem mines (the skill itself grows as before)",
+  herbalism: "Herbalism counts this many points higher: herbs found more often, rarer herbs sooner (the skill itself grows as before)",
+  woodcutting: "Woodcutting counts this many points higher: better wood sooner (the skill itself grows as before)",
+  fishing: "Fishing counts this many points higher: shorter waits and rarer catches (the skill itself grows as before)",
+  alchemy: "Alchemy counts this many points higher: brews and vials fail less (the skill itself grows as before)",
+  luck: "this many % more chance of success in crafts and gathering, added to castle luck (never above the castle luck cap)",
 };
 
 export type Stone = "ruby" | "pearl" | "emerald" | "topaz" | "obsidian" | "diamond" | "opal" | "amethyst" | "sapphire" | "chrysolite" | "jasper" | "jet";
@@ -112,6 +131,7 @@ export const RECIPES: { make: string; skill: number; parts: Record<string, numbe
   { make: "boulder_of_luck", skill: 60, parts: { stone_of_luck: 5 } },
   { make: "rock_of_luck", skill: 100, parts: { boulder_of_luck: 5 } },
   { make: "crystal_of_happiness", skill: 120, parts: { shard_of_knowledge: 1, stone_of_knowledge: 1, boulder_of_knowledge: 1, shard_of_luck: 1, stone_of_luck: 1, boulder_of_luck: 1 } },
+  { make: "lucky_sevens", skill: 100, parts: { fortunes_finch: 5 } },
   // Five hearts of one creature make its soul.
   { make: "soul_of_a_demon", skill: 100, parts: { heart_of_a_demon: 5 } },
   { make: "soul_of_an_angel", skill: 100, parts: { heart_of_an_angel: 5 } },

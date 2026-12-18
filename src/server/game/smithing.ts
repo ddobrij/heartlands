@@ -3,7 +3,7 @@
 import { masteryGift } from "@/content/classes";
 import { heroMagic, setBonus } from "./sets";
 import { spellPower } from "@/content/spells";
-import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat } from "@/content/jewels";
+import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat, type CraftStat } from "@/content/jewels";
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
@@ -132,6 +132,11 @@ export function uniqueBonus(raw: unknown): Bonus {
 export function wornBoost(c: { gear?: Parameters<typeof gearBonus>[0] } & Parameters<typeof gearBonus>[2]) {
   const b = gearBonus(c.gear ?? [], 1, c);
   return { xp: Math.max(0, b.xp), gold: Math.min(SPECIAL.goldMax, Math.max(0, b.gold)) };
+}
+
+/** A gathering or craft skill as it counts now: the hero's own points plus what everything worn adds. Growth still uses the own points. */
+export function wornSkill(c: { gear?: Parameters<typeof gearBonus>[0] } & Parameters<typeof gearBonus>[2], skill: number, stat: CraftStat) {
+  return skill + Math.max(0, gearBonus(c.gear ?? [], 1, c)[stat]);
 }
 
 /** Spell power: Energy, class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */

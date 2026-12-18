@@ -16,11 +16,11 @@ export function skillUpXp(newSkill: number) {
 
 export type DigResult = { found: boolean; skillUp: boolean };
 
-/** Gold diggings: a random nugget from 0 to skill gold (0 is an empty dig). */
-export function prospect(skill: number, rng: Rng): DigResult & { gold: number } {
+/** Gold diggings: a random nugget from 0 to skill gold (0 is an empty dig). `grow`: the own skill, for the skill-up chance (worn bonuses only help the find). */
+export function prospect(skill: number, rng: Rng, grow = skill): DigResult & { gold: number } {
   const gold = rng.int(0, Math.max(1, skill));
   const found = gold > 0;
-  return { found, gold, skillUp: found && rng.chance(skillUpChance(skill)) };
+  return { found, gold, skillUp: found && rng.chance(skillUpChance(grow)) };
 }
 
 /** Chance (%) that ore mining succeeds. */
@@ -30,7 +30,7 @@ export function mineChance(skill: number) {
 }
 
 /** Ore mine: maybe a piece of ore; rarer ores need more skill. */
-export function mineOre(skill: number, rng: Rng, table: typeof ORES = ORES): DigResult & { ore: ItemKey | null } {
+export function mineOre(skill: number, rng: Rng, table: typeof ORES = ORES, grow = skill): DigResult & { ore: ItemKey | null } {
   if (!rng.chance(mineChance(skill))) return { found: false, ore: null, skillUp: false };
   const open = table.filter((o) => skill >= o.minSkill);
   const total = open.reduce((sum, o) => sum + o.weight, 0);
@@ -43,5 +43,5 @@ export function mineOre(skill: number, rng: Rng, table: typeof ORES = ORES): Dig
     }
     roll -= o.weight;
   }
-  return { found: true, ore, skillUp: rng.chance(skillUpChance(skill)) };
+  return { found: true, ore, skillUp: rng.chance(skillUpChance(grow)) };
 }

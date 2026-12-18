@@ -59,3 +59,22 @@ describe("skill growth", () => {
     expect(skillUpXp(91)).toBe(9100);
   });
 });
+
+describe("rings of the trades", () => {
+  it("worn rings make the skill count higher, growth uses the own points", async () => {
+    const { wornSkill } = await import("@/server/game/smithing");
+    const hero = { art1: "panners_amulet", art2: "stonehall_ring", art3: "lucky_penny" };
+    expect(wornSkill(hero, 50, "prospecting")).toBe(59);
+    expect(wornSkill(hero, 50, "mining")).toBe(60);
+    expect(wornSkill(hero, 50, "delving")).toBe(60);
+    expect(wornSkill(hero, 0, "luck")).toBe(1);
+    expect(wornSkill({}, 50, "mining")).toBe(50);
+    // A nugget up to the worn skill; the skill-up chance uses the own skill (100 / 300 = 1/3).
+    let asked = 0;
+    const rng: Rng = { int: (_min, max) => max, chance: (p) => ((asked = p), true) };
+    expect(prospect(309, rng, 300).gold).toBe(309);
+    expect(asked).toBe(0);
+    prospect(59, rng, 50);
+    expect(asked).toBe(2);
+  });
+});
