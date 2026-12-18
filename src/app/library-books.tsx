@@ -384,7 +384,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           </Small>
         ))}
         <P>
-          Each piece of gear takes one enhancement: a single gem or a rune signature. An enhanced piece takes nothing more.
+          Each piece of gear takes one enhancement: a gem, a creature&apos;s heart or soul, a dragon&apos;s paw or tongue, a hide, or a rune
+          signature. A gem gives its stone&apos;s stat, a creature part only its first stat (Heart of an Angel: Health +75), a hide Defense equal
+          to its quality. An enhanced piece takes nothing more.
         </P>
         <P>
           A hero has three artifact slots (Hero → Equipment). Any ring, bracelet, amulet or even a plain gem fits into any of them: three rings or two

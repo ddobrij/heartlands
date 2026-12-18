@@ -30,6 +30,26 @@ export function gemStats(key: string): { stat: BonusStat; bonus: number; level: 
   return { stat: STONES[g.stone].stat, bonus: STONES[g.stone].sizes?.[g.size] ?? SIZES[g.size].bonus, level: SIZES[g.size].level };
 }
 
+/** Parts of great creatures (hearts, souls, the dragon's paw and tongue): set into gear they give only their first stat. */
+export const isCreaturePart = (key: string) => /^(heart_of_|soul_of_)/.test(key) || key === "dragon_paw" || key === "dragon_tongue";
+
+/** Highest level a hide counts as when set into gear (its quality, at most this). */
+const HIDE_SET_MAX_LEVEL = 50;
+
+/** What one thing set into gear adds and its level: a gem its stone's stat, a creature part its first stat, a hide Defense = its quality. */
+export function setStats(key: string): { stat: BonusStat; bonus: number; level: number } | null {
+  const gem = gemStats(key);
+  if (gem) return gem;
+  const d = def(key);
+  if (!d) return null;
+  if (d.wear && isCreaturePart(key)) {
+    const first = Object.entries(d.wear.bonus)[0] as [BonusStat, number] | undefined;
+    return first ? { stat: first[0], bonus: first[1], level: d.wear.level } : null;
+  }
+  if (d.hide) return { stat: "defense", bonus: d.hide, level: Math.min(HIDE_SET_MAX_LEVEL, d.hide) };
+  return null;
+}
+
 export function combineChance(skill: number) {
   return Math.min(JEWELS.combineMax, JEWELS.combineBase + skill * JEWELS.combinePerSkill);
 }
@@ -43,9 +63,9 @@ export const ENHANCED_TEXT = "This piece is already enhanced.";
 /** Is something already set into this piece (a gem or a rune signature)? Only one enhancement per piece. */
 export const isEnhanced = (piece: { gems: string[]; signature?: string | null }) => piece.gems.length >= JEWELS.gemsPerGear || !!piece.signature;
 
-/** Can this gem go into a piece with these gems (and maybe a signature)? */
+/** Can this gem, creature part or hide go into a piece with these gems (and maybe a signature)? */
 export function canSet(gems: string[], gem: string, signature: string | null = null): string | null {
-  if (!gemOf(gem)) return "That is not a gem.";
+  if (!setStats(gem)) return "That cannot be set into gear.";
   if (isEnhanced({ gems, signature })) return ENHANCED_TEXT;
   return null;
 }
@@ -101,7 +121,7 @@ export function artifactBonus(c: Worn) {
   return total;
 }
 
-/** What gems and signatures on worn gear add (they keep working even if the piece breaks). */
+/** What gems (and other things set in) and signatures on worn gear add (they keep working even if the piece breaks). */
 export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null; level?: number } = {}) {
   const total = emptyBonus();
   for (const g of gear) {
@@ -112,7 +132,7 @@ export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?:
     const sb = sig && young && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature) : emptyBonus();
     for (const k of Object.keys(total) as BonusStat[]) total[k] += sb[k];
     for (const key of g.gems ?? []) {
-      const s = gemStats(key);
+      const s = setStats(key);
       if (s) total[s.stat] += s.bonus;
     }
   }

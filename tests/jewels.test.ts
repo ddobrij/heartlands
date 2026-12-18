@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITEMS } from "@/content/items";
-import { ARTIFACTS, artifactBonus, canSet, combineChance, gemBonus, gemKey, gemStats, meltArtifacts, nextGem, setChance } from "@/server/game/jewels";
+import { ARTIFACTS, artifactBonus, canSet, setStats, combineChance, gemBonus, gemKey, gemStats, meltArtifacts, nextGem, setChance } from "@/server/game/jewels";
 import { gearBonus } from "@/server/game/smithing";
 
 describe("gems and artifacts", () => {
@@ -29,7 +29,19 @@ describe("gems and artifacts", () => {
     expect(canSet([], "tiny_ruby")).toBeNull();
     expect(canSet(["tiny_ruby"], "small_topaz")).toMatch(/already enhanced/);
     expect(canSet([], "small_topaz", "OAK")).toMatch(/already enhanced/);
-    expect(canSet([], "copper_ore")).toMatch(/not a gem/);
+    expect(canSet([], "copper_ore")).toMatch(/cannot be set/);
+    expect(canSet([], "heart_of_an_angel")).toBeNull();
+    expect(canSet([], "troll_hide")).toBeNull();
+    expect(canSet(["troll_hide"], "tiny_ruby")).toMatch(/already enhanced/);
+  });
+
+  it("creature parts give their first stat, hides Defense = quality", () => {
+    expect(setStats("heart_of_an_angel")).toEqual({ stat: "life", bonus: 75, level: 40 });
+    expect(setStats("soul_of_a_demon")).toEqual({ stat: "strength", bonus: 150, level: 50 });
+    expect(setStats("troll_hide")).toEqual({ stat: "defense", bonus: 25, level: 25 });
+    expect(setStats("champion_hide")).toEqual({ stat: "defense", bonus: 120, level: 50 });
+    expect(setStats("ring_of_life")).toBeNull();
+    expect(gemBonus([{ equipped: true, gems: ["heart_of_an_angel"] }, { equipped: true, gems: ["wolf_pelt"] }])).toMatchObject({ life: 75, strength: 0, defense: 6 });
   });
 
   it("gems in worn gear and worn artifacts add to stats", () => {

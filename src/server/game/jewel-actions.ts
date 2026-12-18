@@ -7,7 +7,7 @@ import { addExperience } from "./character";
 import { WORN_TEXT, syncLife } from "./equipment";
 import { skillUpChance, skillUpXp } from "./gathering";
 import { NotEnough, countsText, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
-import { canSet, combineChance, gemOf, gemStats, meltArtifacts, nextGem, setChance, wearOf, wearRefusal, breakdownOf } from "./jewels";
+import { canSet, combineChance, gemOf, setStats, meltArtifacts, nextGem, setChance, wearOf, wearRefusal, breakdownOf } from "./jewels";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
@@ -114,8 +114,8 @@ export async function jeweller(request: Request) {
     log.push(`You melt ${JEWELS.artifactsToCombine} ${ITEMS[item].name} and shape a ${ITEMS[made].name}.`);
     data = grow(character, "jewelcraft", "Jewelcraft", log);
   } else if (body.action === "set_gem") {
-    const stats = gemStats(item);
-    if (!stats) return jsonError("That is not a gem.", 400);
+    const stats = setStats(item);
+    if (!stats) return jsonError("That cannot be set into gear.", 400);
     if (typeof body.gearId !== "string") return jsonError("Into which piece?", 400);
     const piece = await db.gear.findFirst({ where: { id: body.gearId, ownerId: character.id, stored: null } });
     if (!piece) return jsonError("You do not have that.", 404);

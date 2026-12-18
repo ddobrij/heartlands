@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { GEAR, type GearKind } from "@/content/smithing";
-import { bonusText, gemOf, isUnique, wornStats } from "@/server/game/jewels";
+import { bonusText, gemOf, isUnique, setStats, wornStats } from "@/server/game/jewels";
 import { SPELLS, scrollSpell, spellText, type SpellDef } from "@/content/spells";
 
 export type Loot = { key: string } | { gear: { kind: string; name: string; power: number; level: number; durability: number } };
@@ -78,10 +78,11 @@ export function GearCard({ g, level }: { g: GearInfo; level: number }) {
         {g.durability}/{g.maxDurability}
       </Row>
       {g.gems && g.gems.length > 0 && (
-        <Row label="Gems">
+        <Row label="Set in">
           {g.gems.map((gem, i) => {
             const k = typeof gem === "string" ? gem : gem.key;
-            const w = wornStats(k);
+            const st = setStats(k);
+            const w = st ? { bonus: { [st.stat]: st.bonus } } : null;
             return (
               <span key={i}>
                 {i > 0 && ", "}

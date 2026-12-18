@@ -11,7 +11,7 @@ import { itemSources, type Source } from "@/content/item-sources";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
-import { bonusText, gemStats, isUnique, wornStats } from "@/server/game/jewels";
+import { bonusText, isUnique, setStats, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
 
 type GearView = CharacterView["gear"][number];
@@ -110,9 +110,9 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
         </Row>
       )}
       {g.gems.map((s, i) => {
-        const st = gemStats(s.key);
+        const st = setStats(s.key);
         return (
-          <Row key={i} label={i === 0 ? "Stones" : ""} tone="text-violet-300">
+          <Row key={i} label={i === 0 ? "Set in" : ""} tone="text-violet-300">
             <span>{s.name}</span>
             {st && (
               <>
@@ -159,7 +159,7 @@ export function ItemDetails({ i, known, heroLevel = Infinity, onClose }: { i: Th
   const spell = scrollSpell(i.key);
   const sp = spell ? SPELLS[spell] : null;
   const wear = wornStats(i.key);
-  const gem = gemStats(i.key);
+  const gem = setStats(i.key);
   const food = foodOf(i.key);
   return (
     <Card onClose={onClose}>

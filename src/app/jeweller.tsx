@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES } from "@/content/jewels";
-import { ENHANCED_TEXT, ONE_OF_A_KIND, bonusText, canSet, isEnhanced, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
+import { ENHANCED_TEXT, ONE_OF_A_KIND, bonusText, canSet, isEnhanced, combineChance, gemOf, nextGem, setStats, setChance, wearOf } from "@/server/game/jewels";
 import type { Props } from "./city";
 import { Act, Divider, GearChooser, WornHint } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
@@ -15,6 +15,7 @@ import { canSign, carveChance, runesFor, signChance, signatureBonus, sigFor } fr
 export function Jeweller({ c, busy, act, messages }: Props) {
   const [gearId, setGearId] = useState<string | null>(null);
   const gems = c.items.filter((i) => gemOf(i.key));
+  const settable = c.items.filter((i) => setStats(i.key));
   const artifacts = c.items.filter((i) => wearOf(i.key));
   const pieces = c.gear.filter((g) => !g.listed && !g.equipped);
   const piece = pieces.find((g) => g.id === gearId) ?? null;
@@ -111,10 +112,11 @@ export function Jeweller({ c, busy, act, messages }: Props) {
       <Runes c={c} busy={busy} act={act} />
 
       <Divider />
-      <p className="font-bold">Set a gem into gear</p>
+      <p className="font-bold">Set into gear</p>
       <p className="text-xs text-zinc-500">
-        One enhancement per piece: a single gem or a rune signature. The gem&apos;s level is added to the piece&apos;s level. A failure breaks
-        only the gem.
+        One enhancement per piece: a gem, a creature&apos;s heart or soul, a dragon&apos;s paw or tongue, a hide, or a rune signature. A gem
+        gives its stone&apos;s stat, a creature part only its first stat, a hide Defense equal to its quality. Its level is added to the
+        piece&apos;s level. A failure destroys only what you were setting.
       </p>
       <WornHint />
       {pieces.length === 0 && <p className="text-zinc-500">No gear. Make some at the forge, the tanner&apos;s or the bowyer&apos;s.</p>}
@@ -133,8 +135,9 @@ export function Jeweller({ c, busy, act, messages }: Props) {
             <Act onClick={() => setGearId(null)}>change</Act>
           </p>
           {isEnhanced({ gems: piece.gems.map((x) => x.key), signature: piece.signature }) && <p className="text-amber-400">{ENHANCED_TEXT}</p>}
-          {gems.map((g) => {
-            const s = gemStats(g.key)!;
+          {settable.length === 0 && <p className="text-zinc-500">Nothing to set: no gems, creature parts or hides in your bag.</p>}
+          {settable.map((g) => {
+            const s = setStats(g.key)!;
             const why = canSet(
               piece.gems.map((x) => x.key),
               g.key,
