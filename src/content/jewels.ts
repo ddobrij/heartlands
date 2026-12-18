@@ -165,5 +165,6 @@ export const JEWELS = {
   setFactor: 1,
   setMax: 90,
   /** Different stones in one piece of gear. */
-  gemsPerGear: 2,
+  /** One enhancement per piece: a single gem or a rune signature, never both. */
+  gemsPerGear: 1,
 };

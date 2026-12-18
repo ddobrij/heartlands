@@ -27,8 +27,8 @@ describe("gems and artifacts", () => {
 
   it("at most two different stones per piece", () => {
     expect(canSet([], "tiny_ruby")).toBeNull();
-    expect(canSet(["tiny_ruby"], "small_ruby")).toMatch(/already/);
-    expect(canSet(["tiny_ruby", "tiny_topaz"], "tiny_diamond")).toMatch(/At most/);
+    expect(canSet(["tiny_ruby"], "small_topaz")).toMatch(/already enhanced/);
+    expect(canSet([], "small_topaz", "OAK")).toMatch(/already enhanced/);
     expect(canSet([], "copper_ore")).toMatch(/not a gem/);
   });
 
@@ -81,8 +81,8 @@ describe("runes and signatures", () => {
     const oak = SIGNATURES.find((s) => s.word === "OAK")!;
     expect(canSign({ kind: "shield", gems: [], signature: null }, oak)).toBeNull();
     expect(canSign({ kind: "weapon", gems: [], signature: null }, oak)).toMatch(/does not fit/);
-    expect(canSign({ kind: "shield", gems: ["tiny_ruby"], signature: null }, oak)).toMatch(/clean/);
-    expect(canSign({ kind: "shield", gems: [], signature: "OAK" }, oak)).toMatch(/already/);
+    expect(canSign({ kind: "shield", gems: ["tiny_ruby"], signature: null }, oak)).toMatch(/already enhanced/);
+    expect(canSign({ kind: "shield", gems: [], signature: "OAK" }, oak)).toMatch(/already enhanced/);
   });
 });
 

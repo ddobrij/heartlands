@@ -1,7 +1,7 @@
 // Runes and signatures: pure rules.
 
 import type { ItemKey } from "@/content/items";
-import { emptyBonus } from "./jewels";
+import { ENHANCED_TEXT, emptyBonus } from "./jewels";
 import { LETTERS, RUNECRAFT, RUNES, SIGNATURES, runeKey, type Letter, type Signature } from "@/content/runes";
 
 export const isLetter = (x: unknown): x is Letter => typeof x === "string" && (LETTERS as string[]).includes(x);
@@ -56,10 +56,9 @@ export function signatureBonus(word: string | null | undefined) {
 
 /** Why this piece cannot take this signature, or null. */
 export function canSign(piece: { kind: string; gems: string[]; signature: string | null; tempered?: number; poison?: number }, sig: Signature): string | null {
-  if (piece.signature) return "It is already signed.";
+  if (piece.signature || piece.gems.length) return ENHANCED_TEXT;
   if (piece.tempered) return "Tempered pieces cannot be signed.";
   if (piece.poison) return "Poisoned pieces cannot be signed.";
-  if (piece.gems.length) return "Only clean pieces, with no gems set, can be signed.";
   if (!(sig.kinds as string[]).includes(piece.kind)) return `${titleWord(sig.word)} does not fit this kind of piece.`;
   return null;
 }

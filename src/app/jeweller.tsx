@@ -1,12 +1,12 @@
 "use client";
 
 // The Jeweller: combine gems (5 → 1 bigger), melt 3 identical artifacts into
-// a new one, and set gems into gear (up to 2 different stones per piece).
+// a new one, and set a gem or a rune signature into gear (one per piece).
 
 import { useState } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES } from "@/content/jewels";
-import { ONE_OF_A_KIND, bonusText, canSet, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
+import { ENHANCED_TEXT, ONE_OF_A_KIND, bonusText, canSet, isEnhanced, combineChance, gemOf, gemStats, nextGem, setChance, wearOf } from "@/server/game/jewels";
 import type { Props } from "./city";
 import { Act, Divider, GearChooser, WornHint } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
@@ -113,16 +113,15 @@ export function Jeweller({ c, busy, act, messages }: Props) {
       <Divider />
       <p className="font-bold">Set a gem into gear</p>
       <p className="text-xs text-zinc-500">
-        Up to {JEWELS.gemsPerGear} different stones per piece. The gem&apos;s level is added to the piece&apos;s level. A failure breaks only the
-        gem.
+        One enhancement per piece: a single gem or a rune signature. The gem&apos;s level is added to the piece&apos;s level. A failure breaks
+        only the gem.
       </p>
       <WornHint />
       {pieces.length === 0 && <p className="text-zinc-500">No gear. Make some at the forge, the tanner&apos;s or the bowyer&apos;s.</p>}
       {!piece && (
         <GearChooser
           pieces={pieces
-            .filter((g) => g.gems.length < JEWELS.gemsPerGear)
-            .map((g) => ({ id: g.id, text: `${g.name} · level ${g.level}${g.gems.length ? ` ◆ ${g.gems.map((x) => x.name).join(", ")}` : ""}` }))}
+            .map((g) => ({ id: g.id, text: `${g.name} · level ${g.level}${g.gems.length ? ` ◆ ${g.gems.map((x) => x.name).join(", ")}` : ""}${g.signature ? ` ◆ ${g.signature}` : ""}` }))}
           label="Choose"
           onPick={setGearId}
         />
@@ -133,12 +132,15 @@ export function Jeweller({ c, busy, act, messages }: Props) {
             Into: <span className="font-bold">{piece.name}</span> <span className="text-zinc-500">level {piece.level}</span>{" "}
             <Act onClick={() => setGearId(null)}>change</Act>
           </p>
+          {isEnhanced({ gems: piece.gems.map((x) => x.key), signature: piece.signature }) && <p className="text-amber-400">{ENHANCED_TEXT}</p>}
           {gems.map((g) => {
             const s = gemStats(g.key)!;
             const why = canSet(
               piece.gems.map((x) => x.key),
               g.key,
+              piece.signature,
             );
+            if (why === ENHANCED_TEXT) return null;
             return (
               <p key={g.key}>
                 <span className="text-violet-400">{g.name}</span>{" "}
@@ -170,7 +172,8 @@ function Runes({ c, busy, act }: Pick<Props, "c" | "busy" | "act">) {
   const [gearId, setGearId] = useState<string | null>(null);
   const have = (k: string) => c.items.find((i) => i.key === k)?.quantity ?? 0;
   const stones = have("rune_stone");
-  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.signature && g.gems.length === 0 && !g.tempered && !g.poison);
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.tempered && !g.poison);
+  const enhanced = (g: (typeof pieces)[number]) => isEnhanced({ gems: g.gems.map((x) => x.key), signature: g.signature });
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const label = (l: Letter) => (l === " " ? "␣" : l);
 
@@ -201,22 +204,27 @@ function Runes({ c, busy, act }: Pick<Props, "c" | "busy" | "act">) {
       <Divider />
       <p className="font-bold">Sign gear</p>
       <p className="text-xs text-zinc-500">
-        Spell a word with runes on a clean weapon, armour or shield (no gems yet). It gets a new name, more power and a bonus. A failure loses the
-        runes.
+        Spell a word with runes on a weapon, armour or shield that is not enhanced yet (no gem, no signature). It gets a new name, more power and a
+        bonus. A failure loses the runes.
       </p>
       <WornHint />
       {!piece &&
         (pieces.length === 0 ? (
-          <p className="text-zinc-500">No clean unsigned gear.</p>
+          <p className="text-zinc-500">No gear to sign.</p>
         ) : (
-          <GearChooser pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · power ${g.power}, level ${g.level}` }))} label="Choose" onPick={setGearId} />
+          <GearChooser
+            pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · power ${g.power}, level ${g.level}${enhanced(g) ? " ◆" : ""}` }))}
+            label="Choose"
+            onPick={setGearId}
+          />
         ))}
       {piece && (
         <>
           <p>
             Sign: <span className="font-bold">{piece.name}</span> <Act onClick={() => setGearId(null)}>change</Act>
           </p>
-          {SIGNATURES.map((sig) => {
+          {enhanced(piece) && <p className="text-amber-400">{ENHANCED_TEXT}</p>}
+          {!enhanced(piece) && SIGNATURES.map((sig) => {
             const why = canSign({ kind: piece.kind, gems: [], signature: null }, sig);
             if (why || !sigFor(sig, c)) return null;
             const need = Object.entries(runesFor(sig.word)) as [string, number][];

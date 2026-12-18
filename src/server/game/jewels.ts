@@ -38,12 +38,15 @@ export function setChance(enchanting: number, gemLevel: number) {
   return Math.min(JEWELS.setMax, Math.ceil((enchanting * JEWELS.setFactor) / Math.sqrt(gemLevel)));
 }
 
-/** Can this gem go into a piece that already has these gems? */
-export function canSet(gems: string[], gem: string): string | null {
-  const g = gemOf(gem);
-  if (!g) return "That is not a gem.";
-  if (gems.length >= JEWELS.gemsPerGear) return `At most ${JEWELS.gemsPerGear} gems in one piece.`;
-  if (gems.some((k) => gemOf(k)?.stone === g.stone)) return `It already has a ${STONES[g.stone].name.toLowerCase()}. Use a different stone.`;
+export const ENHANCED_TEXT = "This piece is already enhanced.";
+
+/** Is something already set into this piece (a gem or a rune signature)? Only one enhancement per piece. */
+export const isEnhanced = (piece: { gems: string[]; signature?: string | null }) => piece.gems.length >= JEWELS.gemsPerGear || !!piece.signature;
+
+/** Can this gem go into a piece with these gems (and maybe a signature)? */
+export function canSet(gems: string[], gem: string, signature: string | null = null): string | null {
+  if (!gemOf(gem)) return "That is not a gem.";
+  if (isEnhanced({ gems, signature })) return ENHANCED_TEXT;
   return null;
 }
 

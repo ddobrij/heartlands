@@ -286,8 +286,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
     return (
       <>
         <P>
-          The Jeweller carves letter-runes from rune stones. An enchanter spells a word with them on a clean weapon, bow, staff, armour or shield (no
-          gems, not tempered, not poisoned). Signing chance = Enchanting / number of runes, at most {RUNECRAFT.signMax}%; after a good signature
+          The Jeweller carves letter-runes from rune stones. An enchanter spells a word with them on a weapon, bow, staff, armour or shield that is not
+          enhanced yet (no gem, no signature, not tempered, not poisoned). Signing chance = Enchanting / number of runes, at most {RUNECRAFT.signMax}%; after a good signature
           Enchanting grows with a chance of 100 × runes / skill %. The piece grows stronger and gains the word&apos;s bonus plus each rune&apos;s own bonus.
         </P>
         <H>Signatures</H>
@@ -383,6 +383,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
             {b.shards ? <span>{`, shards: ${b.shards}`}</span> : null}
           </Small>
         ))}
+        <P>
+          Each piece of gear takes one enhancement: a single gem or a rune signature. An enhanced piece takes nothing more.
+        </P>
         <P>
           A hero has three artifact slots (Hero → Equipment). Any ring, bracelet, amulet or even a plain gem fits into any of them: three rings or two
           alike bracelets are fine. A unique artifact (the rare recipes below and the Champion&apos;s Horn) can be worn only once.

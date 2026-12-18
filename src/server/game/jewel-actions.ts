@@ -121,14 +121,14 @@ export async function jeweller(request: Request) {
     if (!piece) return jsonError("You do not have that.", 404);
     if (piece.listed) return jsonError("It is on sale at the market.", 400);
     if (piece.equipped) return jsonError(WORN_TEXT, 400);
-    const why = canSet(piece.gems, item);
+    const why = canSet(piece.gems, item, piece.signature);
     if (why) return jsonError(why, 400);
     take = { [item]: 1 };
     if (lucky.chance(setChance(character.enchanting, stats.level))) {
       log.push(`The ${ITEMS[item].name} clicks into the ${piece.name}: ${stats.stat} +${stats.bonus}, level ${piece.level + stats.level}.`);
       gearChange = (tx) =>
         tx.gear.updateMany({
-          where: { id: piece.id, gems: { equals: piece.gems } },
+          where: { id: piece.id, gems: { isEmpty: true }, signature: null },
           data: { gems: [...piece.gems, item], level: piece.level + stats.level, gemmedBy: character.name },
         });
       resync = piece.equipped;
