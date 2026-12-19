@@ -331,43 +331,43 @@ export const MONSTERS = {
   // The mastery trial: fought without any gear at a mastery trainer (never met in the wild).
   trial_warden: {
     ...wild("Warden of the Trial", 50, "Blows barely scratch its stone hide; only poison eats through. Only the worthy learn the last secrets."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
   // The Pitfighter's trial: the same fight, a living foe on the sand.
   // The Spiritcaller's trial: an old shaman and the spirits of his drum.
   trial_shaman: {
     ...wild("Ahto the Drum-Keeper", 50, "Grandmother Ulla's oldest pupil. The spirits of his drum take most of every blow; only poison slips past them."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
   // The Pathfinder's trial: a hunter who has never lost a trail.
   trial_hunter: {
     ...wild("Kell the Silent", 50, "Rhun's best tracker, wet with rain and quick as a lynx. He slips aside from almost every blow; only poison finds him."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
   // The Stormcaller's trial: Thessaly's old teacher in his tower.
   trial_sage: {
     ...wild("Old Corwen of the Tower", 50, "Thessaly's first teacher. A ward of storm-wind turns most blows aside; only poison creeps past it."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
   // The Nightblade's trial: the Masked One's best knife on the castle roofs.
   trial_rogue: {
     ...wild("Vesper the Unseen", 50, "The Masked One's best knife, a shadow on the wet castle roofs. He is never where your blow lands; only poison catches him."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
-    hp: 1300,
-    xp: 650,
+    hp: 1601,
+    xp: 800,
     hide: 5,
   },
 } as const satisfies Record<string, MonsterDef>;

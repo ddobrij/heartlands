@@ -27,7 +27,7 @@ export const CLASS_RULES = {
 };
 
 /** The mastery trial: a boss fought without any gear at the mastery trainer. */
-export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300 };
+export const TRIAL = { monster: "trial_warden" as const, hpMin: 1111, hpMax: 1601 };
 
 /**
  * Masteries whose trial has its own foe (same strength as the Warden) and

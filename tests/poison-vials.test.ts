@@ -24,8 +24,8 @@ describe("poison vials and the trial", () => {
   it("the Warden is level 50 and its hide stops most of a blow", () => {
     const w = MONSTERS[TRIAL.monster];
     expect(w.level).toBe(50);
-    expect(TRIAL.hpMin).toBe(750);
-    expect(TRIAL.hpMax).toBe(1300);
+    expect(TRIAL.hpMin).toBe(1111);
+    expect(TRIAL.hpMax).toBe(1601);
     const hero = { strength: 600, attack: 600, agility: 600, defense: 600, luck: 0, level: 100 };
     const bare = strike(hero as never, { ...w, hide: undefined } as never, sure).damage;
     const hidden = strike(hero as never, w as never, sure).damage;
