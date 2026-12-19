@@ -360,8 +360,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           (chance = Alchemy × 20 / poison, 10% to 90%). The strongest poisons: Black Lotus (−80), Pufferfish (−60), Death Cap (−50), Wolfsbane (−40).
         </P>
         <P>
-          In a fight, throw a vial from your first-aid kit. The monster gets a free blow, and at the start of the next round the poison eats it for the
-          vial&apos;s full strength, through any hide. Vials do nothing outside a fight and in duels.
+          In a fight, throw a vial from your first-aid kit. The poison eats the monster at once for the vial&apos;s full strength, through any hide; if it
+          lives, it gets a free blow. Vials do nothing outside a fight and in duels.
         </P>
         <P>
           A brew succeeds with a chance of Alchemy / ingredients % ({ALCHEMY.successMin}% to {ALCHEMY.successMax}%). Alchemy grows after a good brew

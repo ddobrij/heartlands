@@ -208,7 +208,7 @@ export function Kit({ c, busy, act, inFight = false }: Omit<Props, "messages"> &
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm text-zinc-500">
-        First-aid kit{inFight ? " — drinking or throwing gives the monster a free blow; thrown poison bites next round" : ""}:
+        First-aid kit{inFight ? " — drinking or throwing gives the monster a free blow; thrown poison bites at once" : ""}:
       </p>
       <div className="flex items-center gap-2">
         <select

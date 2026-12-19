@@ -239,9 +239,17 @@ async function settleRound(
   slot: StreetSlot | null,
   spend: CharacterData = {},
   guards: FightGuards = { lastStand: 0, mirror: 0 },
+  also?: Extra,
 ) {
   const log = [...round.log];
-  const street = streetStep(slot, round.outcome, now);
+  const step = streetStep(slot, round.outcome, now);
+  const street: Extra | undefined =
+    also || step
+      ? async (tx) => {
+          if (also) await also(tx);
+          if (step) await step(tx);
+        }
+      : undefined;
 
   if (round.outcome === "won") {
     const def = MONSTERS[monster];
@@ -487,6 +495,13 @@ export async function cast(request: Request) {
 }
 
 /** POST /api/fight/start — attack an animal standing on this city street: { slot }. You strike first. */
+/** A thrown poison vial killed the monster: the win, with loot and experience; `use` takes the vial in the same transaction. */
+export async function poisonKill(character: Character, log: string[], hp: number, hpUpdatedAt: Date, now: Date, use: Extra) {
+  const fight = character.fight;
+  if (!fight || !isMonsterKey(fight.monster)) return jsonError("You are not fighting anyone.", 400);
+  return settleRound(character, fight.monster, { log, playerHp: hp, monsterHp: 0, outcome: "won" }, hpUpdatedAt, now, false, fightSlot(fight), {}, undefined, use);
+}
+
 export async function startCityFight(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;

@@ -2,7 +2,7 @@ import "server-only";
 import { ALCHEMY } from "@/content/alchemy";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { isMonsterKey } from "./combat";
-import { deathData } from "./fight-actions";
+import { deathData, poisonKill } from "./fight-actions";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { brewChance, brewResult, brewSkillUpChance, checkIngredients, drinkEffect, elixirName, elixirPrice, vialChance } from "./alchemy";
@@ -127,10 +127,20 @@ export async function useElixir(request: Request) {
     if (!fight || !isMonsterKey(fight.monster)) return jsonError("Throw it at a monster in a fight.", 400);
     const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
     const name = MONSTERS[fight.monster].name;
+    // The poison bites at once: its full strength, through any hide.
+    venom = Math.min(elixir.poison, fight.monsterHp);
+    log.push(`You throw the ${elixirName(elixir)} at the ${name}. The poison eats into it: ${elixir.poison} damage.`);
+    if (venom >= fight.monsterHp) {
+      log.push(`The ${name} is defeated!`);
+      return poisonKill(character, log, hp.value, hp.updatedAt, now, async (tx) => {
+        const taken = await tx.elixir.updateMany({ where: { id: elixir.id, quantity: { gte: 1 } }, data: { quantity: { decrement: 1 } } });
+        if (taken.count !== 1) throw new Conflict();
+        await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
+      });
+    }
     const blow = monsterBlow({ ...character, hp: hp.value, asleep: fight.sleep > 0 }, fight.monster, serverRng);
-    log.push(`You throw the ${elixirName(elixir)} at the ${name}. The poison will bite next round.`, ...blow.log);
+    log.push(...blow.log);
     lost = blow.lost;
-    venom = elixir.poison;
     data = lost ? { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 } : { hp: blow.playerHp, hpUpdatedAt: hp.updatedAt };
   } else if (action === "drink") {
     const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
@@ -169,7 +179,13 @@ export async function useElixir(request: Request) {
       if (taken.count !== 1) throw new Conflict();
       await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
       if (lost) await tx.fight.deleteMany({ where: { characterId: character.id } });
-      else if (venom > 0 || woke) await tx.fight.updateMany({ where: { characterId: character.id }, data: { venom: { increment: venom }, ...(woke ? { sleep: 0 } : {}) } });
+      else if (venom > 0 || woke) {
+        const hit = await tx.fight.updateMany({
+          where: { characterId: character.id, ...(venom > 0 ? { monsterHp: character.fight!.monsterHp } : {}) },
+          data: { ...(venom > 0 ? { monsterHp: { decrement: venom } } : {}), ...(woke ? { sleep: 0 } : {}) },
+        });
+        if (hit.count !== 1) throw new Conflict();
+      }
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
