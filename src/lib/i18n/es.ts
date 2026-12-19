@@ -4635,4 +4635,10 @@ export const ES: Dict = {
   "Vesper sinks down against the wet parapet. His knives ring on the stones and slide away into the rain.": "Vesper se deja caer contra el parapeto mojado. Sus cuchillos resuenan sobre las piedras y se deslizan bajo la lluvia.",
   "He pulls down the mask. Under it is a tired face with a fresh cut across the cheek — and, for the first time, a smile.": "Se baja la máscara. Debajo hay un rostro cansado con un corte fresco en la mejilla y, por primera vez, una sonrisa.",
   "«Nobody has ever seen me fall,» he says. «Go to the Masked One. From now on the shadows will hide you too.»": "«Nadie me había visto caer nunca», dice. «Ve con el Enmascarado. Desde ahora las sombras también te ocultarán a ti.»",
+  "Elixirs and poisons in the vault": "Elixires y venenos en la cámara",
+  "Elixirs and poisons in the chest": "Elixires y venenos en el cofre",
+  "From your first-aid kit:": "De tu botiquín:",
+  "Which elixir and how many?": "¿Qué elixir y cuántos?",
+  "The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest (there each one takes a place); take them back into the kit before a fight.": "El botiquín guarda elixires y frascos de veneno: es un espacio propio, sin límite y aparte de la bolsa. Guarda los de sobra en la cámara del banco o en el cofre de tu casa (allí cada uno ocupa un sitio); devuélvelos al botiquín antes de una pelea.",
+  "Elixirs and poison vials. The kit has no limit and takes no places in the bag.": "Elixires y frascos de veneno. El botiquín no tiene límite y no ocupa sitio en la bolsa.",
 };

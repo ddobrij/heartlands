@@ -440,6 +440,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         {BAG.commoner} things, a hero with a class or a mastery {BAG.classed}. From {BAG.warnAt} free places down you are told how many are left; when the bag
         is full, new loot stays on the ground. Keep the rest in the bank or at home.
       </Small>
+      <Small>
+        The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest
+        (there each one takes a place); take them back into the kit before a fight.
+      </Small>
       {PATCHES.filter((p) => p.kind !== "nuts").map((p) => (
         <Small key={p.name}>
           {p.name} {at(p.x, p.y)}

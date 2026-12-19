@@ -561,8 +561,11 @@ model Elixir {
   /// A poison vial: thrown at a monster, it burns it next round for up to this much.
   poison      Int       @default(0)
   quantity    Int       @default(1)
+  /// Where it lies: "" in the hero's first-aid kit, "bank" in the hero's bank vault, or a house id (that house's chest).
+  place       String    @default("")
 
-  @@unique([characterId, life, mana, attack, defense, stamina, poison])
+  @@unique([characterId, place, life, mana, attack, defense, stamina, poison])
+  @@index([place])
 }
 
 /// An open duel challenge at the Proving Grounds (one per hero). The stake is held.

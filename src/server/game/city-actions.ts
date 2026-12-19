@@ -10,7 +10,8 @@ import { getCurrentPlayer } from "@/server/auth/session";
 import { addExperience } from "./character";
 import { hpPeriod, hpRegen, storedGearView } from "./character-view";
 import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
-import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
+import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull, KIT, VAULT, moveElixir } from "./inventory";
+import { elixirName } from "./alchemy";
 import { takesPlace } from "@/content/bag";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -146,7 +147,8 @@ export async function postChat(request: Request) {
 
 /**
  * POST /api/bank — { action: "deposit" | "withdraw", gold } or
- * { action: "store" | "take", item, quantity }.
+ * { action: "store" | "take", item, quantity } or
+ * { action: "store_elixir" | "take_elixir", id, quantity } (elixirs and poison vials).
  */
 export async function bank(request: Request) {
   const e = await enter(request, "bank");
@@ -192,6 +194,23 @@ export async function bank(request: Request) {
       const moved = await tx.gear.updateMany({ where: { id: gearId, stored: "bank" }, data: { stored: null } });
       if (moved.count !== 1) throw new Conflict();
       return [`You take ${piece.name} from the vault.`];
+    });
+  }
+
+  if (body.action === "store_elixir" || body.action === "take_elixir") {
+    const quantity = positiveInt(body.quantity);
+    if (typeof body.id !== "string" || !quantity) return jsonError("Which elixir and how many?", 400);
+    const id = body.id;
+    const store = body.action === "store_elixir";
+    return run(character, async (tx) => {
+      await saveCharacter(tx, character, {});
+      const row = await moveElixir(
+        tx,
+        { id, place: store ? KIT : VAULT, characterId: character.id },
+        { characterId: character.id, place: store ? VAULT : KIT },
+        quantity,
+      );
+      return [store ? `${quantity} ${elixirName(row)} go into the vault.` : `You take ${quantity} ${elixirName(row)} from the vault.`];
     });
   }
 

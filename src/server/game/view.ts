@@ -16,7 +16,7 @@ export const NEARBY_MINUTES = 15;
 export async function loadView(characterId: string, now = new Date()) {
   const fresh = await db.character.findUniqueOrThrow({
     where: { id: characterId },
-    include: { fight: true, items: true, gear: { where: { stored: null } }, bank: true, elixirs: true },
+    include: { fight: true, items: true, gear: { where: { stored: null } }, bank: true, elixirs: { where: { place: "" } } },
   });
   const street = fresh.inCity && fresh.city === CAPITAL
     ? await streetAnimals(db, fresh.x, fresh.y, now)
@@ -67,7 +67,8 @@ export async function loadView(characterId: string, now = new Date()) {
     for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
   }
   const bankGear = await db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } });
-  return characterView({ ...fresh, bankGear }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
+  const bankElixirs = await db.elixir.findMany({ where: { characterId: fresh.id, place: "bank", quantity: { gt: 0 } } });
+  return characterView({ ...fresh, bankGear, bankElixirs }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

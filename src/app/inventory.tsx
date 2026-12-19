@@ -204,7 +204,7 @@ export function Inventory({
   ];
   const q = search.trim().toLowerCase();
   const shown = rows.filter((r) => (group === "all" || r.group === group) && matches(r.name, q));
-  const elixirs: Row[] = (group === "potion" || group === "all" ? c.elixirs.filter((e) => matches(e.name, q)) : []).map((e) => {
+  const elixirs: Row[] = c.elixirs.map((e) => {
     const id = `e:${e.id}`;
     const act = on(id);
     return {
@@ -265,6 +265,64 @@ export function Inventory({
     setSure(false);
   }
 
+  function renderRow(r: Row) {
+    const potion = r.id.startsWith("e:");
+    const isPicked = picked.has(r.id);
+    const isOpen = opened === r.id && !selecting;
+    const canPick = selecting && !potion;
+    return (
+      <div key={r.id} className={`${isPicked ? "bg-sky-950/50" : isOpen ? "bg-zinc-800/30" : ""} ${r.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={selecting ? undefined : isOpen}
+          onClick={() => (canPick ? toggle(r.id) : !selecting && setOpened(isOpen ? null : r.id))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (canPick) toggle(r.id);
+              else if (!selecting) setOpened(isOpen ? null : r.id);
+            }
+          }}
+          className={`flex cursor-pointer items-center gap-2.5 px-2.5 py-2 hover:bg-zinc-800/30 ${selecting && potion ? "opacity-50" : ""}`}
+        >
+          {canPick && (
+            <input
+              type="checkbox"
+              aria-label={`Select ${r.name}`}
+              className="h-4 w-4 shrink-0 cursor-pointer accent-sky-500"
+              checked={isPicked}
+              onClick={(e) => e.stopPropagation()}
+              onChange={() => toggle(r.id)}
+            />
+          )}
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800/80">
+            {potion ? <span aria-hidden>🧪</span> : <Icon name={r.icon.name} size="1.25em" className={r.icon.tint} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className={`truncate text-sm font-semibold leading-tight ${r.color ?? ""}`}>{r.name}</p>
+            <p className="truncate text-[11px] leading-tight text-zinc-500">{r.line}</p>
+          </div>
+          {r.quantity !== undefined && r.quantity > 1 && <span className="shrink-0 text-xs font-bold text-zinc-400">×{r.quantity}</span>}
+          {!selecting && r.primary}
+          {!selecting && (
+            <span aria-hidden className="shrink-0 text-xs text-zinc-600">
+              {isOpen ? "▴" : "▾"}
+            </span>
+          )}
+        </div>
+        {isOpen && (
+          <div className="flex flex-col gap-2 px-3 pb-3">
+            {r.extra && <div className="flex flex-wrap items-center gap-2">{r.extra}</div>}
+            {r.note && !r.details && <p className="text-xs text-zinc-500">{r.note}</p>}
+            {r.details?.(() => setOpened(null))}
+          </div>
+        )}
+        {answerHere(r.id) && <div className="px-3 pb-2 text-sm">{messages}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className={`flex flex-col gap-3 ${selecting ? "pb-28" : ""}`}>
       <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -275,7 +333,7 @@ export function Inventory({
         <BagMeter bag={c.bag} />
       </div>
 
-      {(rows.length > 0 || c.elixirs.length > 0) && (
+      {rows.length > 0 && (
         <div className="flex gap-2">
           <div className="relative flex-1">
             <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
@@ -305,74 +363,32 @@ export function Inventory({
           )}
         </div>
       )}
-      <KindChips pills keys={rows.map((r) => (r.gear ? GEAR_KEY : r.id.slice(2)))} extra={c.elixirs.length > 0 ? ["potion"] : []} value={group} onChange={setGroup} />
+      <KindChips pills keys={rows.map((r) => (r.gear ? GEAR_KEY : r.id.slice(2)))} value={group} onChange={setGroup} />
       {selecting && <p className="text-xs text-zinc-500">Tap things to pick them, then choose what to do at the bottom.</p>}
 
       {answerOnTop && messages}
 
-      {shown.length === 0 && elixirs.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">
-          {group === "potion" ? "No elixirs yet. Brew them at the Alchemist's Lab." : q ? "Nothing with that name." : "Nothing here yet."}
+          {q ? "Nothing with that name." : "Nothing here yet."}
         </p>
       ) : (
         <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
-          {[...elixirs, ...shown].map((r) => {
-            const potion = r.id.startsWith("e:");
-            const isPicked = picked.has(r.id);
-            const isOpen = opened === r.id && !selecting;
-            const canPick = selecting && !potion;
-            return (
-              <div key={r.id} className={`${isPicked ? "bg-sky-950/50" : isOpen ? "bg-zinc-800/30" : ""} ${r.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={selecting ? undefined : isOpen}
-                  onClick={() => (canPick ? toggle(r.id) : !selecting && setOpened(isOpen ? null : r.id))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      if (canPick) toggle(r.id);
-                      else if (!selecting) setOpened(isOpen ? null : r.id);
-                    }
-                  }}
-                  className={`flex cursor-pointer items-center gap-2.5 px-2.5 py-2 hover:bg-zinc-800/30 ${selecting && potion ? "opacity-50" : ""}`}
-                >
-                  {canPick && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${r.name}`}
-                      className="h-4 w-4 shrink-0 cursor-pointer accent-sky-500"
-                      checked={isPicked}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => toggle(r.id)}
-                    />
-                  )}
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800/80">
-                    {potion ? <span aria-hidden>🧪</span> : <Icon name={r.icon.name} size="1.25em" className={r.icon.tint} />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className={`truncate text-sm font-semibold leading-tight ${r.color ?? ""}`}>{r.name}</p>
-                    <p className="truncate text-[11px] leading-tight text-zinc-500">{r.line}</p>
-                  </div>
-                  {r.quantity !== undefined && r.quantity > 1 && <span className="shrink-0 text-xs font-bold text-zinc-400">×{r.quantity}</span>}
-                  {!selecting && r.primary}
-                  {!selecting && (
-                    <span aria-hidden className="shrink-0 text-xs text-zinc-600">
-                      {isOpen ? "▴" : "▾"}
-                    </span>
-                  )}
-                </div>
-                {isOpen && (
-                  <div className="flex flex-col gap-2 px-3 pb-3">
-                    {r.extra && <div className="flex flex-wrap items-center gap-2">{r.extra}</div>}
-                    {r.note && !r.details && <p className="text-xs text-zinc-500">{r.note}</p>}
-                    {r.details?.(() => setOpened(null))}
-                  </div>
-                )}
-                {answerHere(r.id) && <div className="px-3 pb-2 text-sm">{messages}</div>}
-              </div>
-            );
-          })}
+          {shown.map((r) => renderRow(r))}
+        </div>
+      )}
+
+      {/* The first-aid kit: its own space, without a limit, apart from the bag. */}
+      <h2 className="mt-2 flex items-center gap-2 text-lg font-bold">
+        <span aria-hidden>🧪</span>
+        <span>First-aid kit</span>
+      </h2>
+      <p className="-mt-2 text-xs text-zinc-500">Elixirs and poison vials. The kit has no limit and takes no places in the bag.</p>
+      {elixirs.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">No elixirs yet. Brew them at the Alchemist&apos;s Lab.</p>
+      ) : (
+        <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+          {elixirs.map((r) => renderRow(r))}
         </div>
       )}
 

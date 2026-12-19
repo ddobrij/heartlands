@@ -93,7 +93,7 @@ function fightView(f: Fight, taming: number) {
 
 /** What the browser is allowed to see about the player's own character. */
 export function characterView(
-  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bankGear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[] },
+  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bankGear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[]; bankElixirs?: Elixir[] },
   now = new Date(),
   street: Street = { animals: [], nextInSeconds: null },
   mine: MineInfo | null = null,
@@ -212,6 +212,11 @@ export function characterView(
     elixirs: (c.elixirs ?? [])
       .filter((e) => e.quantity > 0)
       .map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity, price: elixirPrice(e), life: e.life, mana: e.mana, attack: e.attack, defense: e.defense, stamina: e.stamina, poison: e.poison }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    /** Elixirs and poison vials kept in the bank vault. */
+    bankElixirs: (c.bankElixirs ?? [])
+      .filter((e) => e.quantity > 0)
+      .map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     pet: petView(c.pet, c.petUntil, now, c.taming),
     bankItems: (c.bank ?? [])

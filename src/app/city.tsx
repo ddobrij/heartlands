@@ -463,6 +463,13 @@ function Bank({ c, busy, act, messages }: Props) {
           onDo={(item, quantity) => act("/api/bank", { action: "take", item, quantity })}
           onGear={(gearId) => act("/api/bank", { action: "take_gear", gearId })}
         />
+        <ElixirMover
+          title="Elixirs and poisons in the vault"
+          elixirs={c.bankElixirs}
+          action="Take"
+          busy={busy}
+          onDo={(id, quantity) => act("/api/bank", { action: "take_elixir", id, quantity })}
+        />
       </Section>
 
       <Section icon="🎒" title="From your bag:">
@@ -476,6 +483,13 @@ function Bank({ c, busy, act, messages }: Props) {
           onDo={(item, quantity) => act("/api/bank", { action: "store", item, quantity })}
           onGear={(gearId) => act("/api/bank", { action: "store_gear", gearId })}
         />
+        <ElixirMover
+          title="From your first-aid kit:"
+          elixirs={c.elixirs}
+          action="Store"
+          busy={busy}
+          onDo={(id, quantity) => act("/api/bank", { action: "store_elixir", id, quantity })}
+        />
         <WornNote c={c} />
       </Section>
     </div>
@@ -483,6 +497,66 @@ function Bank({ c, busy, act, messages }: Props) {
 }
 
 // ---------- Pawnshop ----------
+
+/** Elixirs and poison vials to move between the first-aid kit and a vault or chest: choose one, how many, and act. */
+export function ElixirMover({
+  title,
+  elixirs,
+  action,
+  busy,
+  onDo,
+}: {
+  title: string;
+  elixirs: { id: string; name: string; quantity: number }[];
+  action: string;
+  busy: boolean;
+  onDo: (id: string, quantity: number) => Promise<unknown> | unknown;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  if (elixirs.length === 0) return null;
+  const chosen = elixirs.find((e) => e.id === picked) ?? elixirs[0];
+  const n = Number(amount || 1);
+  const ok = Number.isInteger(n) && n >= 1 && n <= chosen.quantity;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="font-bold text-zinc-300">
+        <span aria-hidden>🧪</span> <span>{title}</span>
+      </p>
+      <select
+        value={chosen.id}
+        onChange={(e) => {
+          setPicked(e.target.value);
+          setAmount("");
+        }}
+        aria-label="Choose a thing"
+        className="min-w-0 rounded border border-sky-800 bg-zinc-900 px-2 py-2 text-sky-300"
+      >
+        {elixirs.map((e) => (
+          <option key={e.id} value={e.id}>
+            {`${e.name} ×${e.quantity}`}
+          </option>
+        ))}
+      </select>
+      <div className="flex items-center gap-2">
+        <Amount value={amount} onChange={setAmount} placeholder="1" />
+        <Btn onClick={() => setAmount(String(chosen.quantity))} disabled={busy} className="px-2.5 py-1.5 text-sm">
+          all
+        </Btn>
+        <Btn
+          onClick={async () => {
+            if (await onDo(chosen.id, n)) setAmount("");
+          }}
+          disabled={busy || !ok}
+          tone="go"
+          className="flex-1"
+        >
+          {action}
+        </Btn>
+      </div>
+    </div>
+  );
+}
 
 /** Elixirs for the pawnbroker: choose one, how many, and sell. */
 function ElixirSale({ elixirs, busy, act }: { elixirs: CharacterView["elixirs"]; busy: boolean; act: ActFn }) {

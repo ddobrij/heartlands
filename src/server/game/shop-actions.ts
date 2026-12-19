@@ -33,7 +33,7 @@ export async function shop(request: Request) {
       else {
         const stats = elixirStats(good);
         await tx.elixir.upsert({
-          where: { characterId_life_mana_attack_defense_stamina_poison: { characterId: character.id, ...stats, poison: 0 } },
+          where: { characterId_place_life_mana_attack_defense_stamina_poison: { characterId: character.id, place: "", ...stats, poison: 0 } },
           create: { characterId: character.id, ...stats, quantity },
           update: { quantity: { increment: quantity } },
         });

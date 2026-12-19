@@ -28,7 +28,10 @@ import {
   type Tx,
   BagFull,
   ensureRoom,
+  KIT,
+  moveElixir,
 } from "./inventory";
+import { elixirName } from "./alchemy";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
 import { Conflict, loadView } from "./view";
@@ -109,6 +112,7 @@ export async function getHouse() {
   const opens = mine || (myKey !== null && !myKey.expiresAt);
   const friends = house?.keys.filter((k) => !k.expiresAt).length ?? 0;
   const chestGear = house && owner && opens ? await db.gear.findMany({ where: { stored: house.id }, orderBy: { power: "desc" } }) : [];
+  const chestElixirs = house && owner && opens ? await db.elixir.findMany({ where: { place: house.id, quantity: { gt: 0 } } }) : [];
   const tenants = house?.keys.filter((k) => k.expiresAt).length ?? 0;
   const owned = await db.house.findMany({
     where: { ownerId: me.id },
@@ -147,6 +151,7 @@ export async function getHouse() {
                 }))
             : null,
           chestGear: opens ? chestGear.map(storedGearView) : null,
+          chestElixirs: opens ? chestElixirs.map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity })).sort((a, b) => a.name.localeCompare(b.name)) : null,
           keys: mine
             ? house!.keys.map((k) => ({
                 name: k.character.name,
@@ -313,7 +318,7 @@ export async function houseAction(request: Request) {
     });
   }
 
-  if (body.action === "put" || body.action === "take" || body.action === "put_all" || body.action === "put_gear" || body.action === "take_gear") {
+  if (body.action === "put" || body.action === "take" || body.action === "put_all" || body.action === "put_gear" || body.action === "take_gear" || body.action === "put_elixir" || body.action === "take_elixir") {
     // The owner and friends with a key open the chest; tenants do not.
     const friend = mine
       ? null
@@ -490,13 +495,14 @@ export async function houseAction(request: Request) {
 }
 
 /** Put into or take from the house chest (owner and friends; checked by the caller). */
-/** Places taken in a house chest: things plus stored gear (one place a piece). */
+/** Places taken in a house chest: things, stored gear and elixirs (one place a piece). */
 async function chestUsed(tx: Tx, houseId: string) {
-  const [held, gear] = await Promise.all([
+  const [held, gear, elixirs] = await Promise.all([
     tx.houseItem.aggregate({ where: { houseId }, _sum: { quantity: true } }),
     tx.gear.count({ where: { stored: houseId } }),
+    tx.elixir.aggregate({ where: { place: houseId }, _sum: { quantity: true } }),
   ]);
-  return (held._sum.quantity ?? 0) + gear;
+  return (held._sum.quantity ?? 0) + gear + (elixirs._sum.quantity ?? 0);
 }
 
 async function chest(
@@ -539,6 +545,29 @@ async function chest(
       const moved = await tx.gear.updateMany({ where: { id: gearId, stored: owned.id }, data: { stored: null, ownerId: character.id, equipped: false } });
       if (moved.count !== 1) throw new Conflict();
       return [`You take ${piece.name} from the chest.`];
+    });
+  }
+  if (body.action === "put_elixir" || body.action === "take_elixir") {
+    const count = positiveInt(body.quantity);
+    if (typeof body.id !== "string" || !count) return jsonError("Which elixir and how many?", 400);
+    const id = body.id;
+    if (body.action === "put_elixir") {
+      if (owned.salePrice > 0) return jsonError("The house is for sale. Take it off the market first.", 400);
+      return run(character, async (tx) => {
+        const room = chestSize(owned.level) - (await chestUsed(tx, owned.id));
+        if (count > room) throw new Refuse(room > 0 ? `The chest has room for ${room} more.` : "The chest is full. Raise the house to make it bigger.");
+        await bump(tx);
+        await saveCharacter(tx, character, {});
+        // It stays under the hero who put it in; whoever takes it out owns it.
+        const row = await moveElixir(tx, { id, place: KIT, characterId: character.id }, { characterId: character.id, place: owned.id }, count);
+        return [`You put ${count} ${elixirName(row)} into the chest.`];
+      });
+    }
+    return run(character, async (tx) => {
+      await bump(tx);
+      await saveCharacter(tx, character, {});
+      const row = await moveElixir(tx, { id, place: owned.id }, { characterId: character.id, place: KIT }, count);
+      return [`You take ${count} ${elixirName(row)} from the chest.`];
     });
   }
   if (body.action === "put_all") {
@@ -728,6 +757,7 @@ async function buy(
     });
     if (ok.count !== 1) throw new Refuse("Somebody bought it a moment ago.");
     await tx.houseItem.deleteMany({ where: { houseId: row.id } });
+    await tx.elixir.deleteMany({ where: { place: row.id } });
     await tx.houseKey.deleteMany({ where: { houseId: row.id } });
     return [
       `You buy the house in ${where(plot)} for ${price} gold. Welcome home!`,

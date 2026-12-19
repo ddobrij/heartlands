@@ -4630,4 +4630,10 @@ export const RU: Dict = {
   "Vesper sinks down against the wet parapet. His knives ring on the stones and slide away into the rain.": "Веспер оседает у мокрого парапета. Его ножи звенят о камни и скользят прочь под дождём.",
   "He pulls down the mask. Under it is a tired face with a fresh cut across the cheek — and, for the first time, a smile.": "Он стягивает маску. Под ней усталое лицо со свежим порезом на щеке — и впервые улыбка.",
   "«Nobody has ever seen me fall,» he says. «Go to the Masked One. From now on the shadows will hide you too.»": "«Никто ещё не видел, как я падаю», — говорит он. «Иди к Человеку в маске. Отныне тени будут прятать и тебя».",
+  "Elixirs and poisons in the vault": "Эликсиры и яды в хранилище",
+  "Elixirs and poisons in the chest": "Эликсиры и яды в сундуке",
+  "From your first-aid kit:": "Из аптечки:",
+  "Which elixir and how many?": "Какой эликсир и сколько?",
+  "The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest (there each one takes a place); take them back into the kit before a fight.": "В аптечке лежат эликсиры и склянки яда: это отдельное место без ограничений, не связанное с сумкой. Запасные храните в хранилище банка или в сундуке дома (там каждая занимает место); перед боем заберите их обратно в аптечку.",
+  "Elixirs and poison vials. The kit has no limit and takes no places in the bag.": "Эликсиры и склянки яда. Аптечка безгранична и не занимает мест в сумке.",
 };

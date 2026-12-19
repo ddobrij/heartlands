@@ -9,7 +9,7 @@ import { CITY_DEFS, type CityKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { StackPicker, WornNote, looseGear } from "./city";
+import { ElixirMover, StackPicker, WornNote, looseGear } from "./city";
 import { Act, Btn, Input, Menu, Meter, Section } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
@@ -30,6 +30,7 @@ export type HouseData = {
     chestSize: number;
     chest: { key: string; name: string; quantity: number }[] | null;
     chestGear: CharacterView["bankGear"] | null;
+    chestElixirs: { id: string; name: string; quantity: number }[] | null;
     keys: { name: string; until: string | null }[] | null;
     myKey: { until: string | null } | null;
     freeKeys: number;
@@ -114,7 +115,7 @@ export function HousePanel({
   const h = data?.here && data.here.x === c.x && data.here.y === c.y ? data.here : null;
   if (!h) return null;
   const mine = h.owner?.mine === true;
-  const held = (h.chest?.reduce((s, i) => s + i.quantity, 0) ?? 0) + (h.chestGear?.length ?? 0);
+  const held = (h.chest?.reduce((s, i) => s + i.quantity, 0) ?? 0) + (h.chestGear?.length ?? 0) + (h.chestElixirs?.reduce((s, e) => s + e.quantity, 0) ?? 0);
   const canEnter = mine || h.myKey !== null;
   const gold = (n: number) => n.toLocaleString("en");
   const enter = canEnter && !inside && (
@@ -136,6 +137,13 @@ export function HousePanel({
         empty="The chest is empty."
         onDo={(item, quantity) => doAct({ action: "take", item, quantity })}
       />
+      <ElixirMover
+        title="Elixirs and poisons in the chest"
+        elixirs={h.chestElixirs ?? []}
+        action="Take"
+        busy={busy}
+        onDo={(id, quantity) => doAct({ id, quantity, action: "take_elixir" })}
+      />
       <p className="text-sm font-bold text-zinc-300">From your bag:</p>
       <StackPicker
         level={c.level}
@@ -146,6 +154,13 @@ export function HousePanel({
         busy={busy}
         empty="Your bag is empty."
         onDo={(item, quantity) => doAct({ action: "put", item, quantity })}
+      />
+      <ElixirMover
+        title="From your first-aid kit:"
+        elixirs={c.elixirs}
+        action="Put away"
+        busy={busy}
+        onDo={(id, quantity) => doAct({ id, quantity, action: "put_elixir" })}
       />
       {c.items.length > 0 && (
         <Btn onClick={() => doAct({ action: "put_all" })} disabled={busy} className="w-full">

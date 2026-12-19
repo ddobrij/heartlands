@@ -114,3 +114,31 @@ export function countsText(counts: Counts) {
     .map(([k, n]) => `${n} ${ITEMS[k as ItemKey].name}`)
     .join(", ");
 }
+
+/** Where an elixir or poison vial lies: "" the first-aid kit, "bank" the vault, otherwise a house id (its chest). */
+export const KIT = "";
+export const VAULT = "bank";
+
+/**
+ * Move `count` of one elixir stack from where it lies to `to` (another place, maybe another hero's).
+ * Same elixirs pile into one stack. Throws NotEnough if the stack holds fewer.
+ */
+export async function moveElixir(
+  tx: Tx,
+  from: { id: string; place: string; characterId?: string },
+  to: { characterId: string; place: string },
+  count: number,
+) {
+  const row = await tx.elixir.findFirst({ where: { id: from.id, place: from.place, ...(from.characterId ? { characterId: from.characterId } : {}) } });
+  if (!row) throw new NotEnough("that elixir");
+  const taken = await tx.elixir.updateMany({ where: { id: row.id, place: from.place, quantity: { gte: count } }, data: { quantity: { decrement: count } } });
+  if (taken.count !== 1) throw new NotEnough("that many");
+  await tx.elixir.deleteMany({ where: { id: row.id, quantity: { lte: 0 } } });
+  const stats = { life: row.life, mana: row.mana, attack: row.attack, defense: row.defense, stamina: row.stamina, poison: row.poison };
+  await tx.elixir.upsert({
+    where: { characterId_place_life_mana_attack_defense_stamina_poison: { characterId: to.characterId, place: to.place, ...stats } },
+    create: { characterId: to.characterId, place: to.place, ...stats, quantity: count },
+    update: { quantity: { increment: count } },
+  });
+  return row;
+}

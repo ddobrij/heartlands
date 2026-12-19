@@ -85,7 +85,7 @@ export async function brew(request: Request) {
       await takeItems(tx, character.id, check.items);
       if (made) {
         await tx.elixir.upsert({
-          where: { characterId_life_mana_attack_defense_stamina_poison: { characterId: character.id, ...stats, poison: vial } },
+          where: { characterId_place_life_mana_attack_defense_stamina_poison: { characterId: character.id, place: "", ...stats, poison: vial } },
           create: { characterId: character.id, ...stats, poison: vial, quantity: 1 },
           update: { quantity: { increment: 1 } },
         });
@@ -108,7 +108,7 @@ export async function useElixir(request: Request) {
   const action = typeof body.action === "string" ? body.action : "drink";
   if (!["drink", "sell", "drop"].includes(action)) return jsonError("Unknown action.", 400);
   if (typeof body.id !== "string") return jsonError("Which elixir?", 400);
-  const elixir = await db.elixir.findFirst({ where: { id: body.id, characterId: character.id, quantity: { gt: 0 } } });
+  const elixir = await db.elixir.findFirst({ where: { id: body.id, characterId: character.id, place: "", quantity: { gt: 0 } } });
   if (!elixir) return jsonError("You don't have that elixir.", 400);
   if (action === "sell" && !atBuilding(character, "pawnshop")) return jsonError("The pawnshop buys elixirs.", 400);
   // Only selling takes several at once; drinking, throwing and pouring out are one at a time.
