@@ -215,7 +215,7 @@ export function Forge({
             {"upgrade" in mode && grows && (
               <p className="text-zinc-200">
                 {GEAR[kind].stat} {mode.upgrade.power} → {mode.upgrade.power + (mode.upgrade.basePower ?? 0)}, level {mode.upgrade.level} →{" "}
-                {mode.upgrade.level + (mode.upgrade.baseLevel ?? 0)}, upgrade {mode.upgrade.grade + 1} of {IMPROVE.growGrades}. Success chance{" "}
+                {mode.upgrade.level + madeLevel(kind, mode.upgrade.power + (mode.upgrade.basePower ?? 0)) - madeLevel(kind, mode.upgrade.power)}, upgrade {mode.upgrade.grade + 1} of {IMPROVE.growGrades}. Success chance{" "}
                 {chance}%: the first as making it, each next 35% lower. If it fails, the materials are lost but the piece is safe.
               </p>
             )}

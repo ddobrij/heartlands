@@ -26,6 +26,7 @@ import {
   forgeChance,
   gearDurability,
   growChance,
+  madeLevel,
   recipeOf,
   improveBlock,
   isGearKind,
@@ -43,6 +44,7 @@ import { Conflict, loadView } from "./view";
 import { WORN_TEXT, syncLife } from "./equipment";
 
 const metalsText = (metals: MetalCounts) => countsText(metals);
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const MADE: Record<Craft, string> = {
   smithing: "The metal sings under your hammer. You forged",
@@ -267,7 +269,7 @@ export async function changeGear(request: Request) {
           maxDurability: piece.maxDurability + grow,
           durability: piece.durability + grow,
         };
-        log = `Upgrade ${piece.grade + 1}: ${piece.name} ${GEAR[piece.kind].stat} ${piece.power} → ${power}, level ${change.level}.`;
+        log = `Upgrade ${piece.grade + 1}: ${piece.name}. ${cap(GEAR[piece.kind].stat)} ${piece.power} → ${power}, level ${change.level}.`;
         if (serverRng.chance(smithSkillUpChance(skill, check.count))) {
           const xp = (skill + 1) * SMITHING.xpPerSkillPoint;
           const p = addExperience(character, xp);
@@ -383,8 +385,10 @@ async function growPiece(
   let data: Record<string, unknown> = {};
   let change: { power: number; level: number; grade: number } | null = null;
   if (lucky.chance(growChance(skill, pieces, piece.grade))) {
-    change = { power: piece.power + piece.basePower, level: piece.level + piece.baseLevel, grade: piece.grade + 1 };
-    log.push(`Upgrade ${change.grade}: ${piece.name} ${GEAR[piece.kind].stat} ${piece.power} → ${change.power}, level ${change.level}.`);
+    // The level follows the whole power (power / 10, up), plus what gems, runes and poison added: a cap +1 grown five times is +6, still level 1.
+    const power = piece.power + piece.basePower;
+    change = { power, level: piece.level + madeLevel(piece.kind, power) - madeLevel(piece.kind, piece.power), grade: piece.grade + 1 };
+    log.push(`Upgrade ${change.grade}: ${piece.name}. ${cap(GEAR[piece.kind].stat)} ${piece.power} → ${change.power}, level ${change.level}.`);
     if (serverRng.chance(smithSkillUpChance(skill, pieces))) {
       const xp = (skill + 1) * SMITHING.xpPerSkillPoint;
       const p = addExperience(character, xp);

@@ -4653,4 +4653,6 @@ export const ES: Dict = {
   "This piece keeps no recipe: only gear made from now on can be upgraded.": "Esta pieza no guarda receta: solo se puede mejorar el equipo hecho a partir de ahora.",
   "An upgrade takes the same again: {0}. Not enough {1}.": "Una mejora toma lo mismo otra vez: {0}. Falta {1}.",
   "Found weapons, armour, shields, hats, gloves, cloaks and boots of level L have power L × 5: a level-50 monster gives 250 at most. A forged or sewn piece of that level is twice as strong and can be upgraded by its recipe; found ones cannot.": "Las armas, armaduras, escudos, gorros, guantes, capas y botas encontrados de nivel L tienen poder L × 5: un monstruo de nivel 50 da 250 como máximo. Una pieza forjada o cosida de ese nivel es el doble de fuerte y se mejora con su receta; las encontradas no.",
+  "Upgrade {0}: {1}. {2} {3} → {4}, level {5}.": "Mejora {0}: {1}. {2} {3} → {4}, nivel {5}.",
+  "{0} +{1}": "{0} +{1}",
 };

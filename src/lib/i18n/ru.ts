@@ -4648,4 +4648,6 @@ export const RU: Dict = {
   "This piece keeps no recipe: only gear made from now on can be upgraded.": "Эта вещь не помнит рецепт: улучшать можно только вещи, сделанные с этого дня.",
   "An upgrade takes the same again: {0}. Not enough {1}.": "Улучшение берёт то же ещё раз: {0}. Не хватает: {1}.",
   "Found weapons, armour, shields, hats, gloves, cloaks and boots of level L have power L × 5: a level-50 monster gives 250 at most. A forged or sewn piece of that level is twice as strong and can be upgraded by its recipe; found ones cannot.": "Найденные оружие, доспехи, щиты, шапки, перчатки, плащи и сапоги уровня L имеют силу L × 5: с монстра 50-го уровня — не больше 250. Кованая или шитая вещь того же уровня вдвое сильнее и улучшается по своему рецепту; найденные — нет.",
+  "Upgrade {0}: {1}. {2} {3} → {4}, level {5}.": "Улучшение {0}: {1}. {2} {3} → {4}, уровень {5}.",
+  "{0} +{1}": "{0} +{1}",
 };
