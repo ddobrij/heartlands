@@ -490,6 +490,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         reflect) and Lion (attack, defense, life).
       </Small>
       <Small>{"Great creatures leave parts behind too. Hearts (bracelets): Demon (level 35, strength +50, mana −50), Angel (40, life and strength +75), Seraph (40, mana and agility +75), Unicorn (40, life and mana +75), Phoenix (42, strength and agility +75), Dragon (50, defense +100). Souls (amulets, level 50): Angel (life and strength +100), Seraph (mana and agility +100), Phoenix (strength and agility +100), Unicorn (life and mana +100), Dragon (agility +100), Demon (strength +150, mana −150). Dragon rings, level 50: Dragon Paw (attack +100) and Dragon Tongue (strength +100)."}</Small>
+      <Small>{"Found weapons, armour, shields, hats, gloves, cloaks and boots of level L have power L × 5: a level-50 monster gives 250 at most. A forged or sewn piece of that level is twice as strong and can be upgraded by its recipe; found ones cannot."}</Small>
       <Small>{"Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines."}</Small>
       <Small>
         A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster&apos;s rarest own loot.

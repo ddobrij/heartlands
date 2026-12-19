@@ -10,6 +10,8 @@ export const LOOT = {
   /** What kind of thing drops (weights): forged gear, or gems/runes/artifacts. */
   gearWeight: 40,
   artifactWeight: 60,
+  /** Found gear of level L has power L × this (a level-50 monster gives 250 at most): half of what the forge and the tanner give for that level. */
+  gearPowerPerLevel: 5,
   /** Level of a plain item = this × √price (gems and worn artifacts have their own level). */
   levelPerRootPrice: 2.5,
 };

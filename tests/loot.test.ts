@@ -52,6 +52,16 @@ describe("wild loot", () => {
     expect(LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= 10)).not.toContain("great_diamond");
   });
 
+  it("found gear has power level × 5: at most 250 from a level-50 monster", () => {
+    for (let k = 0; k < 9; k++) {
+      // weight roll → gear side, then the kind, then the highest level.
+      const answers = [1, k, 50];
+      const rng = { int: () => answers.shift() ?? 0, chance: () => true };
+      const f = rollWildLoot(50, rng, 100);
+      expect(f && "gear" in f && { power: f.gear.power, level: f.gear.level }).toEqual({ power: 250, level: 50 });
+    }
+  });
+
   it("a level-1 monster drops gear of level 1 at most", () => {
     const f = rollWildLoot(1, low, 100);
     expect(f && "gear" in f && f.gear.level).toBe(1);

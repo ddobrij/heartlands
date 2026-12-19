@@ -6,7 +6,7 @@ import { worldTile } from "./world";
 import { COMBAT, MONSTERS, WILD_ZONES, type MonsterDef, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { totalXpForLevel } from "./leveling";
 import { COMPANION, TAMING, isCompanion } from "@/content/taming";
-import { gearDurability, gearName, madeLevel, poisonDamage, powerPerLevel } from "./smithing";
+import { gearDurability, gearName, poisonDamage } from "./smithing";
 import { GEAR_KINDS, type GearKind } from "@/content/smithing";
 import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, itemLevel, lootChance } from "@/content/loot";
 import { SCROLL_SPELLS, SPELLS, SPELL_RULES, scrollItem, type SpellDef } from "@/content/spells";
@@ -253,8 +253,9 @@ export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFi
   if (roll <= LOOT.gearWeight) {
     const kind = GEAR_KINDS[rng.int(0, GEAR_KINDS.length - 1)];
     const lvl = rng.int(1, Math.max(1, monsterLevel));
-    const power = lvl * powerPerLevel(kind);
-    return { gear: { kind, name: gearName(kind, power), power, level: madeLevel(kind, power), durability: gearDurability(power) } };
+    // Found gear is weaker than made gear of its level (power = level × 5) and cannot be upgraded.
+    const power = lvl * LOOT.gearPowerPerLevel;
+    return { gear: { kind, name: gearName(kind, power), power, level: lvl, durability: gearDurability(power) } };
   }
   // Any monster may drop any of them; only the level counts.
   const list = LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= monsterLevel);
