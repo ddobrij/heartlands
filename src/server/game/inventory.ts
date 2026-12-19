@@ -40,14 +40,14 @@ export async function bagUsed(tx: Tx, characterId: string) {
 /** Throws BagFull unless the bag has this many free places. */
 export async function ensureRoom(tx: Tx, characterId: string, places: number) {
   if (places <= 0) return;
-  const c = await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: { heroClass: true, mastery: true } });
+  const c = await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: { heroClass: true, mastery: true, maxStamina: true, staminaBonus: true } });
   const free = bagSize(c) - (await bagUsed(tx, characterId));
   if (places > free) throw new BagFull(Math.max(0, free), places);
 }
 
 /** Free places in the bag (outside a transaction, for loot). */
 export async function bagRoom(characterId: string) {
-  const c = await db.character.findUniqueOrThrow({ where: { id: characterId }, select: { heroClass: true, mastery: true } });
+  const c = await db.character.findUniqueOrThrow({ where: { id: characterId }, select: { heroClass: true, mastery: true, maxStamina: true, staminaBonus: true } });
   return { free: Math.max(0, bagSize(c) - (await bagUsed(db, characterId))) };
 }
 

@@ -24,6 +24,7 @@ import { CLAN } from "@/content/clans";
 import { CASTLE_KEYS, GUARDS, SIEGE } from "@/content/castles";
 import { HOUSE } from "@/content/houses";
 import { BAG } from "@/content/bag";
+import { STARTING_STATS } from "@/content/character";
 import { bonusText } from "@/server/game/jewels";
 import { SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
 import { MAX_LEVEL, STAT_POINTS_PER_LEVEL, totalXpForLevel } from "@/server/game/leveling";
@@ -439,7 +440,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>The bag</H>
       <Small>
         Every piece of every thing takes one place (30 Copper Ore take 30), and so does every piece of gear you do not wear; arrows take none. A Commoner carries{" "}
-        {BAG.commoner} things, a hero with a class or a mastery {BAG.classed}. From {BAG.warnAt} free places down you are told how many are left; when the bag
+        {BAG.commoner} things, a hero with a class {BAG.classed}, a hero with a mastery {BAG.mastery}. Every point of stamina raised above the starting{" "}
+        {STARTING_STATS.maxStamina} with stat points adds one more place (stamina from gear does not count). From {BAG.warnAt} free places down you are told how many are left; when the bag
         is full, new loot stays on the ground. Keep the rest in the bank or at home.
       </Small>
       <Small>

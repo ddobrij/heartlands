@@ -19,10 +19,16 @@ describe("eating", () => {
 
 describe("bag size", () => {
   it("grows with the class", () => {
-    expect(bagSize({ heroClass: null, mastery: null })).toBe(BAG.commoner);
-    expect(bagSize({ heroClass: "druid", mastery: null })).toBe(BAG.classed);
-    expect(bagSize({ heroClass: "druid", mastery: "lich" })).toBe(BAG.mastery);
-    expect([BAG.commoner, BAG.classed, BAG.mastery]).toEqual([50, 100, 100]);
+    const base = { maxStamina: 60, staminaBonus: 0 };
+    expect(bagSize({ heroClass: null, mastery: null, ...base })).toBe(BAG.commoner);
+    expect(bagSize({ heroClass: "druid", mastery: null, ...base })).toBe(BAG.classed);
+    expect(bagSize({ heroClass: "druid", mastery: "lich", ...base })).toBe(BAG.mastery);
+    expect([BAG.commoner, BAG.classed, BAG.mastery]).toEqual([50, 100, 200]);
+  });
+  it("grows by every point of stamina raised with stat points, not by gear", () => {
+    expect(bagSize({ heroClass: null, mastery: null, maxStamina: 175, staminaBonus: 0 })).toBe(50 + 115);
+    expect(bagSize({ heroClass: "druid", mastery: "lich", maxStamina: 195, staminaBonus: 20 })).toBe(200 + 115);
+    expect(bagSize({ heroClass: null, mastery: null, maxStamina: 40, staminaBonus: -20 })).toBe(50);
   });
 });
 
