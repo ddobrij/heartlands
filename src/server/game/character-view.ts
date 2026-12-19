@@ -23,12 +23,12 @@ import { regenNow, regenSecondsToNext, regenSettle, regenSettleTwoPaces } from "
 import { currentStamina, secondsToNextStamina } from "./world";
 
 /** Seconds per health point without an aura: only the Wildborn line heals by itself (Infinity = never). */
-const ownHpPeriod = (heroClass: string | null) => {
-  const f = healFactor(heroClass);
+const ownHpPeriod = (heroClass: string | null, mastery: string | null) => {
+  const f = healFactor(heroClass, mastery);
   return f > 0 ? COMBAT.hpRegenSeconds / f : Infinity;
 };
 
-type HpHolder = Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>;
+type HpHolder = Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "mastery"> & Partial<Pick<Character, "aura" | "auraUntil">>;
 
 /**
  * Health right now and the moment to save with it. A Regeneration aura heals
@@ -37,7 +37,7 @@ type HpHolder = Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass"> & 
  * health first, so the aura never counts for time before it.
  */
 export function hpSettle(c: HpHolder, now: Date) {
-  const own = ownHpPeriod(c.heroClass);
+  const own = ownHpPeriod(c.heroClass, c.mastery);
   const regen = c.aura && c.auraUntil && isSpellKey(c.aura) ? (SPELLS[c.aura] as SpellDef).aura?.regen : undefined;
   if (!regen || !c.auraUntil) return regenSettle(hpRegen(c), now, own);
   const withAura = (Number.isFinite(own) ? own : COMBAT.hpRegenSeconds) / regen;
@@ -50,15 +50,15 @@ export const hpNow = (c: HpHolder, now: Date) => hpSettle(c, now).value;
 /** Seconds until the next health point (0 if full or not healing now). */
 function secondsToNextHp(c: HpHolder, now: Date) {
   const aura = auraNow({ aura: c.aura ?? null, auraUntil: c.auraUntil ?? null }, now)?.regen;
-  const own = ownHpPeriod(c.heroClass);
+  const own = ownHpPeriod(c.heroClass, c.mastery);
   const pace = aura ? (Number.isFinite(own) ? own : COMBAT.hpRegenSeconds) / aura : own;
   const s = hpSettle(c, now);
   return regenSecondsToNext({ value: s.value, max: c.maxHp, updatedAt: s.updatedAt }, now, pace);
 }
 
 /** Seconds per mana point: only the Gravecaller line gets it back by itself (Infinity = never). */
-export const manaPeriod = (c: Pick<Character, "heroClass">) => {
-  const f = manaFactor(c.heroClass);
+export const manaPeriod = (c: Pick<Character, "heroClass" | "mastery">) => {
+  const f = manaFactor(c.heroClass, c.mastery);
   return f > 0 ? SPELL_RULES.manaRegenSeconds / f : Infinity;
 };
 export const manaRegen = (c: Pick<Character, "mana" | "maxMana" | "manaUpdatedAt">) => ({ value: c.mana, max: c.maxMana, updatedAt: c.manaUpdatedAt });
@@ -70,10 +70,10 @@ export const hpRegen = (c: Pick<Character, "hp" | "maxHp" | "hpUpdatedAt">) => (
 });
 
 /** Fields needed to show another hero's health and mana right now. */
-export const VITALS_SELECT = { hp: true, maxHp: true, hpUpdatedAt: true, heroClass: true, aura: true, auraUntil: true, mana: true, maxMana: true, manaUpdatedAt: true } as const;
+export const VITALS_SELECT = { hp: true, maxHp: true, hpUpdatedAt: true, heroClass: true, mastery: true, aura: true, auraUntil: true, mana: true, maxMana: true, manaUpdatedAt: true } as const;
 export type Nearby = { id: string; name: string; level: number; hp: number; maxHp: number; mana: number; maxMana: number };
 export function nearbyView(
-  r: { id: string; name: string; level: number } & Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "aura" | "auraUntil" | "mana" | "maxMana" | "manaUpdatedAt">,
+  r: { id: string; name: string; level: number } & Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "mastery" | "aura" | "auraUntil" | "mana" | "maxMana" | "manaUpdatedAt">,
   now: Date,
 ): Nearby {
   return { id: r.id, name: r.name, level: r.level, hp: hpNow(r, now), maxHp: r.maxHp, mana: regenNow(manaRegen(r), now, manaPeriod(r)), maxMana: r.maxMana };

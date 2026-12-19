@@ -22,7 +22,7 @@ export const CLASS_RULES = {
   masteryLevel: 100,
   /** Resetting your stats (and class) at the Unbinder: gold per level. */
   resetGoldPerLevel: 1000,
-  /** Wildborn line: health comes back by itself, this many times faster than the base pace (no one else heals by itself). */
+  /** Wildborn (no mastery): health comes back by itself, this many times faster than the base pace (no one else heals by itself). */
   fastHealing: 2,
 };
 
@@ -242,9 +242,9 @@ export function tameFactor(mastery: string | null) {
   return isMasteryKey(mastery) ? (MASTERIES[mastery].tame ?? 1) : 1;
 }
 
-/** Health comes back by itself only for the Wildborn line (×1 pace); others 0 (only a Regeneration aura heals them). */
-export function healFactor(heroClass: string | null) {
-  return heroClass === "wildborn" ? CLASS_RULES.fastHealing : 0;
+/** Health comes back by itself only for a Wildborn without a mastery; others 0 (only a Regeneration aura heals them). */
+export function healFactor(heroClass: string | null, mastery: string | null = null) {
+  return heroClass === "wildborn" && !mastery ? CLASS_RULES.fastHealing : 0;
 }
 
 export function bonusLine(b: ClassBonus) {

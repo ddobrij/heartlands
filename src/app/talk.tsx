@@ -937,8 +937,8 @@ function Book({ book }: { book: BookKey }) {
           </P>
           <P>
             Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine. Stamina comes back by itself, 1 point every{" "}
-            {STAMINA_REGEN_SECONDS} s. Health comes back by itself only for the Wildborn line (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
-            for the Gravecaller line (1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s); everyone else heals with drinks, elixirs, spells, the Regeneration scroll and the inn. A room at the inn ({INN_PRICE}{" "}
+            {STAMINA_REGEN_SECONDS} s. Health comes back by itself only for a Wildborn (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
+            for a Gravecaller (1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s), not for their masteries; everyone else heals with drinks, elixirs, spells, the Regeneration scroll and the inn. A room at the inn ({INN_PRICE}{" "}
             gold) restores everything at once.
           </P>
           <P>Experience comes from monsters of the wilds and from growing your gathering skills. Each level gives 5 stat points.</P>

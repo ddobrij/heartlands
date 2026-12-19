@@ -71,7 +71,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <>
         <P>Each level gives {STAT_POINTS_PER_LEVEL} stat points. Spend them in your hero page; things you wear and gems add more.</P>
         <P>Health: how many blows you can take. At 0 you fall. Each point adds 5.</P>
-        <P>Mana: paid for spells. It comes back by itself only for the Gravecaller line; others drink, take elixirs or rest at the inn. Each point adds 5.</P>
+        <P>Mana: paid for spells. It comes back by itself only for a Gravecaller (not Bonelords or Soulbinders); others drink, take elixirs or rest at the inn. Each point adds 5.</P>
         <P>Stamina: paid for each step, for strikes and some work. It comes back by itself. Each point adds 5.</P>
         <P>
           Strength and Attack: your blow is a random number between them, so raise both. Strength also gives more critical hits. A point of Strength
@@ -191,7 +191,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
     return (
       <>
         <P>
-          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back by itself only for Gravecallers, 1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s;
+          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back by itself only for Gravecallers without a mastery, 1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s;
           others refill it with drinks, elixirs and the inn. Regeneration heals everyone while it lasts, even those who do not heal by themselves. Battle strikes and Last Stand cost stamina instead of mana.
         </P>
         <P>

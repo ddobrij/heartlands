@@ -1177,8 +1177,8 @@ function Here({
           : tile.safe
             ? "No monsters here. Each step outside costs 1 stamina; monsters on the road give experience."
             : "Each step costs 1 stamina. Monsters may attack — they give experience."}{" "}
-        Stamina comes back by itself; health only for the Wildborn line, mana
-        only for the Gravecaller line.
+        Stamina comes back by itself; health only for a Wildborn, mana only for
+        a Gravecaller (not their masteries).
       </p>
     </>
   );
