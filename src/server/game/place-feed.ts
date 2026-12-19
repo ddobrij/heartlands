@@ -6,7 +6,7 @@ import { CAPITAL, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
-import { VITALS_SELECT, hpPeriod, hpRegen, manaPeriod, manaRegen, nearbyView } from "./character-view";
+import { VITALS_SELECT, hpSettle, manaPeriod, manaRegen, nearbyView } from "./character-view";
 import { SPELLS, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
@@ -123,8 +123,8 @@ export async function placeAction(request: Request) {
       }
     }
 
-    const mine = regenSettle(hpRegen(c), now, hpPeriod(c));
-    const foeHp = regenSettle(hpRegen(foe), now, hpPeriod(foe)).value;
+    const mine = hpSettle(c, now);
+    const foeHp = hpSettle(foe, now).value;
     const hit = pvpStrike(duelist(c), duelist(foe), spell, serverRng);
     const left = Math.max(0, foeHp - hit.damage);
     const myHp = Math.min(c.maxHp, mine.value + hit.heal);

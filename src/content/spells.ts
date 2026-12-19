@@ -47,7 +47,7 @@ export const SPELL_RULES = {
   energyDivisor: 20,
   /** Damage and healing roll between 90% and 110%. */
   spread: 10,
-  /** Mana comes back: 1 point every N seconds (Gravecaller line twice as fast). */
+  /** Mana comes back by itself only for the Gravecaller line: 1 point every N / fastMana seconds. */
   manaRegenSeconds: 24,
   /** A sleeping monster's chance (%) to wake after each turn, when the spell does not say. */
   wake: 67,
@@ -245,6 +245,7 @@ export function spellSchool(s: SpellDef) {
 /** Strikes and Last Stand cost stamina; everything else mana. */
 export const paysStamina = (s: SpellDef) => s.kind === "strike" || s.kind === "laststand";
 
+/** Mana comes back by itself only for the Gravecaller line; others 0 (drinks, elixirs, the inn). */
 export function manaFactor(heroClass: string | null) {
-  return heroClass === "gravecaller" ? SPELL_RULES.fastMana : 1;
+  return heroClass === "gravecaller" ? SPELL_RULES.fastMana : 0;
 }

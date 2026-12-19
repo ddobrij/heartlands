@@ -16,7 +16,7 @@ export const OPEN_RADIUS = 300;
 export const CITY_RADIUS = 3;
 export const CAPITAL_NAME = "Hearthmere";
 
-/** Walking: stamina per step on the world map (inside the city is free). */
+/** Walking: stamina per step, on the world map and in the city streets; a dig in a mine costs the same. */
 export const STEP_COST = 1;
 
 /** Stamina comes back by itself: 1 point every N seconds. */

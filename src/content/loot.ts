@@ -14,6 +14,8 @@ export const LOOT = {
   gearPowerPerLevel: 5,
   /** Level of a plain item = this × √price (gems and worn artifacts have their own level). */
   levelPerRootPrice: 2.5,
+  /** City street animals: the same √Ripper chance, but this much (%) higher, and only artifacts, gems and runes (no gear). */
+  cityBonusPercent: 40,
 };
 
 /** Rare named gear with worn bonuses: a lucky find like an artifact, from wild monsters of its level up. */
@@ -42,3 +44,6 @@ export const LOOT_ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter(
 
 /** Chance (%) of a random find after a wild kill: √Ripper (10% at 100, about 17% at 300). */
 export const lootChance = (ripper: number) => Math.round(Math.sqrt(Math.max(0, ripper)) * 100) / 100;
+
+/** Chance (%) of an artifact from a city street animal: √Ripper + 40% of it. */
+export const cityLootChance = (ripper: number) => Math.round(lootChance(ripper) * (100 + LOOT.cityBonusPercent)) / 100;

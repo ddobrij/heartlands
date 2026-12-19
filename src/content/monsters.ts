@@ -442,10 +442,10 @@ export const COMBAT = {
   bowCrit: 10,
   fleeMax: 90,
   /** A killed city animal comes back to its street after this many seconds. */
-  cityRespawnSeconds: 180,
+  cityRespawnSeconds: 600,
   /** While someone fights an animal it is off the street, at most this long. */
   cityBusySeconds: 900,
-  /** Health comes back by itself: 1 point every N seconds. */
+  /** Health comes back by itself only for the Wildborn line (1 point every N / fastHealing seconds); for others only under a Regeneration aura (N / regen). */
   hpRegenSeconds: 18,
   /** After death you wake up in the Town Square with this share of health. */
   reviveHealthShare: 0.25,

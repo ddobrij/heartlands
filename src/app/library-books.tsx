@@ -7,6 +7,7 @@ import { ALCHEMY } from "@/content/alchemy";
 import { ARENA, BOSS, DUEL, TOURNAMENT, RING } from "@/content/arena";
 import { PVP } from "@/content/place";
 import { COMBAT, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
+import { LOOT } from "@/content/loot";
 import { BonusLine } from "./classes";
 import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, UNBINDER, type ClassKey, type MasteryKey } from "@/content/classes";
 import { ITEMS, type ItemKey } from "@/content/items";
@@ -70,7 +71,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <>
         <P>Each level gives {STAT_POINTS_PER_LEVEL} stat points. Spend them in your hero page; things you wear and gems add more.</P>
         <P>Health: how many blows you can take. At 0 you fall. Each point adds 5.</P>
-        <P>Mana: paid for spells. It comes back by itself over time. Each point adds 5.</P>
+        <P>Mana: paid for spells. It comes back by itself only for the Gravecaller line; others drink, take elixirs or rest at the inn. Each point adds 5.</P>
         <P>Stamina: paid for each step, for strikes and some work. It comes back by itself. Each point adds 5.</P>
         <P>
           Strength and Attack: your blow is a random number between them, so raise both. Strength also gives more critical hits. A point of Strength
@@ -190,8 +191,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
     return (
       <>
         <P>
-          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back 1 point every {SPELL_RULES.manaRegenSeconds} s
-          (Gravecallers twice as fast). Battle strikes and Last Stand cost stamina instead of mana.
+          Spell power = (1 + energy / {SPELL_RULES.energyDivisor}) × (1 + magic % / 100). Mana comes back by itself only for Gravecallers, 1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s;
+          others refill it with drinks, elixirs and the inn. Regeneration heals everyone while it lasts, even those who do not heal by themselves. Battle strikes and Last Stand cost stamina instead of mana.
         </P>
         <P>
           Vampiric strikes heal part of the damage they deal. Last Stand keeps your health at 1 or more for a few turns. Mirror bounces back{" "}
@@ -496,6 +497,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <Small>{"Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines."}</Small>
       <Small>
         A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster&apos;s rarest own loot.
+      </Small>
+      <Small>
+        City street animals may drop an artifact, a gem or a rune too (never gear, at most their level): √Ripper % a kill and {LOOT.cityBonusPercent}% more than in the wilds.
       </Small>
       <H>Ripper</H>
       <Small>

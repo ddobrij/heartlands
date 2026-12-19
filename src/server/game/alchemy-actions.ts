@@ -8,7 +8,7 @@ import { jsonError } from "@/server/auth/request";
 import { brewChance, brewResult, brewSkillUpChance, checkIngredients, drinkEffect, elixirName, elixirPrice, vialChance } from "./alchemy";
 import { MONSTERS } from "@/content/monsters";
 import { addExperience } from "./character";
-import { hpPeriod, hpRegen } from "./character-view";
+import { hpSettle } from "./character-view";
 import { monsterBlow } from "./combat";
 import { skillUpXp } from "./gathering";
 import { NotEnough, countsText, saveCharacter, takeItems, BagFull } from "./inventory";
@@ -60,7 +60,7 @@ export async function brew(request: Request) {
     }
   } else if (poison > 0) {
     // A poisonous herb in an elixir: the pot explodes.
-    const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+    const hp = hpSettle(character, now);
     const left = Math.max(1, hp.value - poison * ALCHEMY.blastFactor);
     log.push(`BOOM! The poison in the pot explodes. You lose ${hp.value - left} health and all the ingredients.`);
     data = { hp: left, hpUpdatedAt: hp.updatedAt };
@@ -126,7 +126,7 @@ export async function useElixir(request: Request) {
     // A poison vial is thrown, not drunk: only in a monster fight.
     const fight = character.fight;
     if (!fight || !isMonsterKey(fight.monster)) return jsonError("Throw it at a monster in a fight.", 400);
-    const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+    const hp = hpSettle(character, now);
     const name = MONSTERS[fight.monster].name;
     // The poison bites at once: its full strength, through any hide.
     venom = Math.min(elixir.poison, fight.monsterHp);
@@ -145,7 +145,7 @@ export async function useElixir(request: Request) {
     struck = "struck" in blow;
     data = lost ? { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 } : { hp: blow.playerHp, hpUpdatedAt: hp.updatedAt };
   } else if (action === "drink") {
-    const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+    const hp = hpSettle(character, now);
     const stamina = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
     let hpNow = hp.value;
     if (character.fight && isMonsterKey(character.fight.monster)) {

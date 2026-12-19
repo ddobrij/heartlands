@@ -1,4 +1,5 @@
 import "server-only";
+import { hpSettle } from "./character-view";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { SCROLL_RULES, SPELLS, isSpellKey, knownSpells, scrollSpell, type SpellDef } from "@/content/spells";
@@ -47,7 +48,8 @@ async function forget(character: Awaited<ReturnType<typeof loadAction>>["charact
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, {
         scrolls: character.scrolls.filter((k) => k !== key),
-        ...(character.aura === key ? { aura: null, auraUntil: null } : {}),
+        // Health healed by the aura so far is kept.
+        ...(character.aura === key ? (() => { const hp = hpSettle(character, new Date()); return { aura: null, auraUntil: null, hp: hp.value, hpUpdatedAt: hp.updatedAt }; })() : {}),
       });
     });
   } catch (err) {

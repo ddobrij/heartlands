@@ -69,8 +69,9 @@ describe("two maps", () => {
 });
 
 describe("walking", () => {
-  it("walks inside the city for free", () => {
-    expect(step(hero(0, 0, 10, true), "n", T0)).toMatchObject({ ok: true, x: 0, y: 1, stamina: 10 });
+  it("a step in the city costs 1 stamina too", () => {
+    expect(step(hero(0, 0, 10, true), "n", T0)).toMatchObject({ ok: true, x: 0, y: 1, stamina: 9 });
+    expect(step(hero(0, 0, 0, true), "n", T0)).toMatchObject({ ok: false });
   });
 
   it("cannot climb the city wall", () => {

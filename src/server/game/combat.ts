@@ -8,7 +8,7 @@ import { totalXpForLevel } from "./leveling";
 import { COMPANION, TAMING, isCompanion } from "@/content/taming";
 import { gearDurability, gearName, poisonDamage } from "./smithing";
 import { GEAR_KINDS, type GearKind } from "@/content/smithing";
-import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, itemLevel, lootChance } from "@/content/loot";
+import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, cityLootChance, itemLevel, lootChance } from "@/content/loot";
 import { SCROLL_SPELLS, SPELLS, SPELL_RULES, scrollItem, type SpellDef } from "@/content/spells";
 import { SPECIAL, type Bonus } from "@/content/jewels";
 import { TRIAL } from "@/content/classes";
@@ -268,6 +268,13 @@ export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFi
     return { gear: { kind: g.kind, name: g.name, power: g.power, level: g.level, durability: g.durability, bonus: { ...g.bonus } } };
   }
   return { item: list[pick] };
+}
+
+/** Maybe an artifact, gem or rune from a city street animal: √Ripper % and 40% more, never gear, at most its level. */
+export function rollCityLoot(monsterLevel: number, rng: Rng, ripper = 0): ItemKey | null {
+  if (!rng.chance(cityLootChance(ripper))) return null;
+  const list = LOOT_ARTIFACTS.filter((k) => itemLevel(k) <= monsterLevel);
+  return list.length ? list[rng.int(0, list.length - 1)] : null;
 }
 
 /** Maybe a scroll from a wild monster of this level: one whose spell is at most a few levels above it. */

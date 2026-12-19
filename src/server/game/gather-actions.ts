@@ -15,7 +15,7 @@ import { regenSettle } from "./regen";
 import { digTreasure } from "./treasure";
 import { worldTile } from "./world";
 import { TREASURE } from "@/content/treasure";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
+import { STAMINA_REGEN_SECONDS, STEP_COST } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
@@ -56,6 +56,13 @@ export async function gather(request: Request) {
     const wait = Math.ceil((character.gatherReadyAt.getTime() - now.getTime()) / 1000);
     return jsonError(`Your hands need a rest — ${wait} s.`, 400);
   }
+  // Every dig costs as much stamina as a step.
+  const stamina = regenSettle(
+    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
+    now,
+    STAMINA_REGEN_SECONDS,
+  );
+  if (stamina.value < STEP_COST) return jsonError(`Too tired to dig — it takes ${STEP_COST} stamina.`, 400);
 
   const def = MINES[key];
   const skill = character[def.skill];
@@ -119,6 +126,8 @@ export async function gather(request: Request) {
           level: progress.level,
           statPoints: progress.statPoints,
           gatherReadyAt: new Date(now.getTime() + digCooldown(newSkill) * 1000),
+          stamina: stamina.value - STEP_COST,
+          staminaUpdatedAt: stamina.updatedAt,
           version: { increment: 1 },
         },
       });

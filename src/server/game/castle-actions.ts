@@ -9,7 +9,7 @@ import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
-import { hpPeriod, hpRegen, manaPeriod, manaRegen } from "./character-view";
+import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { armed, deathData } from "./fight-actions";
 import { saveCharacter, type Tx } from "./inventory";
@@ -130,7 +130,7 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
   const monster = part === "guard" ? guardOf(key) : part === "gate" ? ("castle_gate" as const) : ("castle_citadel" as const);
   const partHp = part === "guard" ? castle.guardHp : part === "gate" ? castle.gateHp : castle.citadelHp;
 
-  const hp = regenSettle(hpRegen(c), now, hpPeriod(c));
+  const hp = hpSettle(c, now);
   let spend: Record<string, unknown> = {};
   let spell: SpellDef | null = null;
   if (spellKey !== undefined && spellKey !== null) {

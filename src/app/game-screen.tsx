@@ -789,7 +789,7 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
           </button>
         )}
       </p>
-      {!c.inCity && c.stamina <= 10 && (
+      {c.stamina <= 10 && (
         <p className="text-red-400">
           ⚠ Stamina is running out ({c.stamina} left). Rest at an inn, drink
           something or wait a little.
@@ -987,8 +987,8 @@ function Here({
           </Act>
         </Menu>
         <p className="text-xs text-zinc-600">
-          No monsters down here. Digging costs no stamina, only a short rest
-          between digs. Skill grows as you dig and gives experience.
+          No monsters down here. Each dig costs 1 stamina, like a step, and a
+          short rest between digs. Skill grows as you dig and gives experience.
         </p>
       </>
     );
@@ -1173,11 +1173,12 @@ function Here({
       </Menu>
       <p className="text-xs text-zinc-600">
         {c.inCity
-          ? "Walking in the city is free. Street animals drop pelts, but no experience. A killed animal comes back in a few minutes."
+          ? "Each step in the city costs 1 stamina. Street animals drop pelts and sometimes artifacts, but no experience. A killed animal comes back in 10 minutes."
           : tile.safe
             ? "No monsters here. Each step outside costs 1 stamina; monsters on the road give experience."
             : "Each step costs 1 stamina. Monsters may attack — they give experience."}{" "}
-        Health and stamina come back by themselves.
+        Stamina comes back by itself; health only for the Wildborn line, mana
+        only for the Gravecaller line.
       </p>
     </>
   );

@@ -22,7 +22,7 @@ export const CLASS_RULES = {
   masteryLevel: 100,
   /** Resetting your stats (and class) at the Unbinder: gold per level. */
   resetGoldPerLevel: 1000,
-  /** Wildborn line: health comes back this many times faster. */
+  /** Wildborn line: health comes back by itself, this many times faster than the base pace (no one else heals by itself). */
   fastHealing: 2,
 };
 
@@ -180,11 +180,11 @@ export const CLASSES: Record<ClassKey, { name: string; bonus: ClassBonus; perk?:
     trainer: { name: "Brother Aldric", x: 66, y: 6 }, masteries: ["duskwarden", "truthseeker"],
   },
   gravecaller: {
-    name: "Gravecaller", bonus: { attack: 0, defense: -20, magic: 20 }, perk: "mana comes back faster (with spells)", description: "Speaks with the dead, and they answer.",
+    name: "Gravecaller", bonus: { attack: 0, defense: -20, magic: 20 }, perk: "mana comes back by itself (no other class gets it)", description: "Speaks with the dead, and they answer.",
     trainer: { name: "Malgrim of the Barrows", x: 60, y: -44 }, masteries: ["bonelord", "soulbinder"],
   },
   wildborn: {
-    name: "Wildborn", bonus: { attack: 20, defense: -20, magic: 0 }, perk: "health comes back twice as fast", description: "Raised by storms and wolves.",
+    name: "Wildborn", bonus: { attack: 20, defense: -20, magic: 0 }, perk: "health comes back by itself (no other class heals by itself)", description: "Raised by storms and wolves.",
     trainer: { name: "Hrolf Ironhide", x: -56, y: 50 }, masteries: ["pitfighter", "spiritcaller"],
   },
   grovekeeper: {
@@ -242,8 +242,9 @@ export function tameFactor(mastery: string | null) {
   return isMasteryKey(mastery) ? (MASTERIES[mastery].tame ?? 1) : 1;
 }
 
+/** Health comes back by itself only for the Wildborn line (×1 pace); others 0 (only a Regeneration aura heals them). */
 export function healFactor(heroClass: string | null) {
-  return heroClass === "wildborn" ? CLASS_RULES.fastHealing : 1;
+  return heroClass === "wildborn" ? CLASS_RULES.fastHealing : 0;
 }
 
 export function bonusLine(b: ClassBonus) {

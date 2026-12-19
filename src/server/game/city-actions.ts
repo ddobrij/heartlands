@@ -8,7 +8,7 @@ import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { addExperience } from "./character";
-import { hpPeriod, hpRegen, storedGearView } from "./character-view";
+import { hpSettle, storedGearView } from "./character-view";
 import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
 import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull, KIT, VAULT, moveElixir } from "./inventory";
 import { elixirName } from "./alchemy";
@@ -79,7 +79,7 @@ export async function drink(request: Request) {
   const now = new Date();
   let data: Parameters<typeof saveCharacter>[2];
   if (d.restores === "hp") {
-    const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+    const hp = hpSettle(character, now);
     data = { hp: Math.min(character.maxHp, hp.value + d.amount), hpUpdatedAt: hp.updatedAt };
   } else if (d.restores === "stamina") {
     const st = regenSettle(

@@ -11,6 +11,9 @@ import { ITEMS } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { COMPANION } from "@/content/taming";
+import { LOOT, cityLootChance } from "@/content/loot";
+import { CLASS_RULES } from "@/content/classes";
+import { SPELL_RULES } from "@/content/spells";
 import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
 import { Act, Btn, Divider, Icon, Menu, Section, Smileys } from "./ui";
@@ -927,14 +930,15 @@ function Book({ book }: { book: BookKey }) {
       {book in MORE_BOOKS && <MoreBook book={book as MoreBookKey} />}
       {book === "basics" && (
         <>
-          <P>There are two maps. The capital has its own small map of streets and buildings; walking there is free.</P>
+          <P>There are two maps. The capital has its own small map of streets and buildings; each step there costs 1 stamina too.</P>
           <P>
             Leave through the City Gate and you are on the world map, 600 × 600 tiles, where the whole capital is one
             tile at [0, 0]. The lands up to {OPEN_RADIUS} steps from the capital are open, with ten cities to visit.
           </P>
           <P>
-            Each step on the world map costs 1 stamina. Stamina comes back by itself, 1 point every{" "}
-            {STAMINA_REGEN_SECONDS} s; health 1 point every {COMBAT.hpRegenSeconds} s. A room at the inn ({INN_PRICE}{" "}
+            Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine. Stamina comes back by itself, 1 point every{" "}
+            {STAMINA_REGEN_SECONDS} s. Health comes back by itself only for the Wildborn line (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
+            for the Gravecaller line (1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s); everyone else heals with drinks, elixirs, spells, the Regeneration scroll and the inn. A room at the inn ({INN_PRICE}{" "}
             gold) restores everything at once.
           </P>
           <P>Experience comes from monsters of the wilds and from growing your gathering skills. Each level gives 5 stat points.</P>
@@ -994,7 +998,8 @@ function Book({ book }: { book: BookKey }) {
         <>
           <P>
             Animals stand in the streets of the capital. You strike first. They give no experience, only a little
-            gold and things. A killed animal is gone for everyone and comes back in {Math.round(COMBAT.cityRespawnSeconds / 60)} minutes.
+            gold and things. A killed animal is gone for everyone and comes back in {Math.round(COMBAT.cityRespawnSeconds / 60)} minutes. Now and then one
+            drops an artifact, a gem or a rune of its level: √Ripper % a kill and {LOOT.cityBonusPercent}% more than in the wilds (Ripper 100 gives {cityLootChance(100)}%), never gear.
           </P>
           {cityAnimals.map((k) => (
             <MonsterRow key={k} k={k} />
@@ -1017,7 +1022,7 @@ function Book({ book }: { book: BookKey }) {
             );
           })}
           <P>
-            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) but costs no stamina. Ore and gem mines of a kind are all the same.
+            Go down into a mine and dig. Each dig needs a {GATHERING.cooldownSeconds} s rest (from skill 100 a little less: {GATHERING.cooldownSeconds} − √skill) and 1 stamina, like a step. Ore and gem mines of a kind are all the same.
           </P>
           <P>
             {SKILLS.prospecting.name}: a nugget of 0 to as much gold as your skill (twice and three times that in the far gold mines), so a skilled prospector digs far more.{" "}

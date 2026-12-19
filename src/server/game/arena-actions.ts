@@ -10,7 +10,7 @@ import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { addExperience } from "./character";
-import { hpPeriod, hpRegen, manaPeriod, manaRegen } from "./character-view";
+import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { activePet } from "./taming";
 import { duel, type Duelist } from "./duel";
@@ -233,7 +233,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
   }
   const wait = strikeWait(c, now);
   if (wait > 0) return jsonError(`Catch your breath: ${wait} s before the next blow.`, 400);
-  const hp = regenSettle(hpRegen(c), now, hpPeriod(c));
+  const hp = hpSettle(c, now);
   let spend: Record<string, unknown> = {};
   let spell: SpellDef | null = null;
   if (spellKey !== undefined && spellKey !== null) {

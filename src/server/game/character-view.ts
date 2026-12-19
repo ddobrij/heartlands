@@ -4,7 +4,7 @@ import { ARENA, DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
 import { setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
-import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor } from "@/content/spells";
+import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, type SpellDef } from "@/content/spells";
 import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
@@ -19,15 +19,48 @@ import { COMBAT, MONSTERS } from "@/content/monsters";
 import { isMonsterKey } from "./combat";
 import { auraNow, formAttack, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
-import { regenNow, regenSecondsToNext } from "./regen";
+import { regenNow, regenSecondsToNext, regenSettle, regenSettleTwoPaces } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
 
-/** Seconds per health point: the Wildborn line heals faster. */
-export const hpPeriod = (c: Pick<Character, "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>) =>
-  COMBAT.hpRegenSeconds / healFactor(c.heroClass) / (auraNow({ aura: c.aura ?? null, auraUntil: c.auraUntil ?? null })?.regen ?? 1);
+/** Seconds per health point without an aura: only the Wildborn line heals by itself (Infinity = never). */
+const ownHpPeriod = (heroClass: string | null) => {
+  const f = healFactor(heroClass);
+  return f > 0 ? COMBAT.hpRegenSeconds / f : Infinity;
+};
 
-/** Seconds per mana point: the Gravecaller line gets it back faster. */
-export const manaPeriod = (c: Pick<Character, "heroClass">) => SPELL_RULES.manaRegenSeconds / manaFactor(c.heroClass);
+type HpHolder = Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass"> & Partial<Pick<Character, "aura" | "auraUntil">>;
+
+/**
+ * Health right now and the moment to save with it. A Regeneration aura heals
+ * everyone (N / regen seconds a point, the Wildborn line from its own pace) until
+ * it runs out; after that only the Wildborn line heals. Casting an aura saves
+ * health first, so the aura never counts for time before it.
+ */
+export function hpSettle(c: HpHolder, now: Date) {
+  const own = ownHpPeriod(c.heroClass);
+  const regen = c.aura && c.auraUntil && isSpellKey(c.aura) ? (SPELLS[c.aura] as SpellDef).aura?.regen : undefined;
+  if (!regen || !c.auraUntil) return regenSettle(hpRegen(c), now, own);
+  const withAura = (Number.isFinite(own) ? own : COMBAT.hpRegenSeconds) / regen;
+  return regenSettleTwoPaces(hpRegen(c), now, withAura, c.auraUntil, own);
+}
+
+/** Health right now. */
+export const hpNow = (c: HpHolder, now: Date) => hpSettle(c, now).value;
+
+/** Seconds until the next health point (0 if full or not healing now). */
+function secondsToNextHp(c: HpHolder, now: Date) {
+  const aura = auraNow({ aura: c.aura ?? null, auraUntil: c.auraUntil ?? null }, now)?.regen;
+  const own = ownHpPeriod(c.heroClass);
+  const pace = aura ? (Number.isFinite(own) ? own : COMBAT.hpRegenSeconds) / aura : own;
+  const s = hpSettle(c, now);
+  return regenSecondsToNext({ value: s.value, max: c.maxHp, updatedAt: s.updatedAt }, now, pace);
+}
+
+/** Seconds per mana point: only the Gravecaller line gets it back by itself (Infinity = never). */
+export const manaPeriod = (c: Pick<Character, "heroClass">) => {
+  const f = manaFactor(c.heroClass);
+  return f > 0 ? SPELL_RULES.manaRegenSeconds / f : Infinity;
+};
 export const manaRegen = (c: Pick<Character, "mana" | "maxMana" | "manaUpdatedAt">) => ({ value: c.mana, max: c.maxMana, updatedAt: c.manaUpdatedAt });
 
 export const hpRegen = (c: Pick<Character, "hp" | "maxHp" | "hpUpdatedAt">) => ({
@@ -43,7 +76,7 @@ export function nearbyView(
   r: { id: string; name: string; level: number } & Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "aura" | "auraUntil" | "mana" | "maxMana" | "manaUpdatedAt">,
   now: Date,
 ): Nearby {
-  return { id: r.id, name: r.name, level: r.level, hp: regenNow(hpRegen(r), now, hpPeriod(r)), maxHp: r.maxHp, mana: regenNow(manaRegen(r), now, manaPeriod(r)), maxMana: r.maxMana };
+  return { id: r.id, name: r.name, level: r.level, hp: hpNow(r, now), maxHp: r.maxHp, mana: regenNow(manaRegen(r), now, manaPeriod(r)), maxMana: r.maxMana };
 }
 
 /** The mine on the character's tile: what you can dig and how much is left. */
@@ -120,9 +153,9 @@ export function characterView(
     xpIntoLevel: Math.max(0, Math.min(c.xp, atMax ? c.xp : totalXpForLevel(c.level + 1)) - totalXpForLevel(c.level)),
     xpForNextLevel: atMax ? 0 : totalXpForLevel(c.level + 1) - Math.min(c.xp, totalXpForLevel(c.level)),
     statPoints: c.statPoints,
-    hp: regenNow(hpRegen(c), now, hpPeriod(c)),
+    hp: hpNow(c, now),
     maxHp: c.maxHp,
-    secondsToNextHp: regenSecondsToNext(hpRegen(c), now, hpPeriod(c)),
+    secondsToNextHp: secondsToNextHp(c, now),
     mana: regenNow(manaRegen(c), now, manaPeriod(c)),
     secondsToNextMana: regenSecondsToNext(manaRegen(c), now, manaPeriod(c)),
     spells: knownSpells(c),

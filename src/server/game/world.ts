@@ -261,7 +261,7 @@ export type MoveState = Pos & {
 
 /**
  * One step on the current map. Returns the new position and stamina, or why
- * it failed. Walking inside the city is free; on the world map it costs stamina.
+ * it failed. Every step costs stamina, in the city too.
  */
 export function step(state: MoveState, direction: Direction, now: Date):
   | { ok: true; x: number; y: number; stamina: number; staminaUpdatedAt: Date }
@@ -272,7 +272,7 @@ export function step(state: MoveState, direction: Direction, now: Date):
   if (blocked) return { ok: false, reason: blocked };
 
   const settled = regenSettle(staminaRegen(state), now, STAMINA_REGEN_SECONDS);
-  const cost = state.inCity ? 0 : STEP_COST;
+  const cost = STEP_COST;
   if (settled.value < cost) {
     return { ok: false, reason: "You are exhausted. Rest a little — stamina comes back by itself." };
   }

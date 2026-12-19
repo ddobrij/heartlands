@@ -5,7 +5,7 @@ import { ITEMS, type ItemKey } from "@/content/items";
 import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
-import { hpPeriod, hpRegen, manaPeriod, manaRegen } from "./character-view";
+import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { NotEnough, saveCharacter, takeItems } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -24,7 +24,7 @@ export async function eat(request: Request) {
   if (!Number.isInteger(n) || n < 1 || n > EAT_MAX) return jsonError(`From 1 to ${EAT_MAX}.`, 400);
 
   const now = new Date();
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
   const mana = regenSettle(manaRegen(character), now, manaPeriod(character));
   const stamina = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
   const hpNow = Math.max(1, Math.min(character.maxHp, hp.value + food.life * n) - food.poison * n);

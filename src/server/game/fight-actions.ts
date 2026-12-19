@@ -11,7 +11,7 @@ import type { MonsterDef, MonsterKey } from "@/content/monsters";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
-import { hpPeriod, hpRegen } from "./character-view";
+import { hpSettle } from "./character-view";
 import {
   attackRound,
   castRound,
@@ -21,6 +21,7 @@ import {
   rollDrops,
   rollScroll,
   rollWildLoot,
+  rollCityLoot,
   type WildFind,
   type RoundResult,
   guardRound,
@@ -266,6 +267,10 @@ async function settleRound(
       // Anything at most the monster's level may drop too: √Ripper % a kill.
       found = rollWildLoot(def.level, serverRng, ripper);
       if (found && "item" in found) drops.push(found.item as (typeof drops)[number]);
+    } else {
+      // Street animals: an artifact more often than in the wilds (√Ripper % + 40%), never gear.
+      const item = rollCityLoot(def.level, serverRng, ripper);
+      if (item) found = { item };
     }
     // One thing a kill at most, the rarest one: a lucky find, else a scroll, else the monster's rarest own drop.
     if (found) drops.splice(0, drops.length, ...("item" in found ? [found.item as (typeof drops)[number]] : []));
@@ -435,7 +440,7 @@ export async function cast(request: Request) {
   if (!isSpellKey(key) || !knownSpells(character).includes(key)) return jsonError("You do not know that spell.", 400);
   const s: SpellDef = SPELLS[key];
   const now = new Date();
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
 
   let spend: CharacterData;
   if (paysStamina(s)) {
@@ -449,7 +454,8 @@ export async function cast(request: Request) {
   }
   const power = heroSpellPower(character, auraNow(character, now)?.magic ?? 0);
   if (s.kind === "aura") {
-    spend = { ...(spend as object), aura: key, auraUntil: new Date(now.getTime() + (s.minutes ?? 0) * 60_000) };
+    // Health is saved first, so a new aura (Regeneration) never counts for the time before it.
+    spend = { ...(spend as object), hp: hp.value, hpUpdatedAt: hp.updatedAt, aura: key, auraUntil: new Date(now.getTime() + (s.minutes ?? 0) * 60_000) };
   }
 
   const fight = character.fight;
@@ -522,7 +528,7 @@ export async function startCityFight(request: Request) {
   }
 
   const now = new Date();
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
   const monster = animals[slot];
   const arrows = await arrowsLeft(character.id);
   const round = attackRound(armed(character, hp.value, arrows), monster, MONSTERS[monster].hp, serverRng, activePet(character.pet, character.petUntil, now));
@@ -548,7 +554,7 @@ export async function attack(request: Request) {
   if (!fight || !isMonsterKey(fight.monster)) return jsonError("You are not fighting anyone.", 400);
 
   const now = new Date();
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
   const bite = venomBite(fight);
   if (bite.monsterHp === 0) {
     return settleRound(character, fight.monster, { log: bite.log, playerHp: hp.value, monsterHp: 0, outcome: "won" }, hp.updatedAt, now, false, fightSlot(fight));
@@ -584,7 +590,7 @@ export async function flee(request: Request) {
 
   if (fight.trial) return jsonError("There is no running from the trial.", 400);
   const now = new Date();
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
   const round = fleeRound({ ...armed(character, hp.value), asleep: fight.sleep > 0 }, fight.monster, serverRng);
   const log = [...round.log];
 
@@ -612,7 +618,7 @@ export async function tame(request: Request) {
   if (activePet(character.pet, character.petUntil, now)) return jsonError("You already have a pet. Let it go first.", 400);
 
   const m = MONSTERS[fight.monster];
-  const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
+  const hp = hpSettle(character, now);
   const log: string[] = [];
   const data: CharacterData = {};
 

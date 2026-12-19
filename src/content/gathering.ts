@@ -7,7 +7,7 @@ export const GATHERING = {
   /** Every skill starts here. */
   startSkill: 10,
   maxSkill: 300,
-  /** Pause between two digs in a mine, in seconds; from skill 100 it is this minus √skill. Digging costs no stamina. */
+  /** Pause between two digs in a mine, in seconds; from skill 100 it is this minus √skill. Each dig also costs 1 stamina, like a step. */
   cooldownSeconds: 21,
   /** Experience for each new skill point: new skill × this. */
   xpPerSkillPoint: 100,

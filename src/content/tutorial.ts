@@ -36,7 +36,7 @@ export const TUTORIAL: TutorialTask[] = [
   {
     event: "kill_wild",
     title: "First real fight",
-    hint: "Walk the open lands of the world map. Monsters jump at you there; defeat one. They give experience. If health runs low, rest — it comes back by itself.",
+    hint: "Walk the open lands of the world map. Monsters jump at you there; defeat one. They give experience. If health runs low, drink ale at the tavern or take a room at the inn.",
     reward: { gold: 5 },
   },
   {
