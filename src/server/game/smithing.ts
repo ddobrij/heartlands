@@ -52,7 +52,7 @@ export function checkMetals(
 export function gearPower(kind: GearKind, sum: number) {
   const rule = GEAR[kind].power;
   if (rule === "staff") return Math.max(1, Math.round(sum * CRAFTING.staffShare));
-  if (rule === "pelts") return Math.min(IMPROVE.powerCap, Math.max(1, sum));
+  if (rule === "pelts") return Math.max(1, Math.floor(sum / CRAFTING.peltDivisor));
   return sum;
 }
 
@@ -184,6 +184,7 @@ export function arrowsFrom(sum: number) {
 export function materialSum(kind: GearKind, power: number) {
   const rule = GEAR[kind].power;
   if (rule === "staff") return power / CRAFTING.staffShare;
+  if (rule === "pelts") return power * CRAFTING.peltDivisor;
   return power;
 }
 
@@ -206,6 +207,22 @@ export function upgradedPower(kind: GearKind, power: number, sum: number) {
 export function upgradeChance(skill: number, pieces: number) {
   const raw = Math.ceil((skill * SMITHING.chanceFactor) / pieces);
   return Math.min(IMPROVE.chanceMax, Math.max(IMPROVE.chanceMin, raw));
+}
+
+/** Forged and sewn gear: the chance (%) of upgrade grade + 1. The first has the making chance, each next −35% of the one before. */
+export function growChance(skill: number, pieces: number, grade: number) {
+  return Math.round(forgeChance(skill, pieces) * IMPROVE.growChanceKeep ** grade);
+}
+
+/** A stored recipe ({ item: count }) read back, or null if it is missing or strange. */
+export function recipeOf(raw: unknown): MetalCounts | null {
+  if (!raw || typeof raw !== "object") return null;
+  const out: MetalCounts = {};
+  for (const [k, n] of Object.entries(raw)) {
+    if (!isItemKey(k) || !Number.isInteger(n) || (n as number) <= 0) return null;
+    out[k] = n as number;
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** Oil strength from nuts. */

@@ -121,6 +121,7 @@ export async function useElixir(request: Request) {
   let data: Record<string, unknown> = {};
   let lost = false;
   let venom = 0;
+  let struck = false;
   if (action === "drink" && elixir.poison > 0) {
     // A poison vial is thrown, not drunk: only in a monster fight.
     const fight = character.fight;
@@ -138,9 +139,10 @@ export async function useElixir(request: Request) {
         await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
       });
     }
-    const blow = monsterBlow({ ...character, hp: hp.value, asleep: fight.sleep > 0 }, fight.monster, serverRng);
+    const blow = monsterBlow({ ...character, hp: hp.value, asleep: fight.sleep > 0, trialBlows: fight.trialBlows }, fight.monster, serverRng);
     log.push(...blow.log);
     lost = blow.lost;
+    struck = "struck" in blow;
     data = lost ? { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 } : { hp: blow.playerHp, hpUpdatedAt: hp.updatedAt };
   } else if (action === "drink") {
     const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
@@ -148,10 +150,11 @@ export async function useElixir(request: Request) {
     let hpNow = hp.value;
     if (character.fight && isMonsterKey(character.fight.monster)) {
       const asleep = character.fight.sleep > 0;
-      const blow = monsterBlow({ ...character, hp: hpNow, asleep }, character.fight.monster, serverRng);
+      const blow = monsterBlow({ ...character, hp: hpNow, asleep, trialBlows: character.fight.trialBlows }, character.fight.monster, serverRng);
       log.push(asleep ? "You drink while the monster sleeps." : "You drink while the monster swings at you.", ...blow.log);
       hpNow = blow.playerHp;
       lost = blow.lost;
+      struck = "struck" in blow;
     }
     if (!lost) {
       const effect = drinkEffect({ ...character, hp: hpNow, stamina: stamina.value }, elixir);
@@ -179,10 +182,15 @@ export async function useElixir(request: Request) {
       if (taken.count !== 1) throw new Conflict();
       await tx.elixir.deleteMany({ where: { id: elixir.id, quantity: { lte: 0 } } });
       if (lost) await tx.fight.deleteMany({ where: { characterId: character.id } });
-      else if (venom > 0 || woke) {
+      else if (venom > 0 || woke || struck) {
         const hit = await tx.fight.updateMany({
-          where: { characterId: character.id, ...(venom > 0 ? { monsterHp: character.fight!.monsterHp } : {}) },
-          data: { ...(venom > 0 ? { monsterHp: { decrement: venom } } : {}), ...(woke ? { sleep: 0 } : {}) },
+          where: { characterId: character.id, ...(venom > 0 || struck ? { monsterHp: character.fight!.monsterHp } : {}) },
+          data: {
+            ...(venom > 0 ? { monsterHp: { decrement: venom } } : {}),
+            ...(woke ? { sleep: 0 } : {}),
+            // A trial foe counts its blows: the next one kills.
+            ...(struck ? { trialBlows: { increment: 1 } } : {}),
+          },
         });
         if (hit.count !== 1) throw new Conflict();
       }

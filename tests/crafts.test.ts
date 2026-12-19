@@ -16,11 +16,12 @@ describe("tailoring and carpentry", () => {
     expect(materialPower("pine_log", "hide")).toBeNull();
   });
 
-  it("power rules: pelts by root, boots slower, staves weaker, bows full", () => {
-    expect(gearPower("hat", 200)).toBe(200);
-    expect(gearPower("gloves", 75)).toBe(75);
-    expect(gearPower("boots", 75)).toBe(75);
-    expect(gearPower("cloak", 100_000)).toBe(2000);
+  it("power rules: pelts / 10, staves weaker, bows full", () => {
+    // Pelts: sum of quality / 10, rounded down. 10 Champion's Hides (120) → 120; 40 → 480.
+    expect(gearPower("hat", 1200)).toBe(120);
+    expect(gearPower("boots", 4800)).toBe(480);
+    expect(gearPower("gloves", 75)).toBe(7);
+    expect(gearPower("cloak", 5)).toBe(1);
     expect(gearPower("staff", 50)).toBe(30);
     expect(gearPower("bow", 50)).toBe(50);
     expect(gearName("bow", 60)).toBe("Long Bow");
@@ -48,22 +49,23 @@ describe("tailoring and carpentry", () => {
   });
 });
 
-import { checkNuts, improveBlock, madeLevel, materialSum, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { checkNuts, growChance, improveBlock, madeLevel, materialSum, recipeOf, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
 
 describe("upgrading and tempering", () => {
   it("upgrades add material power and respect caps", () => {
     expect(upgradedPower("weapon", 20, 15)).toBe(35);
     expect(upgradedPower("weapon", 1995, 50)).toBe(2000);
-    expect(materialSum("hat", 20)).toBe(20);
-    // Hat 20 + pelts worth 180 → 200; boots the same.
-    expect(upgradedPower("hat", 20, 180)).toBe(200);
-    expect(upgradedPower("boots", 2, 180)).toBe(182);
-    expect(upgradedPower("boots", 1990, 100)).toBe(2000);
-    expect(madeLevel("hat", 200)).toBe(20);
-    expect(madeLevel("boots", 75)).toBe(8);
-    expect(upgradedLevel({ kind: "hat", power: 20, level: 2 }, 200)).toBe(20);
-    expect(upgradedLevel({ kind: "boots", power: 20, level: 2 }, 200)).toBe(20);
-    expect(upgradedLevel({ kind: "gloves", power: 20, level: 7, poison: 50 }, 75)).toBe(13);
+    expect(materialSum("hat", 20)).toBe(200);
+    expect(madeLevel("hat", 120)).toBe(12);
+    expect(madeLevel("weapon", 400)).toBe(40);
+    expect(madeLevel("bow", 50)).toBe(10);
+    expect(upgradedLevel({ kind: "bow", power: 50, level: 10 }, 60)).toBe(12);
+    // Forged and sewn gear: the making chance first, then −35% each time (80 → 52 → 34 → 22 → 14).
+    expect([0, 1, 2, 3, 4].map((g) => growChance(160, 2, g))).toEqual([80, 52, 34, 22, 14]);
+    expect(recipeOf({ iron_ore: 40 })).toEqual({ iron_ore: 40 });
+    expect(recipeOf({ iron_ore: 0 })).toBeNull();
+    expect(recipeOf({ nonsense: 3 })).toBeNull();
+    expect(recipeOf(null)).toBeNull();
     // As in the old game: skill / pieces, whatever the grade.
     expect(upgradeChance(10, 3)).toBe(10);
     expect(upgradeChance(100, 2)).toBe(50);

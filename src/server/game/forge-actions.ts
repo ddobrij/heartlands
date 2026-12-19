@@ -25,6 +25,8 @@ import {
   forge,
   forgeChance,
   gearDurability,
+  growChance,
+  recipeOf,
   improveBlock,
   isGearKind,
   oilStrength,
@@ -121,6 +123,9 @@ export async function forgeGear(request: Request) {
             maxDurability: result.durability,
             maker: character.name,
             metals: metalsText(check.metals),
+            recipe: check.metals,
+            basePower: result.power,
+            baseLevel: result.level,
           },
         });
       }
@@ -243,8 +248,8 @@ export async function changeGear(request: Request) {
       log = `You hammer out the dents: ${piece.name} ${durability}/${piece.maxDurability}.`;
     } else if (body.action === "upgrade") {
       const craft = GEAR[piece.kind].craft;
-      if (!IMPROVE.upgradeCrafts.includes(craft)) return jsonError("Upgrades of forged and sewn gear are closed for now.", 400);
       if (!atBuilding(character, CRAFTS[craft].building)) return jsonError(`Upgrade it at the ${CRAFT_PLACE[craft]}.`, 400);
+      if (!IMPROVE.upgradeCrafts.includes(craft)) return await growPiece(character, { ...piece, kind: piece.kind }, lucky);
       const why = improveBlock({ ...piece, kind: piece.kind }, "upgrade");
       if (why) return jsonError(why, 400);
       const check = checkMetals(piece.kind, body.metals);
@@ -359,4 +364,50 @@ export async function changeGear(request: Request) {
     throw err;
   }
   return Response.json({ character: await loadView(character.id), log: [log, ...extra] });
+}
+
+/** Forged and sewn gear grows by its own recipe: the same materials again add the base power and level again.
+ *  The first upgrade has the making chance, each next −35% of the one before; at most IMPROVE.growGrades. */
+async function growPiece(
+  character: Awaited<ReturnType<typeof loadAction>>["character"] & object,
+  piece: { id: string; kind: GearKind; name: string; power: number; level: number; grade: number; recipe: unknown; basePower: number | null; baseLevel: number | null },
+  lucky: Awaited<ReturnType<typeof luckyRngFor>>,
+) {
+  const craft = GEAR[piece.kind].craft;
+  const recipe = recipeOf(piece.recipe);
+  if (!recipe || !piece.basePower || !piece.baseLevel) return jsonError("This piece keeps no recipe: only gear made from now on can be upgraded.", 400);
+  if (piece.grade >= IMPROVE.growGrades) return jsonError(`At most ${IMPROVE.growGrades} upgrades.`, 400);
+  const pieces = Object.values(recipe).reduce((a, b) => a + (b ?? 0), 0);
+  const skill = character[craft];
+  const log: string[] = [];
+  let data: Record<string, unknown> = {};
+  let change: { power: number; level: number; grade: number } | null = null;
+  if (lucky.chance(growChance(skill, pieces, piece.grade))) {
+    change = { power: piece.power + piece.basePower, level: piece.level + piece.baseLevel, grade: piece.grade + 1 };
+    log.push(`Upgrade ${change.grade}: ${piece.name} ${GEAR[piece.kind].stat} ${piece.power} → ${change.power}, level ${change.level}.`);
+    if (serverRng.chance(smithSkillUpChance(skill, pieces))) {
+      const xp = (skill + 1) * SMITHING.xpPerSkillPoint;
+      const p = addExperience(character, xp);
+      data = { [craft]: skill + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
+      log.push(`${CRAFTS[craft].skillName} grows to ${skill + 1}! +${xp} experience.`);
+      if (p.levelsGained > 0) log.push(`Level up! You are now level ${p.level}.`);
+    }
+  } else {
+    log.push(`The new ${MATERIAL_NAME[GEAR[piece.kind].metal]} will not hold. It is wasted; the ${piece.name} is unharmed.`);
+  }
+  try {
+    await db.$transaction(async (tx) => {
+      await saveCharacter(tx, character, data);
+      await takeItems(tx, character.id, recipe);
+      if (change) {
+        const done = await tx.gear.updateMany({ where: { id: piece.id, grade: piece.grade, power: piece.power }, data: change });
+        if (done.count !== 1) throw new Conflict();
+      }
+    });
+  } catch (err) {
+    if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+    if (err instanceof NotEnough) return jsonError(`An upgrade takes the same again: ${countsText(recipe)}. Not enough ${err.message}.`, 400);
+    throw err;
+  }
+  return Response.json({ character: await loadView(character.id), log });
 }

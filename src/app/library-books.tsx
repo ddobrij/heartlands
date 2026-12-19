@@ -127,10 +127,11 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         </P>
         <P>
           From level {CLASS_RULES.masteryLevel} you can take one of its two masteries for free. First you
-          must win the trial at the mastery trainer: take off all your gear and, at full health, beat the {MONSTERS[TRIAL.monster].name} (level{" "}
-          {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there. Its stone hide lets through only{" "}
-          {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring poison vials from the Alchemist and throw them from your first-aid kit:
-          poison goes through any hide. Losing the trial is a death like any other: you lose the experience of your current level. A Pitfighter-to-be
+          must win the trial at the mastery trainer: take off everything, gear and artifacts alike, and at full health beat the {MONSTERS[TRIAL.monster].name} (level{" "}
+          {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there, and there is no running away. Its stone hide lets through only{" "}
+          {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring the strongest poison vials from the Alchemist and throw them from your first-aid kit:
+          poison goes through any hide. It hits terribly hard: {TRIAL.firstStrike}% of the time it strikes as you step in, and half of those blows are critical
+          and kill at once. Its first blow takes most of your health, the second always kills, whatever you drink or cast: you get two moves at most. Losing the trial is a death like any other: you lose the experience of your current level. A Pitfighter-to-be
           meets no stone warden but a living one on the sand: Varro the Unbroken, Brakka&apos;s old champion, just as strong and just as hard to wound. A Spiritcaller-to-be faces Ahto the Drum-Keeper and the spirits of his drum; a Pathfinder-to-be, Kell the Silent in the rainy woods; a Stormcaller-to-be, Old Corwen in his tower; a Nightblade-to-be, Vesper the Unseen on the castle roofs.
         </P>
         <P>
@@ -373,7 +374,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Gear never wears out. You can give any piece your own name. An Adamant Ingot is smelted from one of each of the {ALL_ORES.length} ores
           (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 120) drops from the Horned Champion.
         </P>
-        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up (weapons, armour and shields too). Upgrades are closed for now. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
+        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality / 10: 10 Champion's Hides (120) sew +120, 40 at most give +480. Level = power / 10, rounded up (weapons, armour and shields too). An upgrade, at the forge too, takes the same materials again and adds the base power and level again, up to 5 times; the first has the making chance, each next 35% lower. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
         <H>Jeweller</H>
         <P>
           Combine gems, melt three identical rings into a new one, or break a ring, bracelet or amulet into gems of its main stone and shards:

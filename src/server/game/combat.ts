@@ -11,6 +11,7 @@ import { GEAR_KINDS, type GearKind } from "@/content/smithing";
 import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, itemLevel, lootChance } from "@/content/loot";
 import { SCROLL_SPELLS, SPELLS, SPELL_RULES, scrollItem, type SpellDef } from "@/content/spells";
 import { SPECIAL, type Bonus } from "@/content/jewels";
+import { TRIAL } from "@/content/classes";
 
 export type Rng = {
   int: (min: number, max: number) => number;
@@ -110,6 +111,8 @@ export type RoundResult = {
   outcome: "continue" | "won" | "lost";
   /** A sleep spell took hold. */
   slept?: boolean;
+  /** A mastery trial foe struck (it counts its blows). */
+  struck?: boolean;
 };
 
 /** A pet's blow: capped at a share of its owner's attack. */
@@ -125,7 +128,7 @@ export type Helper = { name: string; share: number };
 
 /** You strike first (then your pet and summoned creature, if any); if the monster survives, it strikes back. */
 export function attackRound(
-  player: Fighter & { hp: number; maxHp?: number; poison?: number; asleep?: boolean },
+  player: Fighter & { hp: number; maxHp?: number; poison?: number; asleep?: boolean; trialBlows?: number },
   monsterKey: MonsterKey,
   monsterHp: number,
   rng: Rng,
@@ -163,8 +166,29 @@ export function attackRound(
   return takeBlow(m, player, player.hp, left, log, rng);
 }
 
+/**
+ * A mastery trial foe's blow: it goes by your health, not by stats, and no
+ * block, reflect, mirror or Last Stand helps. Its first blow takes most of
+ * your health but leaves you standing; the next one (or a critical first
+ * blow as you step in) kills.
+ */
+export function trialBlow(name: string, hp: number, maxHp: number, blows: number, rng: Rng, crit = false) {
+  const kill = crit || blows >= 1;
+  const share = rng.int(TRIAL.blowShare[0], TRIAL.blowShare[1]);
+  const damage = kill ? hp : Math.max(1, Math.min(hp - 1, Math.round((maxHp * share) / 100)));
+  const playerHp = Math.max(0, hp - damage);
+  const log = [kill ? `The ${name} lands a critical hit: ${damage} damage!` : `The ${name} hits you for ${damage}.`];
+  if (playerHp === 0) log.push("You fall...");
+  return { log, playerHp, lost: playerHp === 0 };
+}
+
 /** The monster strikes back; your reflect may throw some of it back. */
-function takeBlow(m: MonsterDef, player: Fighter & { maxHp?: number; asleep?: boolean }, hpNow: number, left: number, log: string[], rng: Rng): RoundResult {
+function takeBlow(m: MonsterDef, player: Fighter & { maxHp?: number; asleep?: boolean; trialBlows?: number }, hpNow: number, left: number, log: string[], rng: Rng): RoundResult {
+  if (m.trial) {
+    const blow = trialBlow(m.name, hpNow, player.maxHp ?? hpNow, player.trialBlows ?? 0, rng);
+    log.push(...blow.log);
+    return { log, playerHp: blow.playerHp, monsterHp: left, outcome: blow.lost ? "lost" : "continue", struck: true };
+  }
   if (player.asleep) {
     log.push(`The ${m.name} sleeps.`);
     return { log, playerHp: hpNow, monsterHp: left, outcome: "continue" };
@@ -302,8 +326,9 @@ export function blowOdds(att: Fighter, def: Fighter) {
 }
 
 /** The monster's free blow while you do something else (drink an elixir). */
-export function monsterBlow(player: Fighter & { hp: number; asleep?: boolean }, monsterKey: MonsterKey, rng: Rng) {
-  const m = MONSTERS[monsterKey];
+export function monsterBlow(player: Fighter & { hp: number; maxHp?: number; asleep?: boolean; trialBlows?: number }, monsterKey: MonsterKey, rng: Rng) {
+  const m: MonsterDef = MONSTERS[monsterKey];
+  if (m.trial) return { ...trialBlow(m.name, player.hp, player.maxHp ?? player.hp, player.trialBlows ?? 0, rng), struck: true };
   if (player.asleep) return { log: [`The ${m.name} sleeps.`], playerHp: player.hp, lost: false };
   const theirs = strike(m, player, rng);
   const hp = Math.max(0, player.hp - theirs.damage);
@@ -317,7 +342,7 @@ export function monsterBlow(player: Fighter & { hp: number; asleep?: boolean }, 
  * hero's spell power (×). Heals can be cast outside a fight (no monster).
  */
 export function castRound(
-  player: Fighter & { hp: number; maxHp: number; poison?: number; asleep?: boolean },
+  player: Fighter & { hp: number; maxHp: number; poison?: number; asleep?: boolean; trialBlows?: number },
   spell: SpellDef,
   power: number,
   monsterKey: MonsterKey,
@@ -363,7 +388,8 @@ export function castRound(
   } else if (spell.kind === "summon") {
     log.push(`${spell.name}: a ${spell.creature} fights beside you for ${spell.power} rounds.`);
   } else if (spell.kind === "stun") {
-    stunned = rng.chance(spell.power);
+    // A trial foe never falls asleep.
+    stunned = rng.chance(spell.power) && !(m as MonsterDef).trial;
     log.push(stunned ? `${spell.name}: the ${m.name} falls asleep!` : `${spell.name}: the ${m.name} shakes it off.`);
   } else {
     const full = roll(spell.power);

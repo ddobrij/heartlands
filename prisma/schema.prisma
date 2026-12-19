@@ -376,6 +376,8 @@ model Fight {
   /// Turns left of Last Stand and Mirror.
   /// A mastery trial: the mastery key it is for (no gear, no pet).
   trial        String?
+  /// Blows the trial foe has landed: the next one after the first always kills.
+  trialBlows   Int       @default(0)
   /// Poison thrown from a vial: it bites at the start of the next round.
   venom        Int       @default(0)
   lastStand    Int       @default(0)
@@ -439,8 +441,13 @@ model Gear {
   signedBy      String?
   /// A name the owner gave it (kept through upgrades).
   title         String?
-  /// Times upgraded (0–9) and tempered with oil (0–3).
+  /// Times upgraded (0–5 for forged and sewn gear, 0–9 for bows and staves) and tempered with oil (0–3).
   grade         Int       @default(0)
+  /// What a forged or sewn piece was made of ({ item: count }): each upgrade takes the same again. Null for found or older gear.
+  recipe        Json?
+  /// The power and level it was made with: each upgrade adds them again.
+  basePower     Int?
+  baseLevel     Int?
   tempered      Int       @default(0)
   /// Poison strength on a weapon or gloves (0 = clean).
   poison        Int       @default(0)

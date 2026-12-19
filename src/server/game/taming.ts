@@ -1,6 +1,6 @@
 // Taming rules. Pure functions, easy to test.
 
-import { MONSTERS, CITY_MONSTERS, type MonsterKey } from "@/content/monsters";
+import { MONSTERS, CITY_MONSTERS, type MonsterDef, type MonsterKey } from "@/content/monsters";
 import { COMPANION, TAMING, isCompanion } from "@/content/taming";
 
 export function tameChance(skill: number, monster: MonsterKey) {
@@ -8,9 +8,9 @@ export function tameChance(skill: number, monster: MonsterKey) {
   return Math.round(Math.min(TAMING.maxChance, Math.max(TAMING.minChance, raw)));
 }
 
-/** Only wild monsters can be tamed; city animals cannot. */
+/** Only wild monsters can be tamed; city animals and trial foes cannot. */
 export function canTame(monster: MonsterKey) {
-  return !CITY_MONSTERS.includes(monster);
+  return !CITY_MONSTERS.includes(monster) && !(MONSTERS[monster] as MonsterDef).trial;
 }
 
 /** When a freshly tamed pet leaves its owner. */

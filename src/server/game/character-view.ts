@@ -5,12 +5,12 @@ import { setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
 import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor } from "@/content/spells";
-import { TRIAL_SCENES, classBonus, classTitle, healFactor, isMasteryKey, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
+import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
 import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
 import { elixirName, elixirPrice } from "./alchemy";
-import { gearBonus, heroSpellPower, uniqueBonus } from "./smithing";
+import { gearBonus, heroSpellPower, recipeOf, uniqueBonus } from "./smithing";
 import { activePet, canTame, tameChance } from "./taming";
 import { ITEMS, isItemKey, type ItemDef } from "@/content/items";
 import { currentTask, TUTORIAL } from "@/content/tutorial";
@@ -83,8 +83,8 @@ function fightView(f: Fight, taming: number) {
     /** A street animal (city fight), not a wild monster. */
     street: f.slot !== null,
     tameChance: canTame(f.monster) ? tameChance(taming, f.monster) : null,
-    /** A painted foe for some mastery trials. */
-    picture: f.trial && isMasteryKey(f.trial) ? (TRIAL_SCENES[f.trial]?.before ?? null) : null,
+    /** A mastery trial: shown like any monster, but there is no running away. */
+    trial: f.trial !== null,
     /** A form taken in this fight (+attack %) and a summoned creature with its rounds left. */
     form: formAttack(f) > 0 && isSpellKey(f.form) ? { name: SPELLS[f.form].name, attack: formAttack(f) } : null,
     summon: summonOf(f) ? { name: summonOf(f)!.name, turns: f.summonTurns } : null,
@@ -247,6 +247,10 @@ export function characterView(
         title: g.title,
         signedBy: g.signedBy,
         grade: g.grade,
+        /** Forged and sewn gear: what each upgrade takes again, and what it adds. */
+        recipe: recipeOf(g.recipe),
+        basePower: g.basePower,
+        baseLevel: g.baseLevel,
         tempered: g.tempered,
         poison: g.poison,
         /** Extra bonuses of a one-of-a-kind piece (empty for ordinary gear). */

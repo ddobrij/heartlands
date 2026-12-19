@@ -1215,10 +1215,6 @@ function FightView({
     <>
       <div>
         <h2 className="font-bold text-rose-400">⚔ Fight</h2>
-        {fight.picture && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={fight.picture} alt={fight.name} className="mx-auto my-2 w-full max-w-[14rem] rounded border-2 border-rose-800" />
-        )}
         <div className="flex items-center gap-3">
           <Icon
             name={monsterIcon(fight.monster)}
@@ -1273,9 +1269,11 @@ function FightView({
             🐾 Tame <span className="text-zinc-400">({fight.tameChance}%)</span>
           </Btn>
         )}
-        <Btn onClick={onFlee} disabled={busy} className="py-2">
-          Run away
-        </Btn>
+        {!fight.trial && (
+          <Btn onClick={onFlee} disabled={busy} className="py-2">
+            Run away
+          </Btn>
+        )}
         <Act onClick={() => setStudy((v) => !v)}>
           » {study ? "Hide" : "Study the monster"}
         </Act>

@@ -15,6 +15,8 @@ export type MonsterDef = {
   drops?: { item: ItemKey; chance: number }[]; // chance in percent, rolled separately
   /** Only this share (%) of blows and spells gets through its hide; poison always does. */
   hide?: number;
+  /** A mastery trial foe: its blows go by your health (see TRIAL), it never sleeps and cannot be tamed. */
+  trial?: boolean;
   description: string;
 };
 
@@ -331,44 +333,50 @@ export const MONSTERS = {
   // The mastery trial: fought without any gear at a mastery trainer (never met in the wild).
   trial_warden: {
     ...wild("Warden of the Trial", 50, "Blows barely scratch its stone hide; only poison eats through. Only the worthy learn the last secrets."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
   // The Pitfighter's trial: the same fight, a living foe on the sand.
   // The Spiritcaller's trial: an old shaman and the spirits of his drum.
   trial_shaman: {
     ...wild("Ahto the Drum-Keeper", 50, "Grandmother Ulla's oldest pupil. The spirits of his drum take most of every blow; only poison slips past them."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
   // The Pathfinder's trial: a hunter who has never lost a trail.
   trial_hunter: {
     ...wild("Kell the Silent", 50, "Rhun's best tracker, wet with rain and quick as a lynx. He slips aside from almost every blow; only poison finds him."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
   // The Stormcaller's trial: Thessaly's old teacher in his tower.
   trial_sage: {
     ...wild("Old Corwen of the Tower", 50, "Thessaly's first teacher. A ward of storm-wind turns most blows aside; only poison creeps past it."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
   // The Nightblade's trial: the Masked One's best knife on the castle roofs.
   trial_rogue: {
     ...wild("Vesper the Unseen", 50, "The Masked One's best knife, a shadow on the wet castle roofs. He is never where your blow lands; only poison catches him."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
-    hp: 1601,
-    xp: 800,
+    hp: 2100,
+    xp: 1050,
     hide: 5,
+    trial: true,
   },
 } as const satisfies Record<string, MonsterDef>;
 

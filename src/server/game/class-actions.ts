@@ -11,6 +11,9 @@ import { saveCharacter } from "./inventory";
 import { syncLife } from "./equipment";
 import { loadAction } from "./load";
 import { Conflict, loadView } from "./view";
+import { trialBlow } from "./combat";
+import { deathData } from "./fight-actions";
+import { placeNews } from "./place-feed";
 
 const article = (name: string) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 
@@ -69,17 +72,40 @@ export async function heroClass(request: Request) {
     if (character.mastery) return jsonError("You already have a mastery.", 400);
     if (character.trialPassed === who.key) return jsonError("You have already won this trial.", 400);
     if (character.level < CLASS_RULES.masteryLevel) return jsonError(`You need level ${CLASS_RULES.masteryLevel}.`, 400);
-    if (character.gear.some((g) => g.equipped)) return jsonError("Take off all your gear first: the trial is fought bare.", 400);
+    // Bare means bare: no gear, no rings, bracelets, amulets or gems.
+    if (character.gear.some((g) => g.equipped) || character.art1 || character.art2 || character.art3) {
+      return jsonError("Take off everything first, artifacts too: the trial is fought bare.", 400);
+    }
     if (character.hp < character.maxHp) return jsonError("Come back at full health.", 400);
     const hp = serverRng.int(TRIAL.hpMin, TRIAL.hpMax);
     const foe = trialMonster(who.key);
-    await db.fight.create({ data: { characterId: character.id, monster: foe, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
-    return Response.json({
-      character: await loadView(character.id),
-      log: TRIAL_SCENES[who.key]
-        ? [`${def.trainer.name}: «Show me what you are without your armour.»`, TRIAL_SCENES[who.key]!.intro]
-        : [`${def.trainer.name}: «Show me what you are without your armour.» The ${MONSTERS[foe].name} steps forward!`],
-    });
+    const name = MONSTERS[foe].name;
+    const trialLog = TRIAL_SCENES[who.key]
+      ? [`${def.trainer.name}: «Show me what you are without your armour.»`, TRIAL_SCENES[who.key]!.intro]
+      : [`${def.trainer.name}: «Show me what you are without your armour.» The ${name} steps forward!`];
+    // Sometimes the foe strikes as you step in; half of those blows are critical and kill at once.
+    if (!serverRng.chance(TRIAL.firstStrike)) {
+      await db.fight.create({ data: { characterId: character.id, monster: foe, monsterHp: hp, monsterMaxHp: hp, trial: who.key } });
+      return Response.json({ character: await loadView(character.id), log: trialLog });
+    }
+    const now = new Date();
+    const blow = trialBlow(name, character.hp, character.maxHp, 0, serverRng, serverRng.chance(TRIAL.firstCrit));
+    trialLog.push(`The ${name} strikes first!`, ...blow.log);
+    if (blow.lost) trialLog.push("The trial is lost.");
+    const hero = blow.lost ? deathData(character, now, trialLog) : { hp: blow.playerHp, hpUpdatedAt: now };
+    try {
+      await db.$transaction(async (tx) => {
+        await saveCharacter(tx, character, hero);
+        if (!blow.lost) {
+          await tx.fight.create({ data: { characterId: character.id, monster: foe, monsterHp: hp, monsterMaxHp: hp, trial: who.key, trialBlows: 1 } });
+        }
+      });
+    } catch (err) {
+      if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+      throw err;
+    }
+    if (blow.lost) await placeNews(character, [`falls to the ${name}`]);
+    return Response.json({ character: await loadView(character.id, now), log: trialLog });
   } else if (body.action === "master") {
     if (who.kind !== "mastery") return jsonError("This trainer does not teach a mastery.", 400);
     const def = MASTERIES[who.key];

@@ -1058,7 +1058,7 @@ function Book({ book }: { book: BookKey }) {
             carries the smith&apos;s name.
           </P>
           <P>
-            Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. Upgrades of forged and sewn gear are closed for now.
+            Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. An upgrade takes the same ore again and adds the base power and level again, up to 5 times: 40 ore of 10 make a sword +400 of level 40, +5 makes it +2400, level 240. The first upgrade has the forging chance, each next 35% lower.
           </P>
           <P>
             Strongest materials: Adamant Ingot (power 30, from one of each of the 20 ores, Smithing {SMITHING.adamantSkill}+) and Champion&apos;s Hide

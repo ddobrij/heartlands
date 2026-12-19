@@ -27,7 +27,17 @@ export const CLASS_RULES = {
 };
 
 /** The mastery trial: a boss fought without any gear at the mastery trainer. */
-export const TRIAL = { monster: "trial_warden" as const, hpMin: 1111, hpMax: 1601 };
+export const TRIAL = {
+  monster: "trial_warden" as const,
+  hpMin: 1200,
+  hpMax: 2100,
+  /** Chance (%) that the foe strikes as you step in, before your first move. */
+  firstStrike: 30,
+  /** Chance (%) that such a first blow is a critical hit: it kills at once. */
+  firstCrit: 50,
+  /** Its first blow takes this share (%) of your full health; the next one always kills. */
+  blowShare: [60, 75] as const,
+};
 
 /**
  * Masteries whose trial has its own foe (same strength as the Warden) and

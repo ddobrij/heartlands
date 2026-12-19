@@ -138,7 +138,7 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
   const ready = c.heroClass === def.from && !c.mastery && c.level >= CLASS_RULES.masteryLevel;
   const passed = c.trialPassed === who.key;
   const ok = ready && passed;
-  const bare = !c.gear.some((g) => g.equipped);
+  const bare = !c.gear.some((g) => g.equipped) && !c.worn.art1 && !c.worn.art2 && !c.worn.art3;
   return (
     <div className="flex flex-col gap-2 rounded border border-amber-800 p-2 text-sm">
       <TrainerHead k={who.key} name={def.trainer.name} icon="★" title={`${def.name} trainer`} done={c.mastery === who.key} />
@@ -155,14 +155,15 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
         Only for: {CLASSES[def.from].name}. Needs level {CLASS_RULES.masteryLevel} (you are level {c.level}). No gold: the trial is the price.
       </p>
       <p className="text-zinc-500">
-        First win the trial: fight the Warden of the Trial without any gear, at full health. Blows barely scratch it: bring poison vials from the
-        Alchemist. Losing is a death like any other. Your stat points come back when you take the mastery.
+        First win the trial: fight the Warden of the Trial with nothing on, no gear and no artifacts, at full health. Blows barely scratch it and it
+        hits terribly hard: you get two moves at most. Bring the strongest poison vials from the Alchemist. Losing is a death like any other. Your
+        stat points come back when you take the mastery.
       </p>
       {c.mastery === who.key ? (
         <p className="text-amber-300">✦ You have mastered this path. ✦</p>
       ) : !passed ? (
         <>
-          {ready && !bare && <p className="text-amber-300">Take off all your gear first.</p>}
+          {ready && !bare && <p className="text-amber-300">Take off all your gear and artifacts first.</p>}
           <Btn onClick={() => act("/api/class", { action: "trial" })} disabled={busy || !ready || !bare || c.hp < c.maxHp} tone="danger" className="mt-1 w-full py-2">
             ⚔ Face the trial
           </Btn>

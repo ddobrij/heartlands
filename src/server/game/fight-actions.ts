@@ -51,7 +51,7 @@ type FightChange =
   | ({ monsterHp: number } & FightGuards)
   | { create: MonsterKey; monsterHp: number; tile?: { x: number; y: number; slot: number } };
 /** Last Stand, Mirror and the summoned creature count down; a form lasts the whole fight. */
-type FightGuards = Partial<Guards> & { summonTurns?: number; form?: string; summon?: string; sleep?: number };
+type FightGuards = Partial<Guards> & { summonTurns?: number; form?: string; summon?: string; sleep?: number; trialBlows?: number };
 type Extra = (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<void>;
 
 /** A sleeping monster may wake after your turn (as in the old rules: Sleep 67%, deeper spells less). */
@@ -123,6 +123,7 @@ async function commit(
             mirror: fight.mirror ?? 0,
             summonTurns: fight.summonTurns ?? 0,
             sleep: fight.sleep ?? 0,
+            ...(fight.trialBlows !== undefined ? { trialBlows: fight.trialBlows } : {}),
             // Thrown poison bites once, at the start of the next round.
             venom: 0,
             ...(fight.form ? { form: fight.form } : {}),
@@ -419,6 +420,12 @@ async function castDoor(character: Character, spend: CharacterData, now: Date, n
   );
 }
 
+/** Last Stand and Mirror, except in a mastery trial: nothing stands between you and its blows. */
+function guarded(fight: { monster: string; trial: string | null }, raw: RoundResult, hpBefore: number, g: Guards) {
+  if (fight.trial) return { round: raw, guards: { lastStand: 0, mirror: 0 } };
+  return guardRound(raw, hpBefore, g, MONSTERS[fight.monster as MonsterKey].name);
+}
+
 /** POST /api/fight/cast — { spell }: a spell or a battle strike. Heals also work outside a fight. */
 export async function cast(request: Request) {
   const loaded = await loadAction(request);
@@ -468,7 +475,7 @@ export async function cast(request: Request) {
   }
   const arrows = s.kind === "strike" ? await arrowsLeft(character.id) : 0;
   const raw = castRound(
-    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0 },
+    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0, trialBlows: fight.trialBlows },
     s,
     power,
     fight.monster,
@@ -484,9 +491,10 @@ export async function cast(request: Request) {
     mirror: s.kind === "mirror" ? s.power : fight.mirror,
   };
   const sleep = s.kind === "stun" ? (raw.slept ? (s.wake ?? SPELL_RULES.wake) : fight.sleep) : wakeRoll(fight, raw);
-  const { round, guards } = guardRound(raw, hp.value, start, MONSTERS[fight.monster].name);
+  const { round, guards } = guarded(fight, raw, hp.value, start);
   return settleRound(character, fight.monster, round, hp.updatedAt, now, false, fightSlot(fight), spend, {
     ...guards,
+    trialBlows: fight.trialBlows + (raw.struck ? 1 : 0),
     sleep,
     summonTurns: s.kind === "summon" ? s.power : Math.max(0, fight.summonTurns - 1),
     form: s.kind === "form" ? key : undefined,
@@ -547,7 +555,7 @@ export async function attack(request: Request) {
   }
   const arrows = await arrowsLeft(character.id);
   const raw = attackRound(
-    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0 },
+    { ...armed(character, hp.value, arrows), asleep: fight.sleep > 0, trialBlows: fight.trialBlows },
     fight.monster,
     bite.monsterHp,
     serverRng,
@@ -557,9 +565,10 @@ export async function attack(request: Request) {
   raw.log.unshift(...bite.log);
   raw.log.push(...(await shootArrow(character, arrows)));
   const sleep = wakeRoll(fight, raw);
-  const { round, guards } = guardRound(raw, hp.value, fight, MONSTERS[fight.monster].name);
+  const { round, guards } = guarded(fight, raw, hp.value, fight);
   return settleRound(character, fight.monster, round, hp.updatedAt, now, false, fightSlot(fight), {}, {
     ...guards,
+    trialBlows: fight.trialBlows + (raw.struck ? 1 : 0),
     sleep,
     summonTurns: Math.max(0, fight.summonTurns - 1),
   });
@@ -573,6 +582,7 @@ export async function flee(request: Request) {
   const fight = character.fight;
   if (!fight || !isMonsterKey(fight.monster)) return jsonError("You are not fighting anyone.", 400);
 
+  if (fight.trial) return jsonError("There is no running from the trial.", 400);
   const now = new Date();
   const hp = regenSettle(hpRegen(character), now, hpPeriod(character));
   const round = fleeRound({ ...armed(character, hp.value), asleep: fight.sleep > 0 }, fight.monster, serverRng);
