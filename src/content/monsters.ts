@@ -357,6 +357,13 @@ export const MONSTERS = {
     xp: 650,
     hide: 5,
   },
+  // The Nightblade's trial: the Masked One's best knife on the castle roofs.
+  trial_rogue: {
+    ...wild("Vesper the Unseen", 50, "The Masked One's best knife, a shadow on the wet castle roofs. He is never where your blow lands; only poison catches him."),
+    hp: 1300,
+    xp: 650,
+    hide: 5,
+  },
   trial_gladiator: {
     ...wild("Varro the Unbroken", 50, "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites."),
     hp: 1300,

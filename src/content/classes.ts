@@ -35,7 +35,7 @@ export const TRIAL = { monster: "trial_warden" as const, hpMin: 750, hpMax: 1300
  * after it, and the words of the victory.
  */
 export type TrialScene = {
-  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter" | "trial_sage";
+  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter" | "trial_sage" | "trial_rogue";
   /** What happens as the foe comes out (after the trainer's words). */
   intro: string;
   before: string;
@@ -128,6 +128,26 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
       "The staff slips from Corwen's hand and rolls across the floor. The old man sinks down among his scattered pages.",
       "Lightning flashes in the window — and for a moment it lights only you. The candles stand straight again.",
       "«Thessaly was the last to do that,» he murmurs, smoothing a crumpled page. «Go to her. The storm listens to you now — so speak carefully.»",
+    ],
+  },
+  nightblade: {
+    monster: "trial_rogue",
+    intro: "Rain hisses on the castle roofs. A shadow drops from the battlements without a sound — Vesper the Unseen, a knife in each hand.",
+    before: "/trials/nightblade.webp",
+    after: "/trials/nightblade-down.webp",
+    // His dropped knife, the blades by the wall and the lit chapel window.
+    glows: [
+      { x: 30, y: 86, r: 7 },
+      { x: 88, y: 86, r: 6 },
+      { x: 70, y: 43, r: 6 },
+    ],
+    fx: ["fog", "rain"],
+    glow: "#cbd5e1",
+    ratio: 712 / 984,
+    win: [
+      "Vesper sinks down against the wet parapet. His knives ring on the stones and slide away into the rain.",
+      "He pulls down the mask. Under it is a tired face with a fresh cut across the cheek — and, for the first time, a smile.",
+      "«Nobody has ever seen me fall,» he says. «Go to the Masked One. From now on the shadows will hide you too.»",
     ],
   },
 };
