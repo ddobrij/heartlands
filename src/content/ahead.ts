@@ -115,7 +115,7 @@ export const CLASS_RULES = [
 
 /** Raid bosses (stage 5). Respawn times get a random spread. */
 export const RAID_BOSSES: { name: string; where: string; hp: number; respawn: string; stage: number }[] = [
-  { name: "The Horned Champion (open now)", where: "Proving Grounds", hp: 15_000, respawn: "4–6 h", stage: 3 },
+  { name: "The Horned Champion (open now)", where: "Proving Grounds", hp: 15_000, respawn: "a day, at a random moment", stage: 3 },
   { name: "The Dragon King", where: "Dragon Caverns", hp: 25_000, respawn: "about 21 h", stage: 5 },
   { name: "Lord of Sorrow", where: "The Necropolis", hp: 100_000, respawn: "about 28 h", stage: 5 },
   { name: "The Weeping Maiden", where: "The Necropolis", hp: 75_000, respawn: "about 21 h", stage: 5 },

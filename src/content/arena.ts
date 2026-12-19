@@ -19,8 +19,7 @@ export const BOSS = {
   key: "horned_champion" as const,
   name: "The Horned Champion",
   maxHp: 15_000,
-  /** Comes back after this many hours (random between). */
-  respawnHours: [4, 6] as const,
+  // Comes back once a day: at a random minute of the next UTC day after it falls (bossRespawnAt), where it fell.
   /** Shared by damage. */
   rewardXp: 40_000,
   rewardGold: 4_000,
@@ -41,6 +40,10 @@ export const RING = {
   moveSeconds: 10,
   strikeSeconds: 10,
 };
+
+/** When the Champion comes back after falling at `now`: a random minute of the next UTC day (`minute` 0–1439). */
+export const bossRespawnAt = (now: Date, minute: number) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) + minute * 60_000);
 
 export const atGate = (x: number, y: number) => x === RING.gate.x && y === RING.gate.y;
 

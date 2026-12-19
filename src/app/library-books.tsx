@@ -460,7 +460,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>{ARENA.name}</H>
       <Small>
         {at(ARENA.x, ARENA.y)}: duels from level {DUEL.minLevel} with stakes (the arena keeps {DUEL.feePercent}%) and a rating table. {BOSS.name}:{" "}
-        {n(BOSS.maxHp)} health shared by everyone, comes back after {BOSS.respawnHours[0]}–{BOSS.respawnHours[1]} hours; {n(BOSS.rewardXp)}{" "}
+        {n(BOSS.maxHp)} health shared by everyone, comes back once a day, at a random moment of the next day (UTC); {n(BOSS.rewardXp)}{" "}
         experience and {n(BOSS.rewardGold)} gold are shared by damage. It roams a field of {RING.size} × {RING.size} cells: walk onto it, find the
         Champion, tap it and strike. You strike once every {RING.strikeSeconds} s; after a blow it stays {RING.moveSeconds} s, then walks off one cell, and
         where it stood you see which way it went. Leave the field at its gate. It comes back where it fell.

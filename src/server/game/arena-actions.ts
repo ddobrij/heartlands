@@ -1,7 +1,7 @@
 
 import { heroSpellPower } from "./smithing";
 import "server-only";
-import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
+import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
 import { classTitle } from "@/content/classes";
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
@@ -272,9 +272,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
       const left = await tx.boss.findUniqueOrThrow({ where: { key: BOSS.key } });
       if (left.hp <= 0) {
         killed = true;
-        const [lo, hi] = BOSS.respawnHours;
-        const hours = lo + serverRng.int(0, (hi - lo) * 60) / 60;
-        await tx.boss.update({ where: { key: BOSS.key }, data: { hp: 0, respawnAt: new Date(now.getTime() + hours * 3600_000) } });
+        await tx.boss.update({ where: { key: BOSS.key }, data: { hp: 0, respawnAt: bossRespawnAt(now, serverRng.int(0, 24 * 60 - 1)) } });
         const hits = await tx.bossHit.findMany({ where: { bossKey: BOSS.key } });
         const total = hits.reduce((s, h) => s + h.damage, 0) || 1;
         // Everyone who did at least 5% of the damage also gets a Champion's Hide (the killer two).

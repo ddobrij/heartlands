@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARENA, elo, winnings } from "@/content/arena";
+import { ARENA, bossRespawnAt, elo, winnings } from "@/content/arena";
 import { WILD_ZONES } from "@/content/monsters";
 import { duel, type Duelist } from "@/server/game/duel";
 import { worldTile } from "@/server/game/world";
@@ -41,5 +41,14 @@ describe("arena", () => {
     expect(worldTile(ARENA.x, ARENA.y).safe).toBe(true);
     expect(WILD_ZONES.some((z) => (z.monsters as string[]).includes("horned_champion"))).toBe(false);
     expect(ARTIFACTS).not.toContain("champions_horn");
+  });
+});
+
+describe("bossRespawnAt", () => {
+  it("is a moment of the next UTC day", () => {
+    const now = new Date("2026-12-20T23:59:00Z");
+    expect(bossRespawnAt(now, 0).toISOString()).toBe("2026-12-21T00:00:00.000Z");
+    expect(bossRespawnAt(now, 24 * 60 - 1).toISOString()).toBe("2026-12-21T23:59:00.000Z");
+    expect(bossRespawnAt(new Date("2026-12-31T00:01:00Z"), 90).toISOString()).toBe("2027-01-01T01:30:00.000Z");
   });
 });

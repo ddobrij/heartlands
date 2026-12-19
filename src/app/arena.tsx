@@ -144,7 +144,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
         <div>
           <p className="font-bold">{BOSS.name}</p>
           {!b ? null : b.respawnAt ? (
-            <p className="text-zinc-500">Slain! Comes back in about {untilText(b.respawnAt)}, where it fell.</p>
+            <p className="text-zinc-500">Slain! It comes back once a day, at a random moment, where it fell.</p>
           ) : b.here ? (
             <p className="text-red-300">
               The Horned Champion is here! Tap it to fight.
@@ -280,7 +280,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
       <div>
         <p className="font-bold">{BOSS.name}</p>
         {d?.boss.respawnAt ? (
-          <p className="text-zinc-500">Slain! Comes back in about {untilText(d.boss.respawnAt)}, where it fell.</p>
+          <p className="text-zinc-500">Slain! It comes back once a day, at a random moment, where it fell.</p>
         ) : (
           d && (
             <p className="text-xs text-zinc-500">
