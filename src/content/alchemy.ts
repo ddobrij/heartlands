@@ -24,7 +24,7 @@ export const ALCHEMY = {
   /** Attack and defense from elixirs last for one fight and stack up to this. */
   maxBuff: 500,
   /** Poison vials: brewed from poisonous herbs only (power adds up), thrown in a fight. */
-  vialMaxPoison: 1000,
+  vialMaxPoison: 1600,
 };
 
 export const ELIXIR_LABEL: Record<ElixirPart, string> = {

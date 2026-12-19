@@ -8,6 +8,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import {
   brewChance,
   brewResult,
+  vialChance,
   elixirName,
   isIngredient,
 } from "@/server/game/alchemy";
@@ -44,6 +45,7 @@ export function Alchemist({ c, busy, act, messages }: Props) {
     }));
   const count = Object.values(chosen).reduce((a, b) => a + (b ?? 0), 0);
   const { stats, poison } = brewResult(chosen);
+  const vial = Math.min(ALCHEMY.vialMaxPoison, poison);
   const change = (key: ItemKey, delta: number, have: number) =>
     setChosen((prev) => {
       if (delta > 0 && count >= ALCHEMY.maxIngredients) return prev;
@@ -80,7 +82,12 @@ export function Alchemist({ c, busy, act, messages }: Props) {
         onChange={(key, n) => change(key as ItemKey, n - (chosen[key as ItemKey] ?? 0), ingredients.find((i) => i.key === key)?.quantity ?? 0)}
       />
       {count > 0 &&
-        (poison > 0 ? (
+        (poison > 0 && Object.values(stats).every((v) => v === 0) ? (
+          <p className="text-lime-400">
+            {count} {count === 1 ? "ingredient" : "ingredients"} →{" "}
+            {elixirName({ ...stats, poison: vial })}. Success {vialChance(c.skills.alchemy, vial)}%.
+          </p>
+        ) : poison > 0 ? (
           <p className="text-lime-400">
             ☠ There is poison in the pot. It will explode and hurt you!
           </p>
