@@ -25,7 +25,6 @@ import {
   forge,
   forgeChance,
   gearDurability,
-  gearLevel,
   improveBlock,
   isGearKind,
   oilStrength,
@@ -34,6 +33,7 @@ import {
   temperChance,
   temperGain,
   upgradeChance,
+  upgradedLevel,
   upgradedPower,
   type MetalCounts,
 } from "./smithing";
@@ -257,7 +257,7 @@ export async function changeGear(request: Request) {
         change = {
           power,
           grade: piece.grade + 1,
-          level: piece.level + gearLevel(power) - gearLevel(piece.power),
+          level: upgradedLevel({ ...piece, kind: piece.kind }, power),
           maxDurability: piece.maxDurability + grow,
           durability: piece.durability + grow,
         };

@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
-import { arrowsFrom, forgeChance, gearLevel, gearName, gearPower, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { arrowsFrom, forgeChance, gearName, gearPower, madeLevel, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
 import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
@@ -180,7 +180,7 @@ export function Forge({
             )}
             {"kind" in mode && making !== "arrows" && (
               <p className="text-zinc-200">
-                {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {gearLevel(power)}. Success chance{" "}
+                {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {madeLevel(kind, power, sum)}. Success chance{" "}
                 {forgeChance(skill, count)}%. If it fails, the materials are lost.
                 {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
               </p>

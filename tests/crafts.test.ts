@@ -17,14 +17,14 @@ describe("tailoring and carpentry", () => {
   });
 
   it("power rules: pelts by root, boots slower, staves weaker, bows full", () => {
-    expect(gearPower("hat", 25)).toBe(10);
-    expect(gearPower("boots", 25)).toBe(5);
-    expect(gearPower("boots", 10_000)).toBe(30);
-    expect(gearPower("cloak", 100_000)).toBe(100);
+    expect(gearPower("hat", 200)).toBe(200);
+    expect(gearPower("gloves", 75)).toBe(75);
+    expect(gearPower("boots", 75)).toBe(75);
+    expect(gearPower("cloak", 100_000)).toBe(2000);
     expect(gearPower("staff", 50)).toBe(30);
     expect(gearPower("bow", 50)).toBe(50);
     expect(gearName("bow", 60)).toBe("Long Bow");
-    expect(gearName("boots", 3)).toBe("Soft Boots");
+    expect(gearName("boots", 30)).toBe("Travel Boots");
   });
 
   it("a bow needs arrows; boots give agility", () => {
@@ -48,15 +48,22 @@ describe("tailoring and carpentry", () => {
   });
 });
 
-import { checkNuts, improveBlock, materialSum, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { checkNuts, improveBlock, madeLevel, materialSum, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
 
 describe("upgrading and tempering", () => {
   it("upgrades add material power and respect caps", () => {
     expect(upgradedPower("weapon", 20, 15)).toBe(35);
     expect(upgradedPower("weapon", 1995, 50)).toBe(2000);
-    expect(materialSum("hat", 20)).toBe(100);
-    expect(upgradedPower("hat", 20, 44)).toBe(24);
-    expect(upgradedPower("boots", 30, 100)).toBe(30);
+    expect(materialSum("hat", 20)).toBe(20);
+    // Hat 20 + pelts worth 180 → 200; boots the same.
+    expect(upgradedPower("hat", 20, 180)).toBe(200);
+    expect(upgradedPower("boots", 2, 180)).toBe(182);
+    expect(upgradedPower("boots", 1990, 100)).toBe(2000);
+    expect(madeLevel("hat", 200, 200)).toBe(20);
+    expect(madeLevel("boots", 75, 75)).toBe(8);
+    expect(upgradedLevel({ kind: "hat", power: 20, level: 2 }, 200)).toBe(20);
+    expect(upgradedLevel({ kind: "boots", power: 20, level: 2 }, 200)).toBe(20);
+    expect(upgradedLevel({ kind: "gloves", power: 20, level: 7, poison: 50 }, 75)).toBe(13);
     // As in the old game: skill / pieces, whatever the grade.
     expect(upgradeChance(10, 3)).toBe(10);
     expect(upgradeChance(100, 2)).toBe(50);
@@ -66,7 +73,8 @@ describe("upgrading and tempering", () => {
   it("tempering with nut oil", () => {
     expect(oilStrength(9)).toBe(3);
     expect(temperGain("weapon", 30)).toBe(30);
-    expect(temperGain("hat", 30)).toBe(7);
+    expect(temperGain("hat", 30)).toBe(30);
+    expect(temperGain("boots", 30)).toBe(30);
     // As in the old game: smith 100, alchemist 100, a sword of 100 and oil 10 → 10%.
     expect(temperChance(100, 100, 100, 10)).toBe(10);
     expect(temperChance(300, 300, 100, 10)).toBe(90);

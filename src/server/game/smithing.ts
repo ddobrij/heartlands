@@ -7,7 +7,8 @@ import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat, type CraftStat } from 
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
-import { artifactBonus, emptyBonus, gemBonus } from "./jewels";
+import { artifactBonus, emptyBonus, gemBonus, setStats } from "./jewels";
+import { signLevel } from "./runes";
 
 export type MetalCounts = Partial<Record<ItemKey, number>>;
 
@@ -50,9 +51,8 @@ export function checkMetals(
 /** Gear power from the summed material power. */
 export function gearPower(kind: GearKind, sum: number) {
   const rule = GEAR[kind].power;
-  if (rule === "root") return Math.min(CRAFTING.rootMax, Math.max(1, Math.round(CRAFTING.rootFactor * Math.sqrt(sum))));
-  if (rule === "boots") return Math.min(CRAFTING.bootsMax, Math.max(1, Math.round(Math.sqrt(sum))));
   if (rule === "staff") return Math.max(1, Math.round(sum * CRAFTING.staffShare));
+  if (rule === "pelts") return Math.min(IMPROVE.powerCap, Math.max(1, sum));
   return sum;
 }
 
@@ -77,6 +77,33 @@ export function gearLevel(power: number) {
   return Math.max(1, Math.ceil(power / SMITHING.powerPerLevel));
 }
 
+/** Is it sewn from pelts (hat, gloves, cloak, boots)? */
+export const isSewn = (kind: GearKind) => GEAR[kind].power === "pelts";
+
+/** Level of a freshly made piece: sewn pieces sum of pelts / 10 (up), the rest from power. */
+export function madeLevel(kind: GearKind, power: number, sum: number) {
+  return isSewn(kind) ? Math.max(1, Math.ceil(sum / CRAFTING.tailorSumPerLevel)) : gearLevel(power);
+}
+
+/** Base level of a sewn piece: power / 10, rounded up. */
+export function sewnGradeLevel(power: number) {
+  return Math.ceil(power / CRAFTING.tailorSumPerLevel);
+}
+
+/** Level of a piece after an upgrade to this power. Sewn pieces: power / 10
+ *  plus what gems, runes and poison added; the rest grow by the level their extra power is worth. */
+export function upgradedLevel(
+  piece: { kind: GearKind; power: number; level: number; gems?: string[]; signature?: string | null; poison?: number },
+  power: number,
+) {
+  if (!isSewn(piece.kind)) return piece.level + gearLevel(power) - gearLevel(piece.power);
+  const added =
+    (piece.gems ?? []).reduce((n, g) => n + (setStats(g)?.level ?? 0), 0) +
+    (piece.signature ? signLevel(piece.signature) : 0) +
+    poisonLevel(piece.poison ?? 0);
+  return Math.max(1, sewnGradeLevel(power) + added);
+}
+
 export function gearDurability(power: number) {
   return SMITHING.durabilityBase + power * SMITHING.durabilityPerPower;
 }
@@ -92,7 +119,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
     ok: true,
     name: gearName(kind, power),
     power,
-    level: gearLevel(power),
+    level: madeLevel(kind, power, sum),
     durability: gearDurability(power),
     skillUp: rng.chance(smithSkillUpChance(skill, metalCount)),
   };
@@ -161,21 +188,21 @@ export function arrowsFrom(sum: number) {
 /** Material sum that would give this power (inverse of gearPower). */
 export function materialSum(kind: GearKind, power: number) {
   const rule = GEAR[kind].power;
-  if (rule === "root") return (power / CRAFTING.rootFactor) ** 2;
-  if (rule === "boots") return power ** 2;
   if (rule === "staff") return power / CRAFTING.staffShare;
   return power;
 }
 
-export function powerCap(kind: GearKind) {
-  const rule = GEAR[kind].power;
-  if (rule === "root") return CRAFTING.rootMax;
-  if (rule === "boots") return CRAFTING.bootsMax;
+/** One cap for every kind now; kept per kind for callers. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function powerCap(_kind: GearKind) {
   return IMPROVE.powerCap;
 }
 
 /** Power after adding materials of this summed power. */
 export function upgradedPower(kind: GearKind, power: number, sum: number) {
+  // Sewn pieces, as in the old game: + the new pelts.
+  const rule = GEAR[kind].power;
+  if (rule === "pelts") return Math.min(powerCap(kind), power + Math.max(1, sum));
   const next = gearPower(kind, Math.round(materialSum(kind, power) + sum));
   return Math.min(powerCap(kind), Math.max(power + 1, next));
 }
@@ -189,9 +216,8 @@ export function upgradeChance(skill: number, pieces: number) {
 /** Oil strength from nuts. */
 export const oilStrength = (nutSum: number) => Math.max(1, Math.round(Math.sqrt(nutSum)));
 
-export function temperGain(kind: GearKind, oil: number) {
-  const rule = GEAR[kind].power;
-  return rule === "sum" || rule === "staff" ? oil * IMPROVE.temperGain : Math.max(1, Math.floor(oil / 4));
+export function temperGain(_kind: GearKind, oil: number) {
+  return oil * IMPROVE.temperGain;
 }
 
 export function temperChance(skill: number, alchemy: number, power: number, oil: number) {

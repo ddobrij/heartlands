@@ -373,6 +373,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Gear never wears out. You can give any piece your own name. An Adamant Ingot is smelted from one of each of the {ALL_ORES.length} ores
           (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 120) drops from the Horned Champion.
         </P>
+        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up. An upgrade adds the new pelts. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
         <H>Jeweller</H>
         <P>
           Combine gems, melt three identical rings into a new one, or break a ring, bracelet or amulet into gems of its main stone and shards:

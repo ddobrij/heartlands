@@ -65,7 +65,7 @@ export const GEAR: Record<
     /** Pieces with the same slot cannot be worn together (a bow or a staff is a weapon). */
     slot: GearKind;
     /** Power from the summed power of the materials. */
-    power: "sum" | "root" | "boots" | "staff";
+    power: "sum" | "pelts" | "staff";
     /** Bows shoot one arrow per round and add nothing without arrows. */
     needsArrows?: boolean;
     names: { from: number; name: string }[];
@@ -125,13 +125,13 @@ export const GEAR: Record<
     metal: "hide",
     stat: "defense",
     slot: "hat",
-    power: "root",
+    power: "pelts",
     names: [
       { from: 0, name: "Fur Cap" },
-      { from: 6, name: "Leather Hood" },
-      { from: 12, name: "Hunter's Hat" },
-      { from: 25, name: "Wolfhead Helm" },
-      { from: 50, name: "Drakeskin Crown" },
+      { from: 10, name: "Leather Hood" },
+      { from: 25, name: "Hunter's Hat" },
+      { from: 50, name: "Wolfhead Helm" },
+      { from: 100, name: "Drakeskin Crown" },
     ],
   },
   gloves: {
@@ -140,13 +140,13 @@ export const GEAR: Record<
     metal: "hide",
     stat: "attack",
     slot: "gloves",
-    power: "root",
+    power: "pelts",
     names: [
       { from: 0, name: "Mittens" },
-      { from: 6, name: "Leather Gloves" },
-      { from: 12, name: "Grip Gloves" },
-      { from: 25, name: "Clawed Gauntlets" },
-      { from: 50, name: "Drakeskin Gauntlets" },
+      { from: 10, name: "Leather Gloves" },
+      { from: 25, name: "Grip Gloves" },
+      { from: 50, name: "Clawed Gauntlets" },
+      { from: 100, name: "Drakeskin Gauntlets" },
     ],
   },
   cloak: {
@@ -155,13 +155,13 @@ export const GEAR: Record<
     metal: "hide",
     stat: "defense",
     slot: "cloak",
-    power: "root",
+    power: "pelts",
     names: [
       { from: 0, name: "Rag Cloak" },
-      { from: 6, name: "Fur Cloak" },
-      { from: 12, name: "Ranger's Cloak" },
-      { from: 25, name: "Bearskin Mantle" },
-      { from: 50, name: "Drakeskin Mantle" },
+      { from: 10, name: "Fur Cloak" },
+      { from: 25, name: "Ranger's Cloak" },
+      { from: 50, name: "Bearskin Mantle" },
+      { from: 100, name: "Drakeskin Mantle" },
     ],
   },
   boots: {
@@ -170,13 +170,13 @@ export const GEAR: Record<
     metal: "hide",
     stat: "agility",
     slot: "boots",
-    power: "boots",
+    power: "pelts",
     names: [
       { from: 0, name: "Foot Wraps" },
-      { from: 3, name: "Soft Boots" },
-      { from: 6, name: "Travel Boots" },
-      { from: 10, name: "Swift Boots" },
-      { from: 15, name: "Windwalker Boots" },
+      { from: 10, name: "Soft Boots" },
+      { from: 25, name: "Travel Boots" },
+      { from: 50, name: "Swift Boots" },
+      { from: 100, name: "Windwalker Boots" },
     ],
   },
   bow: {
@@ -220,13 +220,13 @@ export const GEAR_KINDS = Object.keys(GEAR) as GearKind[];
 /** Upgrading a piece with more of its material, and tempering it with nut oil. */
 export const IMPROVE = {
   maxGrades: 9,
-  /** Highest power: weapons, armour, shields, bows, staves. Hats, gloves, cloaks and boots keep their own caps. */
+  /** Highest power: weapons, armour, shields, bows, staves. */
   powerCap: 2000,
   /** Upgrade chance = skill × chanceFactor / pieces, within [min, max], like making a piece (as in the old game). */
   chanceMin: 10,
   chanceMax: 90,
   maxTempers: 3,
-  /** Oil strength = √(sum of nut power). Weapons and armour gain the oil strength; hats, gloves, cloaks and boots oil / 4. */
+  /** Oil strength = √(sum of nut power). Every piece gains the oil strength. */
   temperGain: 1,
   /** Temper chance = craft skill × Alchemy × temperFactor / (power × oil), within [min, max]. As in the old game: (smith × alchemist) / power / oil. */
   temperFactor: 1,
@@ -249,11 +249,8 @@ export const POISONING = {
 };
 
 export const CRAFTING = {
-  /** Hats, gloves, cloaks: power = rootFactor × √(sum of pelts), at most rootMax. */
-  rootFactor: 2,
-  rootMax: 100,
-  /** Boots: agility = √(sum of pelts), at most bootsMax. */
-  bootsMax: 30,
+  /** Hats, gloves, cloaks, boots: power = sum of pelts (like ore at the forge); level = power / tailorSumPerLevel, rounded up. */
+  tailorSumPerLevel: 10,
   /** Staves: power = staffShare × sum of wood (staves need no arrows). */
   staffShare: 0.6,
   /** Arrows: one batch gives as many arrows as the summed wood power. */

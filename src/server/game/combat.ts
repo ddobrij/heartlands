@@ -6,8 +6,8 @@ import { worldTile } from "./world";
 import { COMBAT, MONSTERS, WILD_ZONES, type MonsterDef, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { totalXpForLevel } from "./leveling";
 import { COMPANION, TAMING, isCompanion } from "@/content/taming";
-import { gearDurability, gearLevel, gearName, poisonDamage } from "./smithing";
-import { CRAFTING, GEAR, GEAR_KINDS, type GearKind } from "@/content/smithing";
+import { gearDurability, gearLevel, gearName, gearPower, isSewn, madeLevel, poisonDamage } from "./smithing";
+import { CRAFTING, GEAR_KINDS, type GearKind } from "@/content/smithing";
 import { LOOT, LOOT_ARTIFACTS, RARE_GEAR, itemLevel, lootChance } from "@/content/loot";
 import { SCROLL_SPELLS, SPELLS, SPELL_RULES, scrollItem, type SpellDef } from "@/content/spells";
 import { SPECIAL, type Bonus } from "@/content/jewels";
@@ -228,9 +228,14 @@ export function rollWildLoot(monsterLevel: number, rng: Rng, ripper = 0): WildFi
   const roll = rng.int(1, LOOT.gearWeight + LOOT.artifactWeight);
   if (roll <= LOOT.gearWeight) {
     const kind = GEAR_KINDS[rng.int(0, GEAR_KINDS.length - 1)];
-    const want = rng.int(1, Math.max(1, monsterLevel)) * LOOT.gearPowerPerLevel;
-    const rule = GEAR[kind].power;
-    const power = Math.max(1, rule === "root" ? Math.min(CRAFTING.rootMax, want) : rule === "boots" ? Math.min(CRAFTING.bootsMax, want) : want);
+    const lvl = rng.int(1, Math.max(1, monsterLevel));
+    if (isSewn(kind)) {
+      // Sewn pieces as if sewn from pelts worth level × 10.
+      const sum = lvl * CRAFTING.tailorSumPerLevel;
+      const power = gearPower(kind, sum);
+      return { gear: { kind, name: gearName(kind, power), power, level: madeLevel(kind, power, sum), durability: gearDurability(power) } };
+    }
+    const power = lvl * LOOT.gearPowerPerLevel;
     return { gear: { kind, name: gearName(kind, power), power, level: gearLevel(power), durability: gearDurability(power) } };
   }
   // Any monster may drop any of them; only the level counts.

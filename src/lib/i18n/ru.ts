@@ -4635,5 +4635,6 @@ export const RU: Dict = {
   "From your first-aid kit:": "Из аптечки:",
   "Which elixir and how many?": "Какой эликсир и сколько?",
   "The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest (there each one takes a place); take them back into the kit before a fight.": "В аптечке лежат эликсиры и склянки яда: это отдельное место без ограничений, не связанное с сумкой. Запасные храните в хранилище банка или в сундуке дома (там каждая занимает место); перед боем заберите их обратно в аптечку.",
+  "Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up. An upgrade adds the new pelts. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %.": "Мастерская кожевника: шапка, перчатки, плащ или сапоги получают сумму качества шкур: из 10 шкур по 20 выйдет шапка +200, из 5 шкур по 15 — сапоги +75. Уровень = сила / 10 с округлением вверх. Улучшение добавляет новые шкуры. Камни, руны и яд добавляют свои уровни сверху. Шанс: Портняжное дело / число шкур %.",
   "Elixirs and poison vials. The kit has no limit and takes no places in the bag.": "Эликсиры и склянки яда. Аптечка безгранична и не занимает мест в сумке.",
 };
