@@ -77,31 +77,26 @@ export function gearLevel(power: number) {
   return Math.max(1, Math.ceil(power / SMITHING.powerPerLevel));
 }
 
-/** Is it sewn from pelts (hat, gloves, cloak, boots)? */
-export const isSewn = (kind: GearKind) => GEAR[kind].power === "pelts";
+/** Power per item level: bows and staves 5, everything forged or sewn 10. */
+export const powerPerLevel = (kind: GearKind) => (GEAR[kind].craft === "carpentry" ? CRAFTING.carvedPowerPerLevel : SMITHING.powerPerLevel);
 
-/** Level of a freshly made piece: sewn pieces sum of pelts / 10 (up), the rest from power. */
-export function madeLevel(kind: GearKind, power: number, sum: number) {
-  return isSewn(kind) ? Math.max(1, Math.ceil(sum / CRAFTING.tailorSumPerLevel)) : gearLevel(power);
+/** Level of a piece of this power: power / 10 (bows and staves / 5), rounded up. */
+export function madeLevel(kind: GearKind, power: number) {
+  return Math.max(1, Math.ceil(power / powerPerLevel(kind)));
 }
 
-/** Base level of a sewn piece: power / 10, rounded up. */
-export function sewnGradeLevel(power: number) {
-  return Math.ceil(power / CRAFTING.tailorSumPerLevel);
-}
-
-/** Level of a piece after an upgrade to this power. Sewn pieces: power / 10
- *  plus what gems, runes and poison added; the rest grow by the level their extra power is worth. */
+/** Level of a piece after an upgrade to this power: forged and sewn pieces power / 10 plus what gems, runes
+ *  and poison added; bows and staves grow by the level their extra power is worth. */
 export function upgradedLevel(
   piece: { kind: GearKind; power: number; level: number; gems?: string[]; signature?: string | null; poison?: number },
   power: number,
 ) {
-  if (!isSewn(piece.kind)) return piece.level + gearLevel(power) - gearLevel(piece.power);
+  if (GEAR[piece.kind].craft === "carpentry") return piece.level + madeLevel(piece.kind, power) - madeLevel(piece.kind, piece.power);
   const added =
     (piece.gems ?? []).reduce((n, g) => n + (setStats(g)?.level ?? 0), 0) +
     (piece.signature ? signLevel(piece.signature) : 0) +
     poisonLevel(piece.poison ?? 0);
-  return Math.max(1, sewnGradeLevel(power) + added);
+  return madeLevel(piece.kind, power) + added;
 }
 
 export function gearDurability(power: number) {
@@ -119,7 +114,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
     ok: true,
     name: gearName(kind, power),
     power,
-    level: madeLevel(kind, power, sum),
+    level: madeLevel(kind, power),
     durability: gearDurability(power),
     skillUp: rng.chance(smithSkillUpChance(skill, metalCount)),
   };

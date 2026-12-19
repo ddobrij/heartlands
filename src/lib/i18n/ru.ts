@@ -837,7 +837,7 @@ export const RU: Dict = {
   "Forum": "Форум",
   "Friends": "Друзья",
   "Friends only": "Только друзья",
-  "Gear never wears out: no repairs needed. You can give any piece your own name, upgrade it up to +9 and temper it with nut oil.": "Снаряжение никогда не изнашивается: чинить не нужно. Любой вещи можно дать своё имя, улучшить её до +9 и закалить ореховым маслом.",
+  "Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. Upgrades of forged and sewn gear are closed for now.": "Снаряжение никогда не изнашивается: чинить не нужно. Любой вещи можно дать своё имя и закалить её ореховым маслом. Улучшение кованых и шитых вещей пока закрыто.",
   "Go down into a mine and dig. Each dig needs a": "Спуститесь в шахту и копайте. Каждой раскопке нужен",
   "Go down into a mine and dig. Each dig needs a {0} s rest but costs no stamina.": "Спуститесь в шахту и копайте. Каждой раскопке нужен отдых {0} с, но выносливость не тратится.",
   "Gold and ore": "Золото и руда",
@@ -4635,6 +4635,7 @@ export const RU: Dict = {
   "From your first-aid kit:": "Из аптечки:",
   "Which elixir and how many?": "Какой эликсир и сколько?",
   "The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest (there each one takes a place); take them back into the kit before a fight.": "В аптечке лежат эликсиры и склянки яда: это отдельное место без ограничений, не связанное с сумкой. Запасные храните в хранилище банка или в сундуке дома (там каждая занимает место); перед боем заберите их обратно в аптечку.",
-  "Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up. An upgrade adds the new pelts. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %.": "Мастерская кожевника: шапка, перчатки, плащ или сапоги получают сумму качества шкур: из 10 шкур по 20 выйдет шапка +200, из 5 шкур по 15 — сапоги +75. Уровень = сила / 10 с округлением вверх. Улучшение добавляет новые шкуры. Камни, руны и яд добавляют свои уровни сверху. Шанс: Портняжное дело / число шкур %.",
+  "Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up (weapons, armour and shields too). Upgrades are closed for now. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %.": "Мастерская кожевника: шапка, перчатки, плащ или сапоги получают сумму качества шкур: из 10 шкур по 20 выйдет шапка +200, из 5 шкур по 15 — сапоги +75. Уровень = сила / 10 с округлением вверх (у оружия, доспехов и щитов тоже). Улучшение пока закрыто. Камни, руны и яд добавляют свои уровни сверху. Шанс: Портняжное дело / число шкур %.",
   "Elixirs and poison vials. The kit has no limit and takes no places in the bag.": "Эликсиры и склянки яда. Аптечка безгранична и не занимает мест в сумке.",
+  "Upgrades of forged and sewn gear are closed for now.": "Улучшение кованых и шитых вещей пока закрыто.",
 };

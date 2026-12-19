@@ -25,8 +25,8 @@ export const SMITHING = {
   chanceMax: 90,
   /** Experience for each new skill point: new skill × this. */
   xpPerSkillPoint: 100,
-  /** Item level = ceil(power / this). You can wear it from that level. */
-  powerPerLevel: 5,
+  /** Item level = ceil(power / this): weapons, armour, shields, hats, gloves, cloaks, boots. You can wear it from that level. */
+  powerPerLevel: 10,
   /** Durability = base + power × perPower. */
   durabilityBase: 30,
   durabilityPerPower: 10,
@@ -220,6 +220,8 @@ export const GEAR_KINDS = Object.keys(GEAR) as GearKind[];
 /** Upgrading a piece with more of its material, and tempering it with nut oil. */
 export const IMPROVE = {
   maxGrades: 9,
+  /** Crafts whose pieces can be upgraded now: forged and sewn gear is closed for now, bows and staves still are. */
+  upgradeCrafts: ["carpentry"] as Craft[],
   /** Highest power: weapons, armour, shields, bows, staves. */
   powerCap: 2000,
   /** Upgrade chance = skill × chanceFactor / pieces, within [min, max], like making a piece (as in the old game). */
@@ -249,8 +251,8 @@ export const POISONING = {
 };
 
 export const CRAFTING = {
-  /** Hats, gloves, cloaks, boots: power = sum of pelts (like ore at the forge); level = power / tailorSumPerLevel, rounded up. */
-  tailorSumPerLevel: 10,
+  /** Hats, gloves, cloaks, boots: power = sum of pelts, like ore at the forge. Bows and staves: level = power / carvedPowerPerLevel, rounded up. */
+  carvedPowerPerLevel: 5,
   /** Staves: power = staffShare × sum of wood (staves need no arrows). */
   staffShare: 0.6,
   /** Arrows: one batch gives as many arrows as the summed wood power. */

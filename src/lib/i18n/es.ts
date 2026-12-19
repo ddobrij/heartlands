@@ -837,7 +837,7 @@ export const ES: Dict = {
   "Forum": "Foro",
   "Friends": "Amigos",
   "Friends only": "Solo amigos",
-  "Gear never wears out: no repairs needed. You can give any piece your own name, upgrade it up to +9 and temper it with nut oil.": "El equipo nunca se desgasta: no hace falta reparar. Puedes dar a cualquier pieza tu propio nombre, mejorarla hasta +9 y templarla con aceite de nuez.",
+  "Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. Upgrades of forged and sewn gear are closed for now.": "El equipo nunca se desgasta: no hace falta reparar. Puedes dar a cualquier pieza tu propio nombre y templarla con aceite de nuez. Las mejoras del equipo forjado y cosido están cerradas por ahora.",
   "Go down into a mine and dig. Each dig needs a": "Baja a una mina y excava. Cada excavación necesita un descanso de",
   "Go down into a mine and dig. Each dig needs a {0} s rest but costs no stamina.": "Baja a una mina y excava. Cada excavación necesita un descanso de {0} s pero no cuesta aguante.",
   "Gold and ore": "Oro y mineral",
@@ -4640,6 +4640,7 @@ export const ES: Dict = {
   "From your first-aid kit:": "De tu botiquín:",
   "Which elixir and how many?": "¿Qué elixir y cuántos?",
   "The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest (there each one takes a place); take them back into the kit before a fight.": "El botiquín guarda elixires y frascos de veneno: es un espacio propio, sin límite y aparte de la bolsa. Guarda los de sobra en la cámara del banco o en el cofre de tu casa (allí cada uno ocupa un sitio); devuélvelos al botiquín antes de una pelea.",
-  "Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up. An upgrade adds the new pelts. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %.": "Taller del curtidor: un sombrero, guantes, una capa o botas obtienen la suma de la calidad de las pieles: 10 pieles de 20 dan un sombrero +200, 5 pieles de 15 unas botas +75. Nivel = poder / 10, redondeando hacia arriba. Una mejora añade las pieles nuevas. Gemas, runas y veneno suman sus niveles encima. Probabilidad: Sastrería / pieles %.",
+  "Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality: 10 pelts of 20 sew a hat +200, 5 pelts of 15 boots +75. Level = power / 10, rounded up (weapons, armour and shields too). Upgrades are closed for now. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %.": "Taller del curtidor: un sombrero, guantes, una capa o botas obtienen la suma de la calidad de las pieles: 10 pieles de 20 dan un sombrero +200, 5 pieles de 15 unas botas +75. Nivel = poder / 10, redondeando hacia arriba (también armas, armaduras y escudos). Las mejoras están cerradas por ahora. Gemas, runas y veneno suman sus niveles encima. Probabilidad: Sastrería / pieles %.",
   "Elixirs and poison vials. The kit has no limit and takes no places in the bag.": "Elixires y frascos de veneno. El botiquín no tiene límite y no ocupa sitio en la bolsa.",
+  "Upgrades of forged and sewn gear are closed for now.": "Las mejoras del equipo forjado y cosido están cerradas por ahora.",
 };

@@ -65,7 +65,7 @@ export function Forge({
   const count = Object.values(chosen).reduce((a, b) => a + b, 0);
   const sum = metals.reduce((total, m) => total + (chosen[m.key] ?? 0) * (m.power ?? 0), 0);
   const power = gearPower(kind, sum);
-  const ofCraft = c.gear.filter((g) => !g.listed && GEAR[g.kind as GearKind]?.craft === craft && g.grade < IMPROVE.maxGrades);
+  const ofCraft = c.gear.filter((g) => IMPROVE.upgradeCrafts.includes(craft) && !g.listed && GEAR[g.kind as GearKind]?.craft === craft && g.grade < IMPROVE.maxGrades);
   const upgradable = ofCraft.filter((g) => !g.equipped);
   const skill = c.skills[craft];
 
@@ -180,7 +180,7 @@ export function Forge({
             )}
             {"kind" in mode && making !== "arrows" && (
               <p className="text-zinc-200">
-                {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {madeLevel(kind, power, sum)}. Success chance{" "}
+                {count} pieces → {gearName(kind, power)}: {GEAR[kind].stat} +{power}, level {madeLevel(kind, power)}. Success chance{" "}
                 {forgeChance(skill, count)}%. If it fails, the materials are lost.
                 {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
               </p>

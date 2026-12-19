@@ -62,12 +62,12 @@ describe("forging", () => {
     expect(gearName("weapon", 12)).toBe("Sword");
     expect(gearName("shield", 40)).toBe("Tower Shield");
     expect(gearLevel(3)).toBe(1);
-    expect(gearLevel(11)).toBe(3);
+    expect(gearLevel(11)).toBe(2);
     expect(gearDurability(10)).toBe(130);
   });
 
   it("success makes the piece, failure makes nothing", () => {
-    expect(forge("weapon", 10, 5, 11, yes)).toEqual({ ok: true, name: "Sword", power: 11, level: 3, durability: 140, skillUp: true });
+    expect(forge("weapon", 10, 5, 11, yes)).toEqual({ ok: true, name: "Sword", power: 11, level: 2, durability: 140, skillUp: true });
     expect(forge("weapon", 10, 5, 11, no)).toEqual({ ok: false });
   });
 });

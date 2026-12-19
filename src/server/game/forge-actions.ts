@@ -1,7 +1,7 @@
 import "server-only";
 import { currentTask } from "@/content/tutorial";
 import { progressTutorial } from "./tutorial-progress";
-import { CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, POISONING, SMITHING, type Craft, type GearKind } from "@/content/smithing";
+import { CRAFTING, CRAFTS, IMPROVE, GEAR, GEAR_KINDS, MATERIAL_NAME, POISONING, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import { atBuilding } from "./world";
 import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
@@ -243,6 +243,7 @@ export async function changeGear(request: Request) {
       log = `You hammer out the dents: ${piece.name} ${durability}/${piece.maxDurability}.`;
     } else if (body.action === "upgrade") {
       const craft = GEAR[piece.kind].craft;
+      if (!IMPROVE.upgradeCrafts.includes(craft)) return jsonError("Upgrades of forged and sewn gear are closed for now.", 400);
       if (!atBuilding(character, CRAFTS[craft].building)) return jsonError(`Upgrade it at the ${CRAFT_PLACE[craft]}.`, 400);
       const why = improveBlock({ ...piece, kind: piece.kind }, "upgrade");
       if (why) return jsonError(why, 400);

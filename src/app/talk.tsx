@@ -1058,7 +1058,7 @@ function Book({ book }: { book: BookKey }) {
             carries the smith&apos;s name.
           </P>
           <P>
-            Gear never wears out: no repairs needed. You can give any piece your own name, upgrade it up to +9 and temper it with nut oil.
+            Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. Upgrades of forged and sewn gear are closed for now.
           </P>
           <P>
             Strongest materials: Adamant Ingot (power 30, from one of each of the 20 ores, Smithing {SMITHING.adamantSkill}+) and Champion&apos;s Hide

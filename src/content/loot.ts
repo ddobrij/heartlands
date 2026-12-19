@@ -12,8 +12,6 @@ export const LOOT = {
   artifactWeight: 60,
   /** Level of a plain item = this × √price (gems and worn artifacts have their own level). */
   levelPerRootPrice: 2.5,
-  /** Gear power per level (a piece of level L has power about L × this). */
-  gearPowerPerLevel: 5,
 };
 
 /** Rare named gear with worn bonuses: a lucky find like an artifact, from wild monsters of its level up. */

@@ -59,8 +59,8 @@ describe("upgrading and tempering", () => {
     expect(upgradedPower("hat", 20, 180)).toBe(200);
     expect(upgradedPower("boots", 2, 180)).toBe(182);
     expect(upgradedPower("boots", 1990, 100)).toBe(2000);
-    expect(madeLevel("hat", 200, 200)).toBe(20);
-    expect(madeLevel("boots", 75, 75)).toBe(8);
+    expect(madeLevel("hat", 200)).toBe(20);
+    expect(madeLevel("boots", 75)).toBe(8);
     expect(upgradedLevel({ kind: "hat", power: 20, level: 2 }, 200)).toBe(20);
     expect(upgradedLevel({ kind: "boots", power: 20, level: 2 }, 200)).toBe(20);
     expect(upgradedLevel({ kind: "gloves", power: 20, level: 7, poison: 50 }, 75)).toBe(13);
