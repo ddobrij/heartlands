@@ -1249,7 +1249,6 @@ function FightView({
             rounds left).
           </p>
         )}
-        {kit}
         {study && (
           <div className="mt-1 text-zinc-400">
             <p>{fight.description}</p>
@@ -1268,6 +1267,7 @@ function FightView({
           ⚔ Attack
         </Btn>
         {spells}
+        {kit}
         {fight.tameChance !== null && !pet && (
           <Btn onClick={onTame} disabled={busy} className="py-2">
             🐾 Tame <span className="text-zinc-400">({fight.tameChance}%)</span>
