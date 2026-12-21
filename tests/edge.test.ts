@@ -17,6 +17,13 @@ describe("fiends of the map's edge", () => {
     expect(edge.monsters).toContain("elder_dragon");
   });
 
+  it("levels 45–49 live only from 261 steps on", () => {
+    for (const z of WILD_ZONES.filter((z) => z.upTo <= 260)) {
+      for (const k of z.monsters) expect(MONSTERS[k].level, k).toBeLessThan(45);
+    }
+    expect(WILD_ZONES.find((z) => z.upTo === 260)).toBeDefined();
+  });
+
   it("no level-50 monster jumps at heroes before EDGE.from steps", () => {
     for (const z of WILD_ZONES.slice(0, -1)) {
       for (const k of z.monsters) expect(MONSTERS[k].level, k).toBeLessThan(50);
