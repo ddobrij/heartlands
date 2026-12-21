@@ -171,6 +171,8 @@ export function AmountPicker({
   empty?: string;
 }) {
   const [key, setKey] = useState("");
+  /** What is being typed in the amount box (null when not typing): lets the box be empty for a moment. */
+  const [draft, setDraft] = useState<string | null>(null);
   if (options.length === 0) return empty ? <p className="text-zinc-500">{empty}</p> : null;
   const cur = options.find((o) => o.key === key) ?? options[0];
   const n = chosen[cur.key] ?? 0;
@@ -192,7 +194,22 @@ export function AmountPicker({
         <Btn onClick={() => onChange(cur.key, Math.max(0, n - 1))} disabled={n === 0} className="px-3 py-1">
           −
         </Btn>
-        <span className="w-6 text-center">{n}</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label="Amount"
+          value={draft ?? String(n)}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+            if (digits === "") return setDraft("");
+            const v = Math.min(cur.max, Number(digits));
+            setDraft(String(v));
+            onChange(cur.key, v);
+          }}
+          onBlur={() => setDraft(null)}
+          className="w-12 rounded border border-zinc-700 bg-zinc-900 px-1 py-1 text-center"
+        />
         <Btn onClick={() => onChange(cur.key, Math.min(cur.max, n + 1))} disabled={n >= cur.max} className="px-3 py-1">
           +
         </Btn>
