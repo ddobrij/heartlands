@@ -8,6 +8,7 @@ import { bonusText } from "@/server/game/jewels";
 import { PERCENT_STATS, SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewels";
 
 import { SpellBook } from "./spells";
+import { skillGear, skillNow } from "./lib/skills";
 import { bonusLine } from "@/content/classes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -324,12 +325,15 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
               <span className="truncate text-zinc-400">
                 <span aria-hidden>{k.icon}</span> <span>{k.label}</span>
               </span>
-              <span className="font-bold text-zinc-100 tabular-nums">{c.skills[k.key]}</span>
+              <span className="font-bold text-zinc-100 tabular-nums">
+                {skillNow(c, k.key)}
+                {skillGear(c, k.key) > 0 && <span className="ml-1 text-[11px] font-normal text-emerald-400">{`+${skillGear(c, k.key)}`}</span>}
+              </span>
             </div>
           ))}
         </div>
         <p className="text-xs text-zinc-500">
-          {`Hunting: ${encounterChance(c.skills.hunting)}% monsters a step.`} {`Ripper: loot +${c.skills.ripper}% more often; gear and auras add more.`}
+          {`Green +N: added by worn rings, bracelets and amulets.`} {`Hunting: ${encounterChance(c.skills.hunting)}% monsters a step.`} {`Ripper: loot +${c.skills.ripper}% more often; gear and auras add more.`}
         </p>
       </div>
     </section>

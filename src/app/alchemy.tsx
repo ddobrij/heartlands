@@ -15,6 +15,7 @@ import {
 import type { Props } from "./city";
 import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
+import { skillNow, skillText } from "./lib/skills";
 import {
   isGearKind,
   oilStrength,
@@ -59,7 +60,7 @@ export function Alchemist({ c, busy, act, messages }: Props) {
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">Alchemist&apos;s Lab</h2>
       <p className="text-zinc-500">
-        Your Alchemy: {c.skills.alchemy}. Each herb gives its power ×{" "}
+        Your Alchemy: {skillText(c, "alchemy")}. Each herb gives its power ×{" "}
         {ALCHEMY.brewFactor} to the elixir. More herbs make a stronger elixir
         but a harder brew. Never mix poison with other herbs: the pot explodes!
         Only poisonous herbs together make a poison vial (their poison adds up,
@@ -85,7 +86,7 @@ export function Alchemist({ c, busy, act, messages }: Props) {
         (poison > 0 && Object.values(stats).every((v) => v === 0) ? (
           <p className="text-lime-400">
             {count} {count === 1 ? "ingredient" : "ingredients"} →{" "}
-            {elixirName({ ...stats, poison: vial })}. Success {vialChance(c.skills.alchemy, vial)}%.
+            {elixirName({ ...stats, poison: vial })}. Success {vialChance(skillNow(c, "alchemy"), vial)}%.
           </p>
         ) : poison > 0 ? (
           <p className="text-lime-400">
@@ -94,7 +95,7 @@ export function Alchemist({ c, busy, act, messages }: Props) {
         ) : (
           <p className="text-zinc-300">
             {count} {count === 1 ? "ingredient" : "ingredients"} →{" "}
-            {elixirName(stats)}. Success {brewChance(c.skills.alchemy, count)}%.
+            {elixirName(stats)}. Success {brewChance(skillNow(c, "alchemy"), count)}%.
           </p>
         ))}
       <Btn

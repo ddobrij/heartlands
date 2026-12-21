@@ -62,6 +62,7 @@ import { Talk } from "./talk";
 import { WorldMap } from "./world-map";
 import { ScrollDown } from "./scroll-down";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
+import { skillText } from "./lib/skills";
 import { BUILDING_ICON, BUILDING_TINT, UI_ICON, monsterIcon } from "@/content/icons";
 
 type CharacterResponse = { character: CharacterView; log?: string[]; loot?: Loot[]; scene?: string };
@@ -1092,7 +1093,7 @@ function Here({
             onGo={() => onWild("fish")}
             text="Fish"
             icon={UI_ICON.fish}
-            note={`Fishing ${c.skills.fishing}`}
+            note={`Fishing ${skillText(c, "fishing")}`}
           />
         )}
         {tile.herbs && (
@@ -1103,7 +1104,7 @@ function Here({
             onGo={() => onWild("herbs")}
             text="Gather herbs"
             icon={UI_ICON.herbs}
-            note={`Herbalism ${c.skills.herbalism}`}
+            note={`Herbalism ${skillText(c, "herbalism")}`}
             regrow={c.regrow.herbs}
           />
         )}
@@ -1396,7 +1397,7 @@ function DigAction({
   return (
     <>
       <p className="text-zinc-500">
-        {skillName}: {c.skills[mine.skill]} · Left in the mine: {mine.stock}/
+        {skillName}: {skillText(c, mine.skill)} · Left in the mine: {mine.stock}/
         {mine.max} {unit}
       </p>
       {mine.note && <p className="text-amber-400">{mine.note}</p>}
