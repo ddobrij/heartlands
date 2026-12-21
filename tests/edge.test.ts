@@ -6,12 +6,20 @@ import { COMPANION } from "@/content/taming";
 const edge = WILD_ZONES[WILD_ZONES.length - 1];
 
 describe("fiends of the map's edge", () => {
-  it("live only from EDGE.from to 300 steps, five of every level 40–50", () => {
+  it("live only from EDGE.from to 300 steps, five of every level 40–50, with the five ordinary level-50 monsters", () => {
     expect(edge.upTo).toBe(300);
     expect(WILD_ZONES[WILD_ZONES.length - 2].upTo).toBe(EDGE.from);
-    expect(edge.monsters).toHaveLength(55);
-    for (let level = 40; level <= 50; level++) {
+    expect(edge.monsters).toHaveLength(60);
+    for (let level = 40; level <= 49; level++) {
       expect(edge.monsters.filter((k) => MONSTERS[k].level === level), `level ${level}`).toHaveLength(5);
+    }
+    expect(edge.monsters.filter((k) => MONSTERS[k].level === 50)).toHaveLength(10);
+    expect(edge.monsters).toContain("elder_dragon");
+  });
+
+  it("no level-50 monster jumps at heroes before EDGE.from steps", () => {
+    for (const z of WILD_ZONES.slice(0, -1)) {
+      for (const k of z.monsters) expect(MONSTERS[k].level, k).toBeLessThan(50);
     }
     const nearer = new Set(WILD_ZONES.slice(0, -1).flatMap((z) => z.monsters));
     for (const k of edge.monsters) expect(nearer.has(k), k).toBe(false);
@@ -30,7 +38,8 @@ describe("fiends of the map's edge", () => {
   });
 
   it("jump at heroes only at the edge", () => {
-    const fiends = new Set<MonsterKey>(edge.monsters);
+    const ordinary = ["ashen_dragon", "hollow_king", "elder_dragon", "lord_of_the_graves", "world_serpent"];
+    const fiends = new Set<MonsterKey>(edge.monsters.filter((k) => !ordinary.includes(k)));
     // At 279 steps an ordinary far monster, at 280 a fiend (the companion roll is forced off).
     const noCompanion = { int: (a: number) => a, chance: (p: number) => p !== COMPANION.appearChance };
     expect(fiends.has(rollEncounter(279, 0, noCompanion, false, 500)!)).toBe(false);
