@@ -13,4 +13,11 @@ describe("rings of the trades", () => {
     expect(skillGear(view, "hunting")).toBe(0);
     expect(skillText(view, "delving")).toBe("14 (10 +4)");
   });
+
+  it("hunting and ripper show what worn things add", () => {
+    const view = { gearBonus: { hunting: 20, ripper: 10, ripperPct: 50 }, skills: { hunting: 50, ripper: 20 } } as unknown as Parameters<typeof skillNow>[0];
+    expect(skillNow(view, "hunting")).toBe(60);
+    expect(skillNow(view, "ripper")).toBe(45);
+    expect(skillGear(view, "ripper")).toBe(25);
+  });
 });

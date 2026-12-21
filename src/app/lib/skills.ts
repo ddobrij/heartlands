@@ -6,18 +6,27 @@ type WornSkill = (typeof WORN_SKILLS)[number];
 
 const isWornSkill = (key: string): key is WornSkill => (WORN_SKILLS as readonly string[]).includes(key);
 
-/** What worn things add to this skill now (0 for skills they cannot raise). */
-export function skillGear(c: Pick<CharacterView, "gearBonus">, key: string) {
-  return isWornSkill(key) ? Math.max(0, c.gearBonus[key] ?? 0) : 0;
+type Hero = Pick<CharacterView, "gearBonus" | "skills">;
+
+/** A skill as it counts now (outside a fight, so without auras), as the server counts it:
+ *  trade skills get the points of worn things; Hunting counts its % higher (as on a step);
+ *  Ripper gets the points and then its % (as when loot drops). */
+export function skillNow(c: Hero, key: keyof CharacterView["skills"]) {
+  const own = c.skills[key];
+  const g = c.gearBonus;
+  if (isWornSkill(key)) return own + Math.max(0, g[key] ?? 0);
+  if (key === "hunting") return Math.round(own * (1 + Math.max(0, g.hunting ?? 0) / 100));
+  if (key === "ripper") return Math.round((own + Math.max(0, g.ripper ?? 0)) * (1 + Math.max(0, g.ripperPct ?? 0) / 100));
+  return own;
 }
 
-/** A skill as it counts now: the hero's own points plus what is worn. */
-export function skillNow(c: Pick<CharacterView, "gearBonus" | "skills">, key: keyof CharacterView["skills"]) {
-  return c.skills[key] + skillGear(c, key);
+/** What worn things add to this skill now (0 when nothing does). */
+export function skillGear(c: Hero, key: keyof CharacterView["skills"]) {
+  return skillNow(c, key) - c.skills[key];
 }
 
 /** "14 (10 +4)" when something worn adds to it, else just "10". */
-export function skillText(c: Pick<CharacterView, "gearBonus" | "skills">, key: keyof CharacterView["skills"]) {
+export function skillText(c: Hero, key: keyof CharacterView["skills"]) {
   const gear = skillGear(c, key);
-  return gear > 0 ? `${c.skills[key] + gear} (${c.skills[key]} +${gear})` : `${c.skills[key]}`;
+  return gear > 0 ? `${skillNow(c, key)} (${c.skills[key]} +${gear})` : `${c.skills[key]}`;
 }

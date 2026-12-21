@@ -333,7 +333,7 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
           ))}
         </div>
         <p className="text-xs text-zinc-500">
-          {`Green +N: added by worn rings, bracelets and amulets.`} {`Hunting: ${encounterChance(c.skills.hunting)}% monsters a step.`} {`Ripper: loot +${c.skills.ripper}% more often; gear and auras add more.`}
+          {`Green +N: added by worn rings, bracelets and amulets.`} {`Hunting: ${encounterChance(skillNow(c, "hunting"))}% monsters a step.`} {`Ripper: loot +${skillNow(c, "ripper")}% more often; auras in a fight add more.`}
         </p>
       </div>
     </section>

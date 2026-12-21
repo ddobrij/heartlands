@@ -28,7 +28,7 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   xp: "Experience",
   gold: "Gold",
   hunting: "Hunting",
-  ripperPct: "Ripper",
+  ripperPct: "Ripper boost",
   prospecting: "Prospecting",
   mining: "Mining",
   delving: "Delving",
