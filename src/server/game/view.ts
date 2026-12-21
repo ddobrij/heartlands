@@ -66,8 +66,13 @@ export async function loadView(characterId: string, now = new Date()) {
     const rows = await db.harvest.findMany({ where: { key: { in: [harvestKey("herbs", fresh.x, fresh.y), harvestKey("wood", fresh.x, fresh.y)] }, readyAt: { gt: now } } });
     for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
   }
-  const bankGear = await db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } });
-  const bankElixirs = await db.elixir.findMany({ where: { characterId: fresh.id, place: "bank", quantity: { gt: 0 } } });
+  // The bank is only in a city: out in the world its gear and elixirs are not read (fewer database calls on every refresh).
+  const [bankGear, bankElixirs] = fresh.inCity
+    ? await Promise.all([
+        db.gear.findMany({ where: { ownerId: fresh.id, stored: "bank" }, orderBy: { power: "desc" } }),
+        db.elixir.findMany({ where: { characterId: fresh.id, place: "bank", quantity: { gt: 0 } } }),
+      ])
+    : [[], []];
   return characterView({ ...fresh, bankGear, bankElixirs }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
 }
 

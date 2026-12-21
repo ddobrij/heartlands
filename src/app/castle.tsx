@@ -58,7 +58,7 @@ function Bar({ hp, max, color }: { hp: number; max: number; color: string }) {
 export function CastlePanel({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
   const key = !c.inCity && !c.insideMine ? castleAt(c.x, c.y) : null;
   const queryClient = useQueryClient();
-  const data = useQuery({ queryKey: ["castles"], queryFn: () => getJson<CastlesData>("/api/castle"), refetchInterval: 10_000, enabled: key !== null });
+  const data = useQuery({ queryKey: ["castles"], queryFn: () => getJson<CastlesData>("/api/castle"), refetchInterval: 30_000, enabled: key !== null });
   const { sort: sortSpells } = useSpellOrder(c);
   if (!key) return null;
   const def = CASTLES[key];

@@ -34,17 +34,19 @@ export type Foe = { id: string; name: string; level: number; hp: number; maxHp: 
 
 const placeId = (c: CharacterView) => `${c.inCity ? c.city : ""}:${c.x}:${c.y}:${c.insideMine ?? ""}`;
 
-function useFeed(c: CharacterView) {
+// PlayersHere and PlaceFeed always show together and share one cache entry:
+// only PlayersHere keeps the timer, so the place is asked for once every 15 s, not twice every 5 s.
+function useFeed(c: CharacterView, poll = false) {
   return useQuery({
     queryKey: ["place", placeId(c)],
     queryFn: () => getJson<FeedData>("/api/place"),
-    refetchInterval: 5000,
+    refetchInterval: poll ? 15_000 : false,
   });
 }
 
 /** Who is here: at the top of the place, above your own log. Tap one to face them (not during a fight). */
 export function PlayersHere({ c, onPick }: { c: CharacterView; onPick?: (foe: Foe) => void }) {
-  const q = useFeed(c);
+  const q = useFeed(c, true);
   const nearby = q.data?.nearby ?? c.nearby;
   return (
     <>

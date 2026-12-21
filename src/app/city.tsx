@@ -319,7 +319,7 @@ export function ChatRoom({
   const chat = useQuery({
     queryKey: ["chat", room],
     queryFn: () => getJson<ChatData>(`/api/chat?room=${room}`),
-    refetchInterval: (q) => (q.state.error ? false : 5_000),
+    refetchInterval: (q) => (q.state.error ? false : 10_000),
   });
   const [text, setText] = useState("");
 

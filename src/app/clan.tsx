@@ -208,7 +208,7 @@ function Input({ value, onChange, placeholder, max, width = "w-40" }: { value: s
 
 function useClan() {
   const queryClient = useQueryClient();
-  const data = useQuery({ queryKey: ["clan"], queryFn: () => getJson<ClanData>("/api/clan"), refetchInterval: 20_000 });
+  const data = useQuery({ queryKey: ["clan"], queryFn: () => getJson<ClanData>("/api/clan"), refetchInterval: 60_000 });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["clan"] });
   return { data, refresh };
 }

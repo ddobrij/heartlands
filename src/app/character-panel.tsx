@@ -34,7 +34,8 @@ export function CharacterPanel() {
       return data;
     },
     // Stamina comes back over time; refresh now and then (also after a failed try).
-    refetchInterval: 10_000,
+    // Every action already returns a fresh hero, so this is only for idle screens: keep it rare to save the server.
+    refetchInterval: 30_000,
   });
 
   if (character.isPending) return <p className="text-sm text-zinc-500">Loading character…</p>;
