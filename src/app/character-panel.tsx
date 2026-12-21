@@ -350,6 +350,14 @@ function SpendPoints({ available }: { available: number }) {
     });
   }
 
+  function setExact(key: StatPointKey, raw: string) {
+    const typed = Math.max(0, Math.floor(Number(raw.replace(/\D/g, "")) || 0));
+    setAlloc((prev) => {
+      const others = Object.entries(prev).reduce((a, [k, v]) => (k === key ? a : a + (v ?? 0)), 0);
+      return { ...prev, [key]: Math.min(typed, Math.max(0, available - others)) };
+    });
+  }
+
   async function save() {
     setBusy(true);
     setError(null);
@@ -382,7 +390,17 @@ function SpendPoints({ available }: { available: number }) {
             >
               −
             </button>
-            <span className="w-6 text-center">{alloc[key] ?? 0}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={alloc[key] ? String(alloc[key]) : ""}
+              placeholder="0"
+              onChange={(e) => setExact(key, e.target.value)}
+              onFocus={(e) => e.target.select()}
+              className="w-16 rounded border border-zinc-700 bg-zinc-900 px-1 py-1 text-center text-base placeholder:text-zinc-500"
+              aria-label={`Points for ${STAT_POINT_EFFECTS[key].label}`}
+            />
             <button
               type="button"
               onClick={() => change(key, 1)}

@@ -203,6 +203,7 @@ export const ES: Dict = {
   "Name": "Nombre",
   "Prospecting": "Prospección",
   "Remove point from {0}": "Quitar punto de {0}",
+  "Points for {0}": "Puntos para {0}",
   "Saving…": "Guardando…",
   "Sign a weapon, armour and shield with the same word: 2 pieces give half a set bonus, 3 the full one. Class words (Spellbound, Oathsworn…) work only for their class.": "Firma un arma, una armadura y un escudo con la misma palabra: 2 piezas dan medio bonus de conjunto, 3 el bonus completo. Las palabras de clase (Spellbound, Oathsworn…) solo funcionan para su clase.",
   "Smithing": "Herrería",

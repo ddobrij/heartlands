@@ -203,6 +203,7 @@ export const RU: Dict = {
   "Name": "Имя",
   "Prospecting": "Старательство",
   "Remove point from {0}": "Убрать очко: {0}",
+  "Points for {0}": "Очков в: {0}",
   "Saving…": "Сохраняем…",
   "Sign a weapon, armour and shield with the same word: 2 pieces give half a set bonus, 3 the full one. Class words (Spellbound, Oathsworn…) work only for their class.": "Подпишите оружие, доспех и щит одним словом: 2 вещи дают половину бонуса комплекта, 3 — весь. Классовые слова (Spellbound, Oathsworn…) работают только для своего класса.",
   "Smithing": "Кузнечное дело",
