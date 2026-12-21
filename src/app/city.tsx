@@ -5,7 +5,7 @@ import { HeroNameField } from "./hero-name-field";
 
 import { GearCard, ItemCard } from "./loot";
 import { KindChips, useKindFilter } from "./kind-filter";
-import { GEAR_KEY } from "@/content/item-kinds";
+import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { CITY, DRINKS, type DrinkKey } from "@/content/city";
@@ -667,6 +667,8 @@ type Lot = {
   price: number;
   quantity: number;
   item: string | null;
+  /** An elixir lot: "elixir" or "vial" (a poison vial). */
+  elixir: "elixir" | "vial" | null;
   name: string;
   gear: {
     kind: string;
@@ -694,6 +696,12 @@ function Market({ c, busy, act, messages }: Props) {
   const myLots = lots.data?.lots.filter((l) => l.mine) ?? [];
   const forSale = lots.data?.lots.filter((l) => !l.mine) ?? [];
   const sellableGear = c.gear.filter((g) => !g.equipped && !g.listed);
+  const lotKind = (l: Lot) => (l.elixir === "vial" ? VIAL_KEY : l.elixir ? ELIXIR_KEY : (l.item ?? GEAR_KEY));
+  // Things and elixirs (from the first-aid kit) to put on sale.
+  const sellRows = [
+    ...c.items.map((i) => ({ key: i.key, kind: i.key, name: i.name, quantity: i.quantity, what: { item: i.key } as Record<string, string> })),
+    ...c.elixirs.map((e) => ({ key: `e:${e.id}`, kind: e.poison > 0 ? VIAL_KEY : ELIXIR_KEY, name: e.name, quantity: e.quantity, what: { elixirId: e.id } as Record<string, string> })),
+  ];
   const sellFilter = useKindFilter();
   const buyFilter = useKindFilter();
 
@@ -724,8 +732,8 @@ function Market({ c, busy, act, messages }: Props) {
           {lots.data && forSale.length === 0 && (
             <p className="text-zinc-500">Nobody is selling anything yet.</p>
           )}
-          <KindChips keys={forSale.map((l) => l.item ?? GEAR_KEY)} value={buyFilter.kind} onChange={buyFilter.setKind} />
-          {buyFilter.keep(forSale, (l) => l.item ?? GEAR_KEY).map((l) => {
+          <KindChips keys={forSale.map(lotKind)} value={buyFilter.kind} onChange={buyFilter.setKind} />
+          {buyFilter.keep(forSale, lotKind).map((l) => {
             const n = l.gear ? 1 : Number(amounts[l.id] || 1);
             return (
               <div key={l.id}>
@@ -785,8 +793,8 @@ function Market({ c, busy, act, messages }: Props) {
           <p className="text-zinc-500">
             Put on sale (price per piece). The gold goes to your bank account.
           </p>
-          <KindChips keys={c.items.map((i) => i.key)} value={sellFilter.kind} onChange={sellFilter.setKind} />
-          {sellFilter.keep(c.items, (i) => i.key).map((i) => {
+          <KindChips keys={sellRows.map((i) => i.kind)} value={sellFilter.kind} onChange={sellFilter.setKind} />
+          {sellFilter.keep(sellRows, (i) => i.kind).map((i) => {
             const price = Number(prices[i.key] || 0);
             const n = Number(amounts[i.key] || i.quantity);
             return (
@@ -809,7 +817,7 @@ function Market({ c, busy, act, messages }: Props) {
                 />
                 <Act
                   onClick={() =>
-                    doAct({ action: "list", item: i.key, quantity: n, price })
+                    doAct({ action: "list", ...i.what, quantity: n, price })
                   }
                   disabled={busy || price < 1 || n < 1 || n > i.quantity}
                 >
@@ -842,7 +850,7 @@ function Market({ c, busy, act, messages }: Props) {
               </div>
             );
           })}
-          {c.items.length === 0 && sellableGear.length === 0 && (
+          {sellRows.length === 0 && sellableGear.length === 0 && (
             <p className="text-zinc-500">Nothing to sell.</p>
           )}
         </>
@@ -935,20 +943,23 @@ export function ParcelForm({
   const [items, setItems] = useState<Record<string, number>>({});
   const parcelFilter = useKindFilter();
   const [gear, setGear] = useState<string[]>([]);
+  const [elixirs, setElixirs] = useState<Record<string, number>>({});
   const loose = c.gear.filter((g) => !g.equipped && !g.listed);
   const g = Number(gold || 0);
   const total = g + CITY.parcelFee;
   const things = Object.entries(items).filter(([key, n]) => n > 0 && c.items.some((i) => i.key === key));
   const thingCount = things.reduce((a, [, n]) => a + n, 0);
   const pieces = gear.filter((id) => loose.some((x) => x.id === id));
-  const empty = g === 0 && thingCount === 0 && pieces.length === 0;
+  const vials = Object.entries(elixirs).filter(([id, n]) => n > 0 && c.elixirs.some((e) => e.id === id));
+  const empty = g === 0 && thingCount === 0 && pieces.length === 0 && vials.length === 0;
   const fmt = (n: number) => n.toLocaleString("en");
   const chip = "rounded-full border border-zinc-600 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-500 hover:text-amber-200";
 
   async function send() {
-    if (await act("/api/post", { to, text: text || undefined, gold: g, items: Object.fromEntries(things), gear: pieces })) {
+    if (await act("/api/post", { to, text: text || undefined, gold: g, items: Object.fromEntries(things), gear: pieces, elixirs: Object.fromEntries(vials) })) {
       setGold("");
       setItems({});
+      setElixirs({});
       setGear([]);
       setText("");
       queryClient.invalidateQueries({ queryKey: ["mail"] });
@@ -958,8 +969,8 @@ export function ParcelForm({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-zinc-500">
-        {goldOnly ? "Send gold to another hero." : "Send gold, things and gear to another hero."} Gold goes straight to their bank; things and gear wait in the
-        letter until they take them.
+        {goldOnly ? "Send gold to another hero." : "Send gold, things, elixirs and gear to another hero."} Gold goes straight to their bank; things, elixirs
+        and gear wait in the letter until they take them.
       </p>
 
       <Section icon="👤" title="Who gets it">
@@ -1008,6 +1019,16 @@ export function ParcelForm({
         </Section>
       )}
 
+      {!goldOnly && c.elixirs.length > 0 && (
+        <Section icon="🧪" title="Elixirs and poisons" note="From your first-aid kit.">
+          <AmountPicker
+            options={c.elixirs.map((e) => ({ key: e.id, label: `${e.name} (you have ${e.quantity})`, max: e.quantity }))}
+            chosen={elixirs}
+            onChange={(id, n) => setElixirs({ ...elixirs, [id]: n })}
+          />
+        </Section>
+      )}
+
       {!goldOnly && loose.length > 0 && (
         <Section icon="⚔" title="Gear" note="Worn gear must be taken off first.">
           <div className="flex flex-col gap-1.5">
@@ -1044,6 +1065,9 @@ export function ParcelForm({
             {g > 0 && <li>{`🪙 ${fmt(g)} gold`}</li>}
             {things.map(([key, n]) => (
               <li key={key}>{`🎒 ${c.items.find((i) => i.key === key)?.name ?? key} ×${n}`}</li>
+            ))}
+            {vials.map(([id, n]) => (
+              <li key={id}>{`🧪 ${c.elixirs.find((e) => e.id === id)?.name ?? "?"} ×${n}`}</li>
             ))}
             {pieces.map((id) => {
               const p = loose.find((x) => x.id === id)!;

@@ -309,9 +309,12 @@ export async function getMarket() {
   });
   const gearIds = lots.map((l) => l.gearId).filter((id): id is string => !!id);
   const gear = gearIds.length ? await db.gear.findMany({ where: { id: { in: gearIds } } }) : [];
+  const elixirIds = lots.map((l) => l.elixirId).filter((id): id is string => !!id);
+  const elixirs = elixirIds.length ? await db.elixir.findMany({ where: { id: { in: elixirIds } } }) : [];
   return Response.json({
     lots: lots.map((l) => {
       const g = gear.find((p) => p.id === l.gearId);
+      const e = elixirs.find((x) => x.id === l.elixirId);
       return {
         id: l.id,
         seller: l.seller.name,
@@ -319,7 +322,9 @@ export async function getMarket() {
         price: l.price,
         quantity: l.quantity,
         item: l.item,
-        name: g ? g.name : ITEMS[l.item as ItemKey]?.name ?? l.item,
+        /** An elixir lot: "elixir" or "vial" (a poison vial). */
+        elixir: e ? (e.poison > 0 ? "vial" : "elixir") : null,
+        name: g ? g.name : e ? elixirName(e) : ITEMS[l.item as ItemKey]?.name ?? l.item ?? "?",
         gear: g
           ? { kind: g.kind, power: g.power, level: g.level, durability: g.durability, maxDurability: g.maxDurability, maker: g.maker }
           : null,
@@ -330,7 +335,7 @@ export async function getMarket() {
 
 /**
  * POST /api/market —
- *  { action: "list", item, quantity, price } or { action: "list", gearId, price };
+ *  { action: "list", item, quantity, price }, { action: "list", elixirId, quantity, price } or { action: "list", gearId, price };
  *  { action: "buy", lotId, quantity }; { action: "cancel", lotId }.
  */
 export async function market(request: Request) {
@@ -357,6 +362,21 @@ export async function market(request: Request) {
       });
     }
     const quantity = positiveInt(body.quantity);
+    if (typeof body.elixirId === "string") {
+      // An elixir or poison vial from the first-aid kit: it waits on the lot's own shelf (Elixir.place).
+      const elixir = await db.elixir.findFirst({ where: { id: body.elixirId, characterId: character.id, place: KIT, quantity: { gt: 0 } } });
+      if (!elixir) return jsonError("You don't have that elixir.", 404);
+      if (!quantity || quantity > elixir.quantity) return jsonError(`You have only ${elixir.quantity}.`, 400);
+      return run(character, async (tx) => {
+        const lot = await tx.marketLot.create({ data: { sellerId: character.id, quantity, price } });
+        const shelf = lotShelf(lot.id);
+        await moveElixir(tx, { id: elixir.id, place: KIT, characterId: character.id }, { characterId: character.id, place: shelf }, quantity);
+        const row = await tx.elixir.findFirst({ where: { characterId: character.id, place: shelf } });
+        if (!row) throw new Conflict();
+        await tx.marketLot.update({ where: { id: lot.id }, data: { elixirId: row.id } });
+        return [`${quantity} ${elixirName(elixir)} on sale for ${price} gold each.`];
+      });
+    }
     if (typeof body.item !== "string" || !Object.hasOwn(ITEMS, body.item) || !quantity) return jsonError("What and how many?", 400);
     const item = body.item as ItemKey;
     return run(character, async (tx) => {
@@ -374,9 +394,11 @@ export async function market(request: Request) {
   if (body.action === "cancel") {
     if (lot.sellerId !== character.id) return jsonError("It is not your lot.", 400);
     return run(character, async (tx) => {
-      const gone = await tx.marketLot.deleteMany({ where: { id: lot.id } });
-      if (gone.count !== 1) throw new Refuse("That lot is gone.");
+      // Only as many as are still there: a buyer may have taken some a moment ago.
+      const gone = await tx.marketLot.deleteMany({ where: { id: lot.id, quantity: lot.quantity } });
+      if (gone.count !== 1) throw new Conflict();
       if (lot.gearId) await tx.gear.update({ where: { id: lot.gearId }, data: { listed: false } });
+      else if (lot.elixirId) await moveElixir(tx, { id: lot.elixirId, place: lotShelf(lot.id) }, { characterId: character.id, place: KIT }, lot.quantity);
       else await giveItems(tx, character.id, { [lot.item as ItemKey]: lot.quantity });
       return ["You take your goods back."];
     });
@@ -403,6 +425,9 @@ export async function market(request: Request) {
         await ensureRoom(tx, character.id, 1);
         const g = await tx.gear.update({ where: { id: lot.gearId }, data: { ownerId: character.id, listed: false, equipped: false } });
         name = g.name;
+      } else if (lot.elixirId) {
+        const e = await moveElixir(tx, { id: lot.elixirId, place: lotShelf(lot.id) }, { characterId: character.id, place: KIT }, quantity);
+        name = `${quantity} ${elixirName(e)}`;
       } else {
         await giveItems(tx, character.id, { [lot.item as ItemKey]: quantity });
         name = `${quantity} ${ITEMS[lot.item as ItemKey].name}`;
@@ -420,11 +445,14 @@ export async function market(request: Request) {
   return jsonError("Unknown action.", 400);
 }
 
+/** Where the elixirs of a market lot wait (Elixir.place). */
+const lotShelf = (lotId: string) => `lot:${lotId}`;
+
 // ---------- Post ----------
 
 /**
- * POST /api/post — send a parcel: { to, text?, gold?, items?, gear? }. Gold goes straight to the
- * receiver's bank; items and gear wait in the letter until the receiver takes them (POST /api/parcel).
+ * POST /api/post — send a parcel: { to, text?, gold?, items?, gear?, elixirs?: { id: count } }. Gold goes
+ * straight to the receiver's bank; items, gear and elixirs wait in the letter until the receiver takes them (POST /api/parcel).
  */
 export async function sendParcel(request: Request) {
   // Parcels and gold go out from anywhere (Info).
@@ -448,13 +476,29 @@ export async function sendParcel(request: Request) {
   if (pieces.length !== gearIds.length) return jsonError("Some of that gear is not in your bag.", 400);
   const busyPiece = pieces.find((g) => g.equipped || g.listed);
   if (busyPiece) return jsonError(`${busyPiece.name}: ${busyPiece.equipped ? "take it off first" : "it is on sale at the market"}.`, 400);
-  if (gold === 0 && items.total === 0 && pieces.length === 0) return jsonError("The parcel is empty.", 400);
+  const vials = checkElixirCounts(body.elixirs);
+  if (!vials.ok) return jsonError(vials.reason, 400);
+  const elixirRows = vials.ids.length
+    ? await db.elixir.findMany({ where: { id: { in: vials.ids }, characterId: character.id, place: KIT, quantity: { gt: 0 } } })
+    : [];
+  if (elixirRows.length !== vials.ids.length) return jsonError("Some of those elixirs are not in your first-aid kit.", 400);
+  const shortElixir = elixirRows.find((e) => e.quantity < vials.counts[e.id]);
+  if (shortElixir) return jsonError(`You have only ${shortElixir.quantity} ${elixirName(shortElixir)}.`, 400);
+  const elixirTotal = vials.ids.reduce((a, id) => a + vials.counts[id], 0);
+  if (gold === 0 && items.total === 0 && pieces.length === 0 && elixirTotal === 0) return jsonError("The parcel is empty.", 400);
   const note = body.text ? cleanText(body.text, 300) : null;
   if (note && !note.ok) return jsonError(note.reason, 400);
   const cost = gold + CITY.parcelFee;
   if (character.gold < cost) return jsonError(`You need ${cost} gold (${CITY.parcelFee} is the post fee).`, 400);
 
-  const parcel = [gold ? `${gold} gold` : "", countsText(items.counts), ...pieces.map((g) => (g.title ? `«${g.title}» ` : "") + g.name)].filter(Boolean).join(", ");
+  const parcel = [
+    gold ? `${gold} gold` : "",
+    countsText(items.counts),
+    ...elixirRows.map((e) => `${vials.counts[e.id]} ${elixirName(e)}`),
+    ...pieces.map((g) => (g.title ? `«${g.title}» ` : "") + g.name),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return run(character, async (tx) => {
     await saveCharacter(tx, character, { gold: { decrement: cost } });
     await takeItems(tx, character.id, items.counts);
@@ -466,7 +510,7 @@ export async function sendParcel(request: Request) {
       });
       if (moved.count !== pieces.length) throw new Conflict();
     }
-    await tx.message.create({
+    const letter = await tx.message.create({
       data: {
         fromId: character.id,
         toId: to.id,
@@ -475,16 +519,39 @@ export async function sendParcel(request: Request) {
         parcelGold: gold,
         parcelItems: items.total > 0 ? items.counts : undefined,
         parcelGear: gearIds,
+        parcelElixirs: elixirTotal,
       },
     });
+    // Elixirs become the receiver's at once, on the letter's own shelf, until taken.
+    for (const e of elixirRows) {
+      await moveElixir(tx, { id: e.id, place: KIT, characterId: character.id }, { characterId: to.id, place: mailShelf(letter.id) }, vials.counts[e.id]);
+    }
     return [`Parcel sent to ${to.name}: ${parcel}.`];
   });
 }
 
 /** Gear waiting in a letter (Gear.stored) until its receiver takes it. */
 const PARCEL_SHELF = "mail";
+/** Where the elixirs of a letter wait (Elixir.place) until its receiver takes them. */
+const mailShelf = (letterId: string) => `mail:${letterId}`;
 
-/** POST /api/parcel — { id }: take the items and gear of a letter into the bag. */
+/** { elixirId: count } from a request: at most 10 kinds, whole positive counts. */
+function checkElixirCounts(raw: unknown): { ok: true; ids: string[]; counts: Record<string, number> } | { ok: false; reason: string } {
+  if (raw === undefined || raw === null) return { ok: true, ids: [], counts: {} };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { ok: false, reason: "Which elixirs?" };
+  const counts: Record<string, number> = {};
+  for (const [id, n] of Object.entries(raw as Record<string, unknown>)) {
+    if (n === 0) continue;
+    const count = positiveInt(n);
+    if (!count) return { ok: false, reason: "Elixirs: a whole positive number of each." };
+    counts[id] = count;
+  }
+  const ids = Object.keys(counts);
+  if (ids.length > 10) return { ok: false, reason: "At most 10 kinds of elixirs in one parcel." };
+  return { ok: true, ids, counts };
+}
+
+/** POST /api/parcel — { id }: take the items and gear of a letter into the bag, its elixirs into the first-aid kit. */
 export async function claimParcel(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
@@ -493,7 +560,7 @@ export async function claimParcel(request: Request) {
   const letter = await db.message.findFirst({ where: { id: body.id, toId: character.id } });
   if (!letter) return jsonError("There is no such letter.", 400);
   const counts = parcelCounts(letter.parcelItems);
-  if (!Object.keys(counts).length && !letter.parcelGear.length) return jsonError("Nothing to take from this letter.", 400);
+  if (!Object.keys(counts).length && !letter.parcelGear.length && !letter.parcelElixirs) return jsonError("Nothing to take from this letter.", 400);
   if (letter.claimedAt) return jsonError("You have taken this parcel already.", 400);
 
   return run(character, async (tx) => {
@@ -505,7 +572,11 @@ export async function claimParcel(request: Request) {
     if (letter.parcelGear.length) {
       await tx.gear.updateMany({ where: { id: { in: letter.parcelGear }, ownerId: character.id, stored: PARCEL_SHELF }, data: { stored: null } });
     }
-    return ["The parcel is in your bag now."];
+    const waiting = letter.parcelElixirs ? await tx.elixir.findMany({ where: { characterId: character.id, place: mailShelf(letter.id) } }) : [];
+    for (const e of waiting) {
+      await moveElixir(tx, { id: e.id, place: e.place, characterId: character.id }, { characterId: character.id, place: KIT }, e.quantity);
+    }
+    return [waiting.length ? "The parcel is in your bag now; the elixirs are in your first-aid kit." : "The parcel is in your bag now."];
   });
 }
 

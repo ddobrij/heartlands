@@ -27,9 +27,14 @@ const FISH = new Set<string>(CATCH.map((c) => c.item));
 
 /** Lists that mix gear with items give gear pieces this key. */
 export const GEAR_KEY = "@gear";
+/** Lists that mix elixirs (they have no item key) with items: an elixir, a poison vial. */
+export const ELIXIR_KEY = "@elixir";
+export const VIAL_KEY = "@vial";
 
 export function itemKind(key: string): ItemKind {
   if (key === GEAR_KEY) return "gear";
+  if (key === ELIXIR_KEY) return "potion";
+  if (key === VIAL_KEY) return "poison";
   const def = (ITEMS as Record<string, ItemDef>)[key];
   if (!def) return "other";
   if (key === "rune_stone" || key.startsWith("rune_")) return "rune";

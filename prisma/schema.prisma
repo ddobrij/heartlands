@@ -309,6 +309,8 @@ model Message {
   parcelItems Json?
   /// Gear waiting in the letter (Gear.stored = "mail", already owned by the receiver).
   parcelGear  String[]  @default([])
+  /// Elixirs and poison vials waiting in the letter (Elixir.place = "mail:<letter id>", already the receiver's).
+  parcelElixirs Int     @default(0)
   /// When the receiver took the items and gear into the bag.
   claimedAt   DateTime?
   createdAt DateTime  @default(now())
@@ -495,6 +497,8 @@ model MarketLot {
   seller    Character @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   item      String? // stackable item key
   gearId    String?   @unique
+  /// An elixir or poison vial stack on sale (Elixir.place = "lot:<lot id>", still the seller's).
+  elixirId  String?   @unique
   quantity  Int
   price     Int
   createdAt DateTime  @default(now())
@@ -568,7 +572,8 @@ model Elixir {
   /// A poison vial: thrown at a monster, it burns it next round for up to this much.
   poison      Int       @default(0)
   quantity    Int       @default(1)
-  /// Where it lies: "" in the hero's first-aid kit, "bank" in the hero's bank vault, or a house id (that house's chest).
+  /// Where it lies: "" in the hero's first-aid kit, "bank" in the hero's bank vault, "mail:<letter id>" in a parcel,
+  /// "lot:<lot id>" on sale at the market, or a house id (that house's chest).
   place       String    @default("")
 
   @@unique([characterId, place, life, mana, attack, defense, stamina, poison])

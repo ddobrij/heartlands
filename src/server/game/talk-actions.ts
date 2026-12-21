@@ -29,8 +29,8 @@ export async function getMail() {
   await db.message.updateMany({ where: { toId: me.id, readAt: null }, data: { readAt: new Date() } });
   return Response.json({
     inbox: inbox.map((m) => {
-      // Items or gear in the letter: they wait for "Take" (older parcels were delivered at once).
-      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0;
+      // Items, gear or elixirs in the letter: they wait for "Take" (older parcels were delivered at once).
+      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0 || m.parcelElixirs > 0;
       return {
         id: m.id,
         name: m.from.name,
@@ -45,7 +45,7 @@ export async function getMail() {
       };
     }),
     sent: sent.map((m) => {
-      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0;
+      const holds = (m.parcelItems !== null && Object.keys(m.parcelItems as object).length > 0) || m.parcelGear.length > 0 || m.parcelElixirs > 0;
       return {
         id: m.id,
         name: m.to.name,
@@ -89,7 +89,7 @@ export async function sendMail(request: Request) {
 /** A letter whose things or gear the receiver has not taken yet: it cannot leave their inbox. */
 const holdsParcel = {
   claimedAt: null,
-  OR: [{ parcelGear: { isEmpty: false } }, { NOT: { parcelItems: { equals: Prisma.DbNull } } }],
+  OR: [{ parcelGear: { isEmpty: false } }, { NOT: { parcelItems: { equals: Prisma.DbNull } } }, { parcelElixirs: { gt: 0 } }],
 } satisfies Prisma.MessageWhereInput;
 
 /**

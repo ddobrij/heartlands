@@ -94,7 +94,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>These come only from things you wear (gems, rings, runes, class gear):</P>
         {SPECIAL_STATS.filter((k) => k !== "knowledge").map((k) => (
           <Small key={k}>
-            {STAT_LABEL[k]}: {SPECIAL_HELP[k]}.
+            <span>{STAT_LABEL[k]}</span>: <span>{SPECIAL_HELP[k]}</span>.
           </Small>
         ))}
       </>
@@ -311,7 +311,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <H>Rare bonuses</H>
         {SPECIAL_STATS.map((k) => (
           <Small key={k}>
-            {STAT_LABEL[k]}: {SPECIAL_HELP[k]}.
+            <span>{STAT_LABEL[k]}</span>: <span>{SPECIAL_HELP[k]}</span>.
           </Small>
         ))}
         {[...(Object.keys(CLASSES) as ClassKey[]), ...(Object.keys(MASTERIES) as MasteryKey[])].map((k) => {
@@ -452,6 +452,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <Small>
         The first-aid kit holds elixirs and poison vials: it is its own space, without a limit, apart from the bag. Keep spare ones in the bank vault or in your house chest
         (there each one takes a place); take them back into the kit before a fight.
+      </Small>
+      <Small>
+        Elixirs and poison vials from the kit can go to another hero in a parcel (Info), or be sold at Market Row at your own price. A buyer finds them in the
+        first-aid kit; the receiver of a parcel gets them into the kit when taking it.
       </Small>
       {PATCHES.filter((p) => p.kind !== "nuts").map((p) => (
         <Small key={p.name}>
