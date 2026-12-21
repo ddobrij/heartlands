@@ -145,7 +145,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           hero&apos;s and all your stat points come back: spend them again on the hero page. The Unbinder also makes you a Commoner again, for{" "}
           {CLASS_RULES.resetGoldPerLevel} gold × level.
         </P>
-        <P>A class changes attack, defense and magic power by a percentage; magic power makes spells stronger. The attack percentage works on two stats at once, strength and attack; the defense percentage on agility and defense. So a Gravecaller&apos;s −20% defense lowers both defense and agility by 20%.</P>
+        <P>A class changes attack, defense and magic power by a percentage; magic power makes spells stronger. The attack percentage works on the attack stat only, the defense percentage on the defense stat only; strength and agility stay as they are, so hit chance, misses and critical hits do not change with the class. So a Wildborn&apos;s +20% attack raises attack by 20% and leaves strength alone.</P>
         <P>
           Two auras give more experience: cast one and for {XP_AURAS[0]?.minutes ?? 30} minutes every monster you kill gives more. War School is
           known by the Spellweaver, Sworn Blade, Lightwarden, Gravecaller and Grovekeeper lines until they take a mastery (not by the Wildborn), and of the

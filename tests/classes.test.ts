@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASSES, MASTERIES, UNBINDER, classBonus, classTitle, classTrainerAt, type ClassKey, type MasteryKey } from "@/content/classes";
+import { CLASSES, MASTERIES, UNBINDER, classBonus, classTitle, classTrainerAt, withClass, type ClassKey, type MasteryKey } from "@/content/classes";
 import { PLACES, CITY_DEFS } from "@/content/world";
 import { LANDMARKS } from "@/content/ahead";
 import { TRADERS, TRADER_GROUPS } from "@/content/quests";
@@ -48,5 +48,12 @@ describe("Maelis's free stat reset", () => {
     expect(freeRespecOn(Date.parse("2026-12-21T13:00:00Z"))).toBe(true);
     expect(freeRespecOn(Date.parse("2026-12-23T14:59:00Z"))).toBe(true);
     expect(freeRespecOn(CLASS_RULES.freeRespecUntil)).toBe(false);
+  });
+});
+
+describe("class percent", () => {
+  it("works on attack and defense only, not on strength and agility", () => {
+    const f = withClass({ strength: 100, attack: 200, agility: 100, defense: 200 }, classBonus("wildborn", null));
+    expect(f).toEqual({ strength: 100, attack: 240, agility: 100, defense: 160 });
   });
 });

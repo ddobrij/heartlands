@@ -6,7 +6,7 @@ export type MasteryKey =
   | "hexlord" | "starseer" | "nightblade" | "ironknight" | "duskwarden" | "truthseeker"
   | "bonelord" | "soulbinder" | "pitfighter" | "spiritcaller" | "pathfinder" | "stormcaller";
 
-/** Percent changes. attack: strength and attack; defense: agility and defense; magic: spell power (spells come next). */
+/** Percent changes. attack: the attack stat only; defense: the defense stat only (strength and agility stay as they are); magic: spell power. */
 export type ClassBonus = { attack: number; defense: number; magic: number };
 
 export type Trainer = { name: string; x: number; y: number };
@@ -254,11 +254,10 @@ export function bonusLine(b: ClassBonus) {
   return [part(b.attack, "attack"), part(b.defense, "defense"), part(b.magic, "magic power")].filter(Boolean).join(", ");
 }
 
-/** Fighting stats after the class bonus: attack% on strength and attack, defense% on agility and defense. */
-export function withClass<T extends { strength: number; attack: number; agility: number; defense: number }>(f: T, b: ClassBonus): T {
-  const a = 1 + b.attack / 100;
-  const d = 1 + b.defense / 100;
-  return { ...f, strength: Math.round(f.strength * a), attack: Math.round(f.attack * a), agility: Math.round(f.agility * d), defense: Math.round(f.defense * d) };
+/** Fighting stats after the class bonus: attack% on attack only, defense% on defense only (owner's word: strength and agility
+ * stay as they are, so a class's bonus no longer moves hit chance, misses or crits). */
+export function withClass<T extends { attack: number; defense: number }>(f: T, b: ClassBonus): T {
+  return { ...f, attack: Math.round(f.attack * (1 + b.attack / 100)), defense: Math.round(f.defense * (1 + b.defense / 100)) };
 }
 
 /** The hero's mark on the mini map: one sign per class (a mastery has its own, below). */
