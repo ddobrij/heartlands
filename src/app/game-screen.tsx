@@ -959,7 +959,6 @@ function Here({
           <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
         )}
         {messages}
-        {kit}
         {house(true)}
         <Divider />
         <Menu>
