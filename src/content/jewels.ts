@@ -71,7 +71,7 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   prospecting: "Prospecting counts this many points higher: bigger nuggets (the skill itself grows as before)",
   mining: "Mining counts this many points higher: fewer misses in ore mines (the skill itself grows as before)",
   delving: "Delving counts this many points higher: fewer misses in gem mines (the skill itself grows as before)",
-  herbalism: "Herbalism counts this many points higher: herbs found more often, rarer herbs sooner (the skill itself grows as before)",
+  herbalism: "Herbalism counts this many points higher: picked herbs grow back sooner (the skill itself grows as before)",
   woodcutting: "Woodcutting counts this many points higher: better wood sooner (the skill itself grows as before)",
   fishing: "Fishing counts this many points higher: shorter waits and rarer catches (the skill itself grows as before)",
   alchemy: "Alchemy counts this many points higher: brews and vials fail less (the skill itself grows as before)",

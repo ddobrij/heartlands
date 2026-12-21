@@ -38,10 +38,10 @@ export function herbChance(skill: number) {
   return Math.min(NATURE.herbChanceMax, NATURE.herbChanceBase + skill);
 }
 
-/** Wild herbs: better ones grow far from the capital and need more skill to spot. */
+/** Wild herbs: which herb you get depends only on the distance from the capital (Herbalism only speeds up regrowth). */
 export function gatherHerb(skill: number, distance: number, rng: Rng, grow = skill): Find {
   if (!rng.chance(herbChance(skill))) return { item: null, skillUp: false };
-  const herb = pickWeighted(HERBS.filter((h) => distance >= h.minDistance && skill >= h.minSkill), rng);
+  const herb = pickWeighted(HERBS.filter((h) => distance >= h.minDistance), rng);
   return { item: herb.item, skillUp: rng.chance(herbUpChance(grow)) };
 }
 

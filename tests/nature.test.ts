@@ -30,9 +30,12 @@ describe("nature", () => {
     expect(herbUpChance(2000)).toBe(0);
     expect(gatherHerb(100, 5, top).item).toBe("ergot");
     expect(gatherHerb(100, 200, top).item).toBe("male_fern");
+    // Which herb comes depends only on the distance: skill 1 and skill 2000 get the same herbs.
     for (let i = 1; i <= 2000; i += 7) {
-      const h = gatherHerb(10, 200, { int: (min: number, max: number) => Math.min(max, min + i), chance: () => true }).item;
-      expect(HERBS.find((x) => x.item === h)!.minSkill).toBeLessThanOrEqual(10); // low skill can't spot rare herbs
+      const rng = () => ({ int: (min: number, max: number) => Math.min(max, min + i), chance: () => true });
+      expect(gatherHerb(1, 200, rng()).item).toBe(gatherHerb(2000, 200, rng()).item);
+      const near = gatherHerb(2000, 5, rng()).item;
+      expect(HERBS.find((x) => x.item === near)!.minDistance).toBeLessThanOrEqual(5);
     }
     expect(chopTree(10, 0, top).item).toBe("birch_log"); // no nuts from ordinary trees
     expect(chopTree(100, 200, top).item).toBe("ironwood_log");

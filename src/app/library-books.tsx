@@ -436,7 +436,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         chopping. Near every city lie a herb glade and a grove ({3} × {3} tiles) where every tile has them; they are marked on the map.
       </Small>
       <Small>
-        A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes, a felled tree in {NATURE.treeRegrowMinutes}, whatever your skill.
+        A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes up to Herbalism 10; every point above takes 0.5% off that time (about 8 minutes at
+        50, 6½ at 100, 4 at 200, 1 minute from 468; rings and amulets of the trade count too). Which herb you find depends only on how far from the capital you are, not on the skill. A
+        felled tree grows back in {NATURE.treeRegrowMinutes} minutes, whatever your skill.
       </Small>
       <Small>
         Herbs and nuts can be eaten straight from the bag: a herb gives its own power (health, mana, stamina, or attack or defense for the next fight), a

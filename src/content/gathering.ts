@@ -26,7 +26,7 @@ export const SKILLS: Record<SkillKey, { name: string; description: string }> = {
   prospecting: { name: "Prospecting", description: "Digging gold out of the diggings. More skill, bigger nuggets." },
   mining: { name: "Mining", description: "Breaking ore in the mine. More skill, fewer misses." },
   delving: { name: "Delving", description: "Cutting tiny gems, shards and rune stones out of the gem mines." },
-  herbalism: { name: "Herbalism", description: "Finding wild herbs. Better herbs grow far from the capital." },
+  herbalism: { name: "Herbalism", description: "Picked herbs grow back sooner. Which herbs you find depends only on how far from the capital you are." },
   woodcutting: { name: "Woodcutting", description: "Felling trees in forests and woods." },
   fishing: { name: "Fishing", description: "Fishing in the Brightwater. More skill, shorter waits and rarer catches." },
 };
