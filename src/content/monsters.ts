@@ -666,6 +666,9 @@ export const COMBAT = {
   missBase: 1,
   missMin: 0,
   missMax: 25,
+  /** A hero's own hit chance (%), before the foe dodges: hitFloor + (100 − hitFloor) × agility / strength, at most hitMax. Monsters always hit. */
+  hitFloor: 40,
+  hitMax: 99,
   /** Critical hit: base + √(attacker strength) − √(defender strength), within limits. */
   critBase: 1,
   critMax: 25,

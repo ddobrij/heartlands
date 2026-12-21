@@ -36,7 +36,7 @@ import { manaPeriod, manaRegen } from "./character-view";
 import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
 import { activePet, canTame, petLeavesAt, tameChance } from "./taming";
 import { skillUpChance, skillUpXp } from "./gathering";
-import { strike } from "./combat";
+import { hitChance, strike } from "./combat";
 import { Gone, releaseAnimal, takeAnimal } from "./street";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -196,6 +196,8 @@ export function armed(character: Character, hp: number, arrows = 0) {
   const def = 1 + (aura.defense ?? 0) / 100;
   return {
     ...fighter,
+    // Hit chance from strength and agility with gear and class, before auras and forms.
+    hit: hitChance(fighter.strength, fighter.agility),
     attack: Math.round(fighter.attack * atk),
     strength: Math.round(fighter.strength * atk),
     defense: Math.round(fighter.defense * def),

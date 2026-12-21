@@ -81,6 +81,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Defense and Agility: the foe&apos;s blow is cut by a random number between them. Agility also makes foes miss more and helps you run away. A
           point of Agility adds 5 to both.
         </P>
+        <P>
+          Keep strength and agility close: the more strength outweighs agility, the more often your blows go wide. Hit chance: {COMBAT.hitFloor}% +{" "}
+          {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%.
+        </P>
         <P>Energy: spell power. Every {SPELL_RULES.energyDivisor} Energy makes your spells hit and heal one time stronger (×2 at {SPELL_RULES.energyDivisor}, ×3 at {SPELL_RULES.energyDivisor * 2}). Each point adds 5.</P>
         <P>
           Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds{" "}

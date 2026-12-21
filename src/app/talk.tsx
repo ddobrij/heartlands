@@ -952,6 +952,11 @@ function Book({ book }: { book: BookKey }) {
             the defense between agility and defense. A blow can miss: {COMBAT.missBase}% + √(foe&apos;s agility) − √(your agility), at most {COMBAT.missMax}%. It can be critical:
             {COMBAT.critBase}% + √(your strength) − √(foe&apos;s strength), at most {COMBAT.critMax}% (×{COMBAT.critMultiplier}).
           </P>
+          <P>
+            Before that, your own blow can go wide: the more your strength outweighs your agility, the more often. Your hit chance is {COMBAT.hitFloor}% +{" "}
+            {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%: equal strength and agility hit almost always, strength alone only{" "}
+            {COMBAT.hitFloor}% of the time.
+          </P>
           <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit. A tamed pet fights beside you, even against the Horned Champion.</P>
           <P>
             In a fight the menu goes top to bottom: Attack, the spell box (choose a spell or strike, then Cast), Tame, Run away. See «Spells and

@@ -176,3 +176,32 @@ describe("bow critical hits", () => {
     expect(seen[1] - seen[3]).toBe(10);
   });
 });
+
+describe("a hero's hit chance (strength against agility)", () => {
+  it("is 40% + 60% × agility / strength, at most 99%", async () => {
+    const { hitChance } = await import("@/server/game/combat");
+    expect(hitChance(1000, 0)).toBe(40);
+    expect(hitChance(1000, 500)).toBe(70);
+    expect(hitChance(1000, 1000)).toBe(99);
+    expect(hitChance(100, 5000)).toBe(99);
+    expect(Math.round(hitChance(2178, 482))).toBe(53);
+  });
+
+  it("comes before the foe's dodge; monsters have none", async () => {
+    const { missChance } = await import("@/server/game/combat");
+    const foe = { strength: 100, attack: 100, agility: 100, defense: 100 };
+    const me = { strength: 100, attack: 100, agility: 100, defense: 100 };
+    expect(missChance(me, foe)).toBe(1); // dodge only
+    expect(missChance({ ...me, hit: 50 }, foe)).toBeCloseTo(50.5); // 100 − 50 × 0.99
+  });
+
+  it("an armed hero carries it, a monster's blow does not", async () => {
+    const seen: number[] = [];
+    const rng = { int: (a: number) => a, chance: (p: number) => (seen.push(p), false) };
+    strike({ strength: 1000, attack: 1000, agility: 0, defense: 0, hit: 40 }, { strength: 10, attack: 10, agility: 0, defense: 0 }, rng);
+    expect(seen[0]).toBeGreaterThanOrEqual(60);
+    seen.length = 0;
+    strike({ strength: 1000, attack: 1000, agility: 0, defense: 0 }, { strength: 10, attack: 10, agility: 0, defense: 0 }, rng);
+    expect(seen[0]).toBeLessThan(25);
+  });
+});

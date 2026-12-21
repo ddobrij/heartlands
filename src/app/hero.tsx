@@ -16,7 +16,7 @@ import { formatCoords } from "@/server/game/world";
 import { ITEMS } from "@/content/items";
 import { TRADERS, TRADER_GROUPS, type TraderGroup } from "@/content/quests";
 import type { CharacterView } from "@/server/game/character-view";
-import { blowOdds } from "@/server/game/combat";
+import { blowOdds, hitChance } from "@/server/game/combat";
 import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
 import { THEMES, currentTheme, setTheme, type Theme } from "./theme";
@@ -96,10 +96,11 @@ const WILD: MonsterKey[] = [...new Set(WILD_ZONES.flatMap((z) => z.monsters))];
 
 function AttackCalc({ c }: { c: CharacterView }) {
   const [key, setKey] = useState<MonsterKey>(WILD[0]);
-  const me = withClass(
+  const raw = withClass(
     { strength: c.strength + c.gearBonus.strength, attack: c.attack + c.gearBonus.attack, agility: c.agility + c.gearBonus.agility, defense: c.defense + c.gearBonus.defense },
     c.classBonus,
   );
+  const me = { ...raw, hit: hitChance(raw.strength, raw.agility) };
   const m = MONSTERS[key];
   const mine = blowOdds(me, m);
   const theirs = blowOdds(m, me);

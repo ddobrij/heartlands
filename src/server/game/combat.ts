@@ -31,12 +31,22 @@ export type Fighter = {
   reflect?: number;
   /** Only this share (%) of damage gets through (monsters with a hard hide). */
   hide?: number;
+  /** A hero's own hit chance (%) before the foe dodges (see hitChance); monsters have none and always hit. */
+  hit?: number;
 };
 
-/** Chance (%) that `def` dodges a blow of `att`. */
+/** A hero's own hit chance (%): the more strength outweighs agility, the more blows go wide. */
+export function hitChance(strength: number, agility: number) {
+  const ratio = Math.max(0, agility) / Math.max(1, strength);
+  return Math.min(COMBAT.hitMax, COMBAT.hitFloor + (100 - COMBAT.hitFloor) * ratio);
+}
+
+/** Chance (%) that a blow of `att` misses: the hero's own hit chance first, then `def` dodges. */
 export function missChance(att: Fighter, def: Fighter) {
   const base = clamp(COMBAT.missBase + root(def.agility) - root(att.agility), COMBAT.missMin, COMBAT.missMax);
-  return Math.max(0, base - (att.accuracy ?? 0) * SPECIAL.accuracyMiss);
+  const dodge = Math.max(0, base - (att.accuracy ?? 0) * SPECIAL.accuracyMiss);
+  if (att.hit === undefined) return dodge;
+  return 100 - (att.hit * (100 - dodge)) / 100;
 }
 
 /** Chance (%) of a critical hit. */
@@ -154,7 +164,7 @@ export function attackRound(
   }
   if (left > 0 && helper) {
     const k = helper.share / 100;
-    const hit = strike({ ...player, attack: Math.round(player.attack * k), strength: Math.round(player.strength * k) }, m, rng);
+    const hit = strike({ ...player, attack: Math.round(player.attack * k), strength: Math.round(player.strength * k), hit: undefined }, m, rng);
     log.push(hit.result === "miss" ? `Your ${helper.name} misses.` : `Your ${helper.name} hits the ${m.name} for ${hit.damage}.`);
     left = Math.max(0, left - hit.damage);
   }
