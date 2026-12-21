@@ -5,7 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
-import { JEWELS, RECIPES } from "@/content/jewels";
+import { JEWELS, RECIPES, recipeId } from "@/content/jewels";
 import {
   ENHANCED_TEXT,
   ONE_OF_A_KIND,
@@ -173,7 +173,7 @@ export function Jeweller({ c, busy, act, messages }: Props) {
             const parts = Object.entries(r.parts);
             const ready = c.skills.jewelcraft >= r.skill && parts.every(([k, n]) => (c.items.find((i) => i.key === k)?.quantity ?? 0) >= n);
             return (
-              <div key={r.make}>
+              <div key={recipeId(r)}>
                 <p>
                   <span className="text-amber-300">{def.name}</span>{" "}
                   <span className="text-zinc-500">
@@ -193,11 +193,11 @@ export function Jeweller({ c, busy, act, messages }: Props) {
                   <span className={c.skills.jewelcraft >= r.skill ? "text-zinc-500" : "text-red-400"}> · Jewelcraft {r.skill}</span>
                 </p>
                 {ready && (
-                  <Act onClick={() => run(`rec:${r.make}`, { action: "recipe", make: r.make })} disabled={busy}>
+                  <Act onClick={() => run(`rec:${recipeId(r)}`, { action: "recipe", make: recipeId(r) })} disabled={busy}>
                     » make it
                   </Act>
                 )}
-                {here(`rec:${r.make}`)}
+                {here(`rec:${recipeId(r)}`)}
               </div>
             );
           })}
@@ -296,7 +296,7 @@ function ShardUse({ k, have, jewelcraft, busy, run }: { k: string; have: number;
       </span>
     );
   return (
-    <Act onClick={() => run(`gem:${k}`, { action: "recipe", make: grow.make })} disabled={busy || have < need}>
+    <Act onClick={() => run(`gem:${k}`, { action: "recipe", make: recipeId(grow) })} disabled={busy || have < need}>
       » {need} → {name}
     </Act>
   );

@@ -448,6 +448,9 @@ export const ITEMS = {
   soul_of_a_unicorn: { name: "Soul of a Unicorn", description: "Moonlight caught in silver.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { life: 100, mana: 100 } } },
   soul_of_a_dragon: { name: "Soul of a Dragon", description: "Golden eyes open inside the stone, then close.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { agility: 100 } } },
   soul_of_a_demon: { name: "Soul of a Demon", description: "It whispers of power and takes your magic as the price.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { strength: 150, mana: -150 } } },
+  soul_of_a_saint: { name: "Soul of a Saint", description: "Five souls of the bright creatures in one stone. It keeps you alive and your magic full.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { life: 150, mana: 150 } } },
+  tariels_stone: { name: "Tariel's Stone", description: "Five souls set in one clear stone. The hand that holds it is strong and quick.", price: 8000, group: "artifact", wear: { slot: "amulet", level: 60, bonus: { strength: 150, agility: 150 } } },
+  soul_of_a_devil: { name: "Soul of a Devil", description: "A demon's soul leads four others. It strikes hard and fears no blow.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { attack: 250, defense: 250 } } },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemKey = keyof typeof ITEMS;

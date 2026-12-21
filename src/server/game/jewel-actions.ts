@@ -1,6 +1,6 @@
 import "server-only";
 import { ITEMS, type ItemKey } from "@/content/items";
-import { ARTIFACT_SLOTS, JEWELS, RECIPES, type ArtifactSlot } from "@/content/jewels";
+import { ARTIFACT_SLOTS, JEWELS, RECIPES, recipeId, type ArtifactSlot } from "@/content/jewels";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
@@ -42,7 +42,7 @@ export async function jeweller(request: Request) {
   const lucky = await luckyRngFor(character);
   if (body.action === "carve" || body.action === "sign") return runework(character, body);
   if (body.action === "recipe") {
-    const r = RECIPES.find((x) => x.make === body.make);
+    const r = RECIPES.find((x) => recipeId(x) === body.make);
     if (!r) return jsonError("Unknown recipe.", 400);
     if (character.jewelcraft < r.skill) return jsonError(`You need Jewelcraft ${r.skill}.`, 400);
     const log = [`You set every piece in its place... ${ITEMS[r.make as ItemKey].name} is ready!`];

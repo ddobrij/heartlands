@@ -98,7 +98,7 @@ describe("runes and signatures", () => {
   });
 });
 
-import { RECIPES } from "@/content/jewels";
+import { RECIPES, recipeId } from "@/content/jewels";
 
 describe("rare recipes", () => {
   it("every recipe uses real items and makes a wearable artifact", () => {
@@ -107,6 +107,12 @@ describe("rare recipes", () => {
       expect(made?.wear).toBeDefined();
       for (const k of Object.keys(r.parts)) expect(ITEMS[k as keyof typeof ITEMS]).toBeDefined();
     }
+  });
+
+  it("every recipe has its own id, so a second recipe for a thing can be picked", () => {
+    const ids = RECIPES.map(recipeId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(RECIPES.filter((r) => r.make === "soul_of_an_angel").map(recipeId)).toEqual(["soul_of_an_angel", "angel_from_seraphs"]);
   });
 });
 

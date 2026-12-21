@@ -111,8 +111,11 @@ export type ArtifactKind = "ring" | "bracelet" | "amulet";
 export type ArtifactSlot = "art1" | "art2" | "art3";
 export const ARTIFACT_SLOTS: ArtifactSlot[] = ["art1", "art2", "art3"];
 
-/** Rare recipes at the Jeweller: exact ingredients, a Jewelcraft minimum; they always work. */
-export const RECIPES: { make: string; skill: number; parts: Record<string, number> }[] = [
+/** Rare recipes at the Jeweller: exact ingredients, a Jewelcraft minimum; they always work.
+ *  `id` only when a thing has a second recipe (the first one is known by `make`). */
+export type Recipe = { id?: string; make: string; skill: number; parts: Record<string, number> };
+export const recipeId = (r: Recipe) => r.id ?? r.make;
+export const RECIPES: Recipe[] = [
   { make: "crystal_of_creation", skill: 40, parts: { tiny_ruby: 1, tiny_pearl: 1, tiny_emerald: 1, tiny_topaz: 1, tiny_obsidian: 1, tiny_diamond: 1 } },
   { make: "hunters_trophy", skill: 40, parts: { wolf_pelt: 2, bear_pelt: 2, troll_hide: 2, lynx_pelt: 1 } },
   { make: "seaglass_circlet", skill: 60, parts: { tiny_aquamarine: 3, river_pearl: 2 } },
@@ -139,6 +142,11 @@ export const RECIPES: { make: string; skill: number; parts: Record<string, numbe
   { make: "soul_of_a_phoenix", skill: 100, parts: { heart_of_a_phoenix: 5 } },
   { make: "soul_of_a_unicorn", skill: 100, parts: { heart_of_a_unicorn: 5 } },
   { make: "soul_of_a_dragon", skill: 100, parts: { heart_of_a_dragon: 5 } },
+  // Souls together (owner's word, 2026-12-22): one of each named soul.
+  { id: "angel_from_seraphs", make: "soul_of_an_angel", skill: 100, parts: { soul_of_a_seraph: 5 } },
+  { make: "tariels_stone", skill: 120, parts: { soul_of_an_angel: 1, soul_of_a_seraph: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
+  { make: "soul_of_a_saint", skill: 150, parts: { soul_of_a_seraph: 1, soul_of_an_angel: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
+  { make: "soul_of_a_devil", skill: 150, parts: { soul_of_a_demon: 1, soul_of_a_dragon: 1, soul_of_a_unicorn: 1, soul_of_a_phoenix: 1, soul_of_a_seraph: 1 } },
 ];
 
 /** Breaking a worn artifact at the Jeweller: gems of its main stone and shards, by its level. */
