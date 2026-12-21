@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDGE, MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
+import { EDGE, MONSTERS, STRONG, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { rollEncounter } from "@/server/game/combat";
 import { COMPANION } from "@/content/taming";
 
@@ -35,5 +35,23 @@ describe("fiends of the map's edge", () => {
     const noCompanion = { int: (a: number) => a, chance: (p: number) => p !== COMPANION.appearChance };
     expect(fiends.has(rollEncounter(279, 0, noCompanion, false, 500)!)).toBe(false);
     expect(fiends.has(rollEncounter(0, -290, noCompanion, false, 500)!)).toBe(true);
+  });
+});
+
+describe("strong monsters of levels 10–39", () => {
+  it("five of every level, EDGE.might times stronger, each in the belt of its level among ordinary monsters", () => {
+    expect(STRONG).toHaveLength(150);
+    for (let level = 10; level <= 39; level++) {
+      expect(STRONG.filter((k) => MONSTERS[k].level === level), `level ${level}`).toHaveLength(5);
+    }
+    for (const k of STRONG) {
+      const zones = WILD_ZONES.filter((z) => z.monsters.includes(k));
+      expect(zones, k).toHaveLength(1);
+      const ordinary = zones[0].monsters.filter((m) => !STRONG.includes(m) && MONSTERS[m].level === MONSTERS[k].level);
+      expect(ordinary.length, k).toBeGreaterThanOrEqual(4);
+    }
+    // A level-30 balanced one against the ordinary balanced level-30 build.
+    const plainHp = Math.round(18 * 30 * 1.3);
+    expect(Math.abs(MONSTERS.bandit_king.hp - plainHp * EDGE.might)).toBeLessThanOrEqual(1);
   });
 });
