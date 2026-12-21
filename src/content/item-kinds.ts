@@ -38,8 +38,8 @@ export function itemKind(key: string): ItemKind {
   const def = (ITEMS as Record<string, ItemDef>)[key];
   if (!def) return "other";
   if (key === "rune_stone" || key.startsWith("rune_")) return "rune";
-  // Shards are crystals even when worn (luck and knowledge go on as an amulet).
-  if (def.gem || key.startsWith("shard_of_") || key === "crystal_shard" || key === "tiny_aquamarine") return "gem";
+  // Shards are crystals even when worn (luck and knowledge go on as an amulet); so are the stones, boulders and rocks they grow into.
+  if (def.gem || key.startsWith("shard_of_") || /^(stone|boulder|rock)_of_(knowledge|luck)$/.test(key) || key === "crystal_shard" || key === "tiny_aquamarine") return "gem";
   if (def.wear) return "jewel";
   if (def.group === "scroll") return "scroll";
   if (def.group === "potion") return "potion";
