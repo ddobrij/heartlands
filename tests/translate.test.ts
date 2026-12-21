@@ -128,3 +128,13 @@ describe("news of 2026-12-21 (new hit chance)", async () => {
     expect(makeTranslator(RU)("Realm news: a new hit chance, Maelis's gift is longer")).toBe("Новости королевства: новая меткость, дар Маэлиса продлён");
   });
 });
+
+describe("news of 2026-12-22 (class percent, crafts)", async () => {
+  const { ES } = await import("@/lib/i18n/es");
+  const NEWS = "Hear ye, heroes!\n\n⚔️ The class percent now works on attack and defense only\nUntil now the class percent raised not only attack and defense, but strength and agility too. From today it works on attack and defense only; strength and agility stay as they are. So hit chance, misses and critical hits no longer depend on the class.\nExample: a Wildborn's +20% attack raises attack by 20% and leaves strength alone.\n\n📖 There is time to reset your points\nYour best spread of points may have changed, so Maelis the Unbinder will reset your stat points for free until 23 December, 23:00 GMT+8 (18:00 Moscow time). Your class, mastery and gold stay with you.\n⚠️ Before the reset: your stamina goes back to the starting one, and your bag shrinks with it. Put spare things in the bank or your house first.\n\n🔨 The furrier and the weaponsmith are fixed\n- Gear made at a workshop now upgrades with any materials of its kind: any pelts; any ores for weapons and armour. No need to repeat the recipe.\n- Forged and sewn gear has no +2000 cap any more. A piece can be upgraded 5 times: a sword +400 grows to +2400.\n- The upgrade chance is never below 10% now.\n\n💍 See what crafted gear gives\nRings, bracelets and amulets of the trades now show on the hero. In the Skills list a green +N from worn things stands next to the total. You see it in the mine, at fishing, when gathering herbs, in the Alchemist's Lab, and for Hunting and Ripper too.\n\nGood luck on the roads!";
+  it("is shown whole in Russian and Spanish", () => {
+    expect(makeTranslator(RU)(NEWS)?.startsWith("Слушайте, герои!")).toBe(true);
+    expect(makeTranslator(ES)(NEWS)?.startsWith("¡Oíd, héroes!")).toBe(true);
+    expect(makeTranslator(RU)("Realm news: class percent, crafts, a free reset")).toBe("Новости королевства: процент класса, ремёсла, бесплатный сброс");
+  });
+});
