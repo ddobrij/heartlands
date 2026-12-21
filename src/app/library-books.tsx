@@ -22,7 +22,7 @@ const XP_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) =>
 import { BUILDINGS, CITIES, PLACES, TOWN_BUILDINGS } from "@/content/world";
 import { NATURE, NUT_GROVE, PATCHES, WILD_SPOT_EVERY } from "@/content/nature";
 import { CLAN } from "@/content/clans";
-import { CASTLE_KEYS, GUARDS, SIEGE } from "@/content/castles";
+import { CASTLE_KEYS, CASTLE_TRAVEL_STAMINA, GUARDS, SIEGE } from "@/content/castles";
 import { HOUSE } from "@/content/houses";
 import { BAG } from "@/content/bag";
 import { STARTING_STATS } from "@/content/character";
@@ -543,6 +543,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         On the city map an empty house is a dim ⌂, somebody&apos;s house is red and your own is green. The owner and key holders go inside: the street, its
         animals and the roads are not seen from there until you go out.
       </Small>
+      <Small>
+        A friend or a tenant with a key travels to that house from anywhere for {HOUSE.homeStamina} stamina, just like the owner (Teleport).
+      </Small>
       <H>Castles</H>
       <Small>
         {CASTLE_KEYS.length} castles stand on the map, levels 1 to {CASTLE_KEYS.length}. The clan that holds a castle gives every member luck equal to its
@@ -553,6 +556,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         Sieges: one hour a day, all castles at once, a different hour each weekday. Clan heroes from level {SIEGE.minLevel} break the gate first, then
         the citadel (level × {SIEGE.hpPerLevel.toLocaleString("en")} health each); archers on the walls shoot back. The clan whose hero breaks the citadel
         takes the castle. Defenders mend the walls: +{SIEGE.repairHp} for {SIEGE.repairGold} gold. Every siege starts with whole walls.
+      </Small>
+      <Small>
+        Members of the clan that holds a castle travel to its walls from anywhere for {CASTLE_TRAVEL_STAMINA} stamina (Teleport).
       </Small>
       <Small>
         <span>{`Guards: the leader and officers of the clan that holds a castle hire up to ${GUARDS.max} guards for a week, castle level × ${GUARDS.pricePerLevel.toLocaleString("en")} gold each from the clan treasury (not during a siege). In a siege they stand at the gate and fight back; attackers must beat every guard before they can touch the gate. A captured castle loses its guards.`}</span>

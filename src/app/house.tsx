@@ -47,6 +47,7 @@ export type HouseData = {
     level: number;
   }[];
   keys: {
+    id: string;
     city: CityKey;
     x: number;
     y: number;
@@ -386,15 +387,23 @@ export function HomeRoads({
           </Act>
         ))}
       </Menu>
-      {data.keys.map((k) => (
-        <p key={`${k.city}${k.x}${k.y}`} className="text-sm text-zinc-400">
-          🔑 {k.name ?? `${k.owner}'s house`}{" "}
-          <span className="text-zinc-500">
-            [{CITY_DEFS[k.city].name}, {formatCoords(k.x, k.y)}]
-            {k.until ? ` · until ${day(k.until)}` : ""}
-          </span>
-        </p>
-      ))}
+      {data.keys.length > 0 && (
+        <Menu>
+          {data.keys.map((k) => (
+            <Act
+              key={k.id}
+              onClick={() => act("/api/house", { action: "home", id: k.id })}
+              disabled={busy || c.stamina < HOUSE.homeStamina || !!c.insideMine}
+            >
+              » 🔑 {k.name ?? `${k.owner}'s house`}{" "}
+              <span className="text-zinc-500">
+                [{CITY_DEFS[k.city].name}, {formatCoords(k.x, k.y)}]
+                {k.until ? ` · until ${day(k.until)}` : ""}
+              </span>
+            </Act>
+          ))}
+        </Menu>
+      )}
     </div>
   );
 }

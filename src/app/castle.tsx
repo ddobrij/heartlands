@@ -4,11 +4,12 @@
 
 import { useSpellOrder } from "./spells";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CASTLES, GUARDS, SIEGE, SIEGE_DAYS, castleAt } from "@/content/castles";
+import { CASTLES, CASTLE_TRAVEL_STAMINA, GUARDS, SIEGE, SIEGE_DAYS, castleAt } from "@/content/castles";
 import { SPELLS, duelSpell, paysStamina, type SpellDef } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
+import { formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { Btn, ClanTag, Divider } from "./ui";
+import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
 
 export type CastlesData = {
   siege: { on: true; endsAt: string } | { on: false; startsAt: string };
@@ -230,6 +231,33 @@ export function ClanCastles({ data }: { data: CastlesData | undefined }) {
       ) : (
         <p className="text-zinc-500">Your clan holds no castle. Take one in a siege: see the World map.</p>
       )}
+    </div>
+  );
+}
+
+/** On the Teleport screen: the castles your clan holds, one step away. */
+export function CastleRoads({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
+  const { data } = useQuery({ queryKey: ["castles"], queryFn: () => getJson<CastlesData>("/api/castle") });
+  const ours = data?.castles.filter((k) => k.owner?.mine) ?? [];
+  if (ours.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="font-bold">Your clan&apos;s castles</h2>
+      <p className="text-sm text-zinc-500">{CASTLE_TRAVEL_STAMINA} stamina to the castle walls.</p>
+      <Menu>
+        {ours.map((k) => (
+          <Act
+            key={k.key}
+            onClick={() => act("/api/world/teleport", { castle: k.key })}
+            disabled={busy || c.stamina < CASTLE_TRAVEL_STAMINA || !!c.insideMine}
+          >
+            » 🏰 {k.name}{" "}
+            <span className="text-zinc-500">
+              [{formatCoords(k.x, k.y)}] · level {k.level}
+            </span>
+          </Act>
+        ))}
+      </Menu>
     </div>
   );
 }

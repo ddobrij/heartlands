@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CASTLES, CASTLE_KEYS, SIEGE, castleAt, castleHp, castleLuck, luckyChance, nextSiege, siegeNow } from "@/content/castles";
+import { CASTLES, CASTLE_KEYS, CASTLE_TRAVEL_STAMINA, SIEGE, castleAt, castleHp, castleLuck, luckyChance, nextSiege, siegeNow } from "@/content/castles";
 import { LANDMARKS } from "@/content/ahead";
 import { MONSTERS } from "@/content/monsters";
 import { worldTile } from "@/server/game/world";
+import { TELEPORT_STAMINA } from "@/content/world";
+import { RU } from "@/lib/i18n/ru";
+import { ES } from "@/lib/i18n/es";
 
 describe("castles", () => {
   it("eight castles, levels 1 to 8, luck and health grow with the level", () => {
@@ -85,5 +88,18 @@ describe("lucky dice", () => {
       if (r.chance(1)) secondHits++; // plain 1%
     }
     expect(firstHits).toBeGreaterThan(secondHits);
+  });
+
+  it("clan members travel to their castle for as much stamina as by a city map, in every language", () => {
+    expect(CASTLE_TRAVEL_STAMINA).toBe(TELEPORT_STAMINA);
+    for (const line of [
+      "Your clan's castles",
+      "The clan banner calls you home. You stand before the walls of {0}.",
+      "The key warms in your hand, and you stand at the door in {0}.",
+      "A friend or a tenant with a key travels to that house from anywhere for {0} stamina, just like the owner (Teleport).",
+    ]) {
+      expect(RU[line]).toBeTruthy();
+      expect(ES[line]).toBeTruthy();
+    }
   });
 });

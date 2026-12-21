@@ -8,6 +8,7 @@ import { loadView } from "./view";
 import { CAPITAL, CITY_DEFS, STAMINA_REGEN_SECONDS, TELEPORT_STAMINA, isCityKey } from "@/content/world";
 import { CITY_GATE, atBuilding, cityOf, worldTile } from "./world";
 import { regenSettle } from "./regen";
+import { CASTLES, CASTLE_TRAVEL_STAMINA, isCastleKey } from "@/content/castles";
 
 const ACTIONS = ["leave_city", "enter_city", "enter_mine", "leave_mine"] as const;
 type PlaceAction = (typeof ACTIONS)[number];
@@ -80,13 +81,14 @@ export async function buyMap(request: Request) {
   return Response.json({ character: await loadView(character.id), log: [`You buy the map of ${city.name}. Now you can travel there.`] });
 }
 
-/** POST /api/world/teleport — { city }: travel by map to a city's gate. */
+/** POST /api/world/teleport — { city }: travel by map to a city's gate; { castle }: to a castle your clan holds. */
 export async function teleport(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
   const { character, body } = loaded;
   if (character.fight) return jsonError("You are in a fight!", 400);
   if (character.insideMine) return jsonError("Climb out of the mine first.", 400);
+  if (body.castle !== undefined) return toCastle(character, body.castle);
   if (!isCityKey(body.city)) return jsonError("Where to?", 400);
   if (body.city !== CAPITAL && !character.travelMaps.includes(body.city)) {
     return jsonError("You need that city's map. The Cartographer sells them.", 400);
@@ -113,5 +115,43 @@ export async function teleport(request: Request) {
   return Response.json({
     character: await loadView(character.id, now),
     log: [`You unfold the map, and the road folds with it. You stand at the gate of ${CITY_DEFS[body.city].name}.`],
+  });
+}
+
+type Loaded = Exclude<Awaited<ReturnType<typeof loadAction>>, { error: Response }>;
+
+/** Step to the gate of a castle your clan holds (its tile in the wide world). */
+async function toCastle(character: Loaded["character"], key: unknown) {
+  if (!isCastleKey(key)) return jsonError("Which castle?", 400);
+  const castle = CASTLES[key];
+  if (!character.clanId) return jsonError("Only clan members travel to their clan's castle.", 400);
+  const row = await db.castle.findUnique({ where: { key }, select: { ownerClanId: true } });
+  if (!row || row.ownerClanId !== character.clanId) return jsonError(`Your clan does not hold ${castle.name}.`, 400);
+  const now = new Date();
+  if (character.inCity) {
+    const locked = cityLockLeft(character.cityLockUntil, now);
+    if (locked > 0) return jsonError(`After your defeat the guards keep you in the city: ${Math.ceil(locked / 60)} min more.`, 400);
+  }
+  const stamina = regenSettle(
+    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
+    now,
+    STAMINA_REGEN_SECONDS,
+  );
+  if (stamina.value < CASTLE_TRAVEL_STAMINA) return jsonError(`Travel takes ${CASTLE_TRAVEL_STAMINA} stamina. Rest a little.`, 400);
+  const updated = await db.character.updateMany({
+    where: { id: character.id, version: character.version },
+    data: {
+      inCity: false,
+      x: castle.x,
+      y: castle.y,
+      stamina: stamina.value - CASTLE_TRAVEL_STAMINA,
+      staminaUpdatedAt: stamina.updatedAt,
+      version: { increment: 1 },
+    },
+  });
+  if (updated.count !== 1) return jsonError("Too fast — try again.", 409);
+  return Response.json({
+    character: await loadView(character.id, now),
+    log: [`The clan banner calls you home. You stand before the walls of ${castle.name}.`],
   });
 }

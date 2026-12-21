@@ -27,6 +27,7 @@ import { Auction } from "./auction";
 import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
+import { CastleRoads } from "./castle";
 import { Storage } from "./storage";
 import { Field, when } from "./talk";
 import { Act, AmountPicker, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
@@ -1210,6 +1211,7 @@ export function Teleport({ c, busy, act, messages }: Props) {
         ))}
       </Menu>
       <HomeRoads c={c} busy={busy} act={act} />
+      <CastleRoads c={c} busy={busy} act={act} />
       {places.length === 1 && (
         <p className="text-sm text-zinc-500">
           Buy maps of other cities at the Cartographer [2S / 3W] in any city.

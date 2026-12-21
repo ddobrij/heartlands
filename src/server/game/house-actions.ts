@@ -188,6 +188,7 @@ export async function getHouse() {
     keys: keys
       .filter((k) => k.house.owner)
       .map((k) => ({
+        id: k.house.id,
         city: k.house.city,
         x: k.house.x,
         y: k.house.y,
@@ -767,17 +768,24 @@ async function buy(
   });
 }
 
-/** Walk home from anywhere, like travelling by map. */
+/** Walk home from anywhere, like travelling by map: to your own house or to one you hold a key to. */
 async function goHome(character: Character, id: unknown) {
   if (character.insideMine)
     return jsonError("Climb out of the mine first.", 400);
   if (typeof id !== "string") return jsonError("Which house?", 400);
+  const now = new Date();
   const house = await db.house.findFirst({
-    where: { id, ownerId: character.id },
+    where: {
+      id,
+      ownerId: { not: null },
+      OR: [
+        { ownerId: character.id },
+        { keys: { some: { characterId: character.id, ...liveKey(now) } } },
+      ],
+    },
   });
   if (!house || !isCityKey(house.city))
-    return jsonError("That is not your house.", 404);
-  const now = new Date();
+    return jsonError("You have no key to that house.", 404);
   const stamina = regenSettle(
     {
       value: character.stamina,
@@ -802,7 +810,9 @@ async function goHome(character: Character, id: unknown) {
       staminaUpdatedAt: stamina.updatedAt,
     });
     return [
-      `You take the short way home and stand at your door in ${where(house)}.`,
+      house.ownerId === character.id
+        ? `You take the short way home and stand at your door in ${where(house)}.`
+        : `The key warms in your hand, and you stand at the door in ${where(house)}.`,
     ];
   });
 }
