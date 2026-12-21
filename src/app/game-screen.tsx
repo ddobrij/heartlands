@@ -814,10 +814,10 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
       )}
       {!c.hiddenUi.includes("xp_line") && (
         <p className="text-amber-300" title="Experience">
-          ★ Level {c.level} ·{" "}
-          {c.xpForNextLevel
-            ? `${c.xpIntoLevel.toLocaleString("en")}/${c.xpForNextLevel.toLocaleString("en")} xp`
-            : "max level"}
+          {/* One text node: the translator rewrites it in place and never has to glue pieces together. */}
+          {`★ Level ${c.level} · ${
+            c.xpForNextLevel ? `${c.xpIntoLevel.toLocaleString("en")}/${c.xpForNextLevel.toLocaleString("en")} xp` : "max level"
+          }`}
         </p>
       )}
     </div>
