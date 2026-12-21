@@ -24,7 +24,7 @@ export type MonsterDef = {
 export const MONSTER_MIGHT = { fromLevel: 20, perLevel: 0.03 };
 
 /** The very edge of the map: from this many steps out only fiends live, `might` times stronger than other monsters of their level (experience and gold too). */
-export const EDGE = { from: 280, might: 2.1 };
+export const EDGE = { from: 280, might: 1.68 };
 
 /** Builds of wild monsters: multipliers on health, attack, agility and defense. */
 const SHAPES = {
