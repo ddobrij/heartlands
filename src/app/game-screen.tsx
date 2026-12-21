@@ -1150,15 +1150,6 @@ function Here({
           <span>» What&apos;s ahead</span>
         </Act>
       </Menu>
-      <p className="text-xs text-zinc-600">
-        {c.inCity
-          ? "Each step in the city costs 1 stamina. Street animals drop pelts and sometimes artifacts, but no experience. A killed animal comes back in 10 minutes."
-          : tile.safe
-            ? "No monsters here. Each step outside costs 1 stamina; monsters on the road give experience."
-            : "Each step costs 1 stamina. Monsters may attack — they give experience."}{" "}
-        Stamina does not come back by itself (food, drinks, elixirs, the inn);
-        health does only for a Wildborn, mana only for a Gravecaller (not their masteries).
-      </p>
     </>
   );
 }
