@@ -400,10 +400,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           A hero has three artifact slots (Hero → Equipment). Any ring, bracelet, amulet or even a plain gem fits into any of them: three rings or two
           alike bracelets are fine. A unique artifact (the rare recipes below and the Champion&apos;s Horn) can be worn only once.
         </P>
-        <P>Rare recipes always work with exact parts and enough Jewelcraft:</P>
+        <P>Rare recipes need exact parts and no Jewelcraft minimum: the chance is your Jewelcraft in % (at most 90%), and a failure breaks one part picked at random.</P>
         {RECIPES.map((r) => (
           <Small key={recipeId(r)}>
-            <span>{ITEMS[r.make as ItemKey].name}</span> <span>{`(Jewelcraft ${r.skill}):`}</span>{" "}
+            <span>{ITEMS[r.make as ItemKey].name}</span>:{" "}
             {Object.entries(r.parts).map(([k, q], i) => (
               <span key={k}>
                 {i > 0 && " + "}

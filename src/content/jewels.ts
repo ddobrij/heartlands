@@ -111,42 +111,43 @@ export type ArtifactKind = "ring" | "bracelet" | "amulet";
 export type ArtifactSlot = "art1" | "art2" | "art3";
 export const ARTIFACT_SLOTS: ArtifactSlot[] = ["art1", "art2", "art3"];
 
-/** Rare recipes at the Jeweller: exact ingredients, a Jewelcraft minimum; they always work.
+/** Rare recipes at the Jeweller: exact ingredients, no Jewelcraft minimum. As in the old game the chance is
+ *  the skill (at most combineMax, the same as for gems); a failure breaks one part picked at random.
  *  `id` only when a thing has a second recipe (the first one is known by `make`). */
-export type Recipe = { id?: string; make: string; skill: number; parts: Record<string, number> };
+export type Recipe = { id?: string; make: string; parts: Record<string, number> };
 export const recipeId = (r: Recipe) => r.id ?? r.make;
 export const RECIPES: Recipe[] = [
-  { make: "crystal_of_creation", skill: 40, parts: { tiny_ruby: 1, tiny_pearl: 1, tiny_emerald: 1, tiny_topaz: 1, tiny_obsidian: 1, tiny_diamond: 1 } },
-  { make: "hunters_trophy", skill: 40, parts: { wolf_pelt: 2, bear_pelt: 2, troll_hide: 2, lynx_pelt: 1 } },
-  { make: "seaglass_circlet", skill: 60, parts: { tiny_aquamarine: 3, river_pearl: 2 } },
-  { make: "lotus_charm", skill: 80, parts: { black_lotus: 3, shard_of_magic: 2, shard_of_life: 1 } },
-  { make: "wyrmheart_bracelet", skill: 100, parts: { drake_scale: 3, chimera_hide: 2, medium_ruby: 1 } },
-  { make: "starsteel_band", skill: 120, parts: { starsteel_ore: 3, moonsilver_ore: 3, small_diamond: 1 } },
-  { make: "crystal_of_storms", skill: 130, parts: { medium_topaz: 2, medium_pearl: 2, shard_of_magic: 2 } },
-  { make: "crystal_of_the_deep", skill: 140, parts: { medium_diamond: 2, medium_pearl: 2, sturgeon: 1 } },
-  { make: "crystal_of_fury", skill: 150, parts: { great_obsidian: 1, medium_emerald: 2, shard_of_life: 2 } },
-  { make: "crystal_of_eternity", skill: 170, parts: { great_ruby: 1, great_diamond: 1, river_pearl: 1, shard_of_knowledge: 2 } },
+  { make: "crystal_of_creation", parts: { tiny_ruby: 1, tiny_pearl: 1, tiny_emerald: 1, tiny_topaz: 1, tiny_obsidian: 1, tiny_diamond: 1 } },
+  { make: "hunters_trophy", parts: { wolf_pelt: 2, bear_pelt: 2, troll_hide: 2, lynx_pelt: 1 } },
+  { make: "seaglass_circlet", parts: { tiny_aquamarine: 3, river_pearl: 2 } },
+  { make: "lotus_charm", parts: { black_lotus: 3, shard_of_magic: 2, shard_of_life: 1 } },
+  { make: "wyrmheart_bracelet", parts: { drake_scale: 3, chimera_hide: 2, medium_ruby: 1 } },
+  { make: "starsteel_band", parts: { starsteel_ore: 3, moonsilver_ore: 3, small_diamond: 1 } },
+  { make: "crystal_of_storms", parts: { medium_topaz: 2, medium_pearl: 2, shard_of_magic: 2 } },
+  { make: "crystal_of_the_deep", parts: { medium_diamond: 2, medium_pearl: 2, sturgeon: 1 } },
+  { make: "crystal_of_fury", parts: { great_obsidian: 1, medium_emerald: 2, shard_of_life: 2 } },
+  { make: "crystal_of_eternity", parts: { great_ruby: 1, great_diamond: 1, river_pearl: 1, shard_of_knowledge: 2 } },
   // Knowledge (experience) and Luck (gold): five of a size make one of the next, worn as artifacts.
-  { make: "stone_of_knowledge", skill: 30, parts: { shard_of_knowledge: 5 } },
-  { make: "boulder_of_knowledge", skill: 60, parts: { stone_of_knowledge: 5 } },
-  { make: "rock_of_knowledge", skill: 100, parts: { boulder_of_knowledge: 5 } },
-  { make: "stone_of_luck", skill: 30, parts: { shard_of_luck: 5 } },
-  { make: "boulder_of_luck", skill: 60, parts: { stone_of_luck: 5 } },
-  { make: "rock_of_luck", skill: 100, parts: { boulder_of_luck: 5 } },
-  { make: "crystal_of_happiness", skill: 120, parts: { shard_of_knowledge: 1, stone_of_knowledge: 1, boulder_of_knowledge: 1, shard_of_luck: 1, stone_of_luck: 1, boulder_of_luck: 1 } },
-  { make: "lucky_sevens", skill: 100, parts: { fortunes_finch: 5 } },
+  { make: "stone_of_knowledge", parts: { shard_of_knowledge: 5 } },
+  { make: "boulder_of_knowledge", parts: { stone_of_knowledge: 5 } },
+  { make: "rock_of_knowledge", parts: { boulder_of_knowledge: 5 } },
+  { make: "stone_of_luck", parts: { shard_of_luck: 5 } },
+  { make: "boulder_of_luck", parts: { stone_of_luck: 5 } },
+  { make: "rock_of_luck", parts: { boulder_of_luck: 5 } },
+  { make: "crystal_of_happiness", parts: { shard_of_knowledge: 1, stone_of_knowledge: 1, boulder_of_knowledge: 1, shard_of_luck: 1, stone_of_luck: 1, boulder_of_luck: 1 } },
+  { make: "lucky_sevens", parts: { fortunes_finch: 5 } },
   // Five hearts of one creature make its soul.
-  { make: "soul_of_a_demon", skill: 100, parts: { heart_of_a_demon: 5 } },
-  { make: "soul_of_an_angel", skill: 100, parts: { heart_of_an_angel: 5 } },
-  { make: "soul_of_a_seraph", skill: 100, parts: { heart_of_a_seraph: 5 } },
-  { make: "soul_of_a_phoenix", skill: 100, parts: { heart_of_a_phoenix: 5 } },
-  { make: "soul_of_a_unicorn", skill: 100, parts: { heart_of_a_unicorn: 5 } },
-  { make: "soul_of_a_dragon", skill: 100, parts: { heart_of_a_dragon: 5 } },
+  { make: "soul_of_a_demon", parts: { heart_of_a_demon: 5 } },
+  { make: "soul_of_an_angel", parts: { heart_of_an_angel: 5 } },
+  { make: "soul_of_a_seraph", parts: { heart_of_a_seraph: 5 } },
+  { make: "soul_of_a_phoenix", parts: { heart_of_a_phoenix: 5 } },
+  { make: "soul_of_a_unicorn", parts: { heart_of_a_unicorn: 5 } },
+  { make: "soul_of_a_dragon", parts: { heart_of_a_dragon: 5 } },
   // Souls together (owner's word, 2026-12-22): one of each named soul.
-  { id: "angel_from_seraphs", make: "soul_of_an_angel", skill: 100, parts: { soul_of_a_seraph: 5 } },
-  { make: "tariels_stone", skill: 120, parts: { soul_of_an_angel: 1, soul_of_a_seraph: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
-  { make: "soul_of_a_saint", skill: 150, parts: { soul_of_a_seraph: 1, soul_of_an_angel: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
-  { make: "soul_of_a_devil", skill: 150, parts: { soul_of_a_demon: 1, soul_of_a_dragon: 1, soul_of_a_unicorn: 1, soul_of_a_phoenix: 1, soul_of_a_seraph: 1 } },
+  { id: "angel_from_seraphs", make: "soul_of_an_angel", parts: { soul_of_a_seraph: 5 } },
+  { make: "tariels_stone", parts: { soul_of_an_angel: 1, soul_of_a_seraph: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
+  { make: "soul_of_a_saint", parts: { soul_of_a_seraph: 1, soul_of_an_angel: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 } },
+  { make: "soul_of_a_devil", parts: { soul_of_a_demon: 1, soul_of_a_dragon: 1, soul_of_a_unicorn: 1, soul_of_a_phoenix: 1, soul_of_a_seraph: 1 } },
 ];
 
 /** Breaking a worn artifact at the Jeweller: gems of its main stone and shards, by its level. */

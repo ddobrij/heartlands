@@ -109,6 +109,10 @@ describe("rare recipes", () => {
     }
   });
 
+  it("no recipe has a Jewelcraft minimum (the chance is the skill)", () => {
+    for (const r of RECIPES) expect(r).not.toHaveProperty("skill");
+  });
+
   it("every recipe has its own id, so a second recipe for a thing can be picked", () => {
     const ids = RECIPES.map(recipeId);
     expect(new Set(ids).size).toBe(ids.length);

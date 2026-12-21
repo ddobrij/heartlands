@@ -44,14 +44,20 @@ export async function jeweller(request: Request) {
   if (body.action === "recipe") {
     const r = RECIPES.find((x) => recipeId(x) === body.make);
     if (!r) return jsonError("Unknown recipe.", 400);
-    if (character.jewelcraft < r.skill) return jsonError(`You need Jewelcraft ${r.skill}.`, 400);
-    const log = [`You set every piece in its place... ${ITEMS[r.make as ItemKey].name} is ready!`];
-    const data = grow(character, "jewelcraft", "Jewelcraft", log);
+    const ok = lucky.chance(combineChance(character.jewelcraft));
+    const parts = Object.keys(r.parts);
+    const broken = parts[serverRng.int(0, parts.length - 1)];
+    const log = ok
+      ? [`You set every piece in its place... ${ITEMS[r.make as ItemKey].name} is ready!`]
+      : [`Your hand slips: the ${ITEMS[broken as ItemKey].name} breaks. Try again.`];
+    const data = ok ? grow(character, "jewelcraft", "Jewelcraft", log) : {};
     try {
       await db.$transaction(async (tx) => {
         await saveCharacter(tx, character, data);
+        // All the parts must be there even when one breaks.
         await takeItems(tx, character.id, r.parts);
-        await giveItems(tx, character.id, { [r.make]: 1 });
+        if (ok) await giveItems(tx, character.id, { [r.make]: 1 });
+        else await giveItems(tx, character.id, { ...r.parts, [broken]: r.parts[broken] - 1 }, true);
       });
     } catch (err) {
       if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);

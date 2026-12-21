@@ -4977,4 +4977,8 @@ export const ES: Dict = {
   "Five souls set in one clear stone. The hand that holds it is strong and quick.": "Cinco almas en una piedra clara. La mano que la sostiene es fuerte y rápida.",
   "Soul of a Devil": "Alma de diablo",
   "A demon's soul leads four others. It strikes hard and fears no blow.": "El alma de un demonio guía a otras cuatro. Golpea fuerte y no teme ningún golpe.",
+  "Exact ingredients, any Jewelcraft. Success {0}%; a failure breaks one part picked at random, the rest stay.": "Ingredientes exactos, cualquier joyería. Éxito {0}%; un fallo rompe una parte al azar, las demás se quedan.",
+  "Rare recipes need exact parts and no Jewelcraft minimum: the chance is your Jewelcraft in % (at most 90%), and a failure breaks one part picked at random.": "Las recetas raras necesitan las partes exactas y ningún mínimo de joyería: la probabilidad es tu joyería en % (como máximo 90%), y un fallo rompe una parte al azar.",
+  "Your hand slips: the {0} breaks. Try again.": "Se te resbala la mano: {0} se rompe. Inténtalo de nuevo.",
+  "» {0} → {1} ({2}%)": "» {0} → {1} ({2}%)",
 };

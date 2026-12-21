@@ -167,11 +167,13 @@ export function Jeweller({ c, busy, act, messages }: Props) {
       {tab === "recipes" && (
         <>
           <p className="font-bold">Rare recipes</p>
-          <p className="text-xs text-zinc-500">Exact ingredients and enough Jewelcraft: a rare recipe always works.</p>
+          <p className="text-xs text-zinc-500">
+            Exact ingredients, any Jewelcraft. Success {combineChance(c.skills.jewelcraft)}%; a failure breaks one part picked at random, the rest stay.
+          </p>
           {RECIPES.map((r) => {
             const def = ITEMS[r.make as ItemKey] as ItemDef;
             const parts = Object.entries(r.parts);
-            const ready = c.skills.jewelcraft >= r.skill && parts.every(([k, n]) => (c.items.find((i) => i.key === k)?.quantity ?? 0) >= n);
+            const ready = parts.every(([k, n]) => (c.items.find((i) => i.key === k)?.quantity ?? 0) >= n);
             return (
               <div key={recipeId(r)}>
                 <p>
@@ -190,7 +192,6 @@ export function Jeweller({ c, busy, act, messages }: Props) {
                       </span>
                     );
                   })}
-                  <span className={c.skills.jewelcraft >= r.skill ? "text-zinc-500" : "text-red-400"}> · Jewelcraft {r.skill}</span>
                 </p>
                 {ready && (
                   <Act onClick={() => run(`rec:${recipeId(r)}`, { action: "recipe", make: recipeId(r) })} disabled={busy}>
@@ -289,15 +290,9 @@ function ShardUse({ k, have, jewelcraft, busy, run }: { k: string; have: number;
   if (!grow) return RECIPES.some((r) => k in r.parts) ? <span className="text-xs text-zinc-600">for rare recipes</span> : null;
   const need = (grow.parts as Record<string, number>)[k];
   const name = (ITEMS[grow.make as ItemKey] as ItemDef).name;
-  if (jewelcraft < grow.skill)
-    return (
-      <span className="text-zinc-600">
-        {need} → {name} <span className="text-xs text-red-400">· Jewelcraft {grow.skill}</span>
-      </span>
-    );
   return (
     <Act onClick={() => run(`gem:${k}`, { action: "recipe", make: recipeId(grow) })} disabled={busy || have < need}>
-      » {need} → {name}
+      » {need} → {name} ({combineChance(jewelcraft)}%)
     </Act>
   );
 }

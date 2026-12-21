@@ -4972,4 +4972,8 @@ export const RU: Dict = {
   "Five souls set in one clear stone. The hand that holds it is strong and quick.": "Пять душ в одном прозрачном камне. Рука, что держит его, сильна и быстра.",
   "Soul of a Devil": "Душа Дьявола",
   "A demon's soul leads four others. It strikes hard and fears no blow.": "Душа демона ведёт за собой четыре другие. Бьёт сильно и не боится ударов.",
+  "Exact ingredients, any Jewelcraft. Success {0}%; a failure breaks one part picked at random, the rest stay.": "Точные ингредиенты, любое ювелирное дело. Успех {0}%; при неудаче ломается одна случайная часть, остальные остаются.",
+  "Rare recipes need exact parts and no Jewelcraft minimum: the chance is your Jewelcraft in % (at most 90%), and a failure breaks one part picked at random.": "Редким рецептам нужны точные части, а не порог ювелирного дела: шанс равен ювелирному делу в % (не выше 90%), при неудаче ломается одна случайная часть.",
+  "Your hand slips: the {0} breaks. Try again.": "Рука дрогнула: {0} сломался. Попробуйте ещё раз.",
+  "» {0} → {1} ({2}%)": "» {0} → {1} ({2}%)",
 };
