@@ -23,6 +23,9 @@ export type MonsterDef = {
 /** Far monsters grow stronger: +3% of every stat for each level above 20. */
 export const MONSTER_MIGHT = { fromLevel: 20, perLevel: 0.03 };
 
+/** The very edge of the map: from this many steps out only fiends live, `might` times stronger than other monsters of their level (experience and gold too). */
+export const EDGE = { from: 280, might: 3 };
+
 /** Builds of wild monsters: multipliers on health, attack, agility and defense. */
 const SHAPES = {
   balanced: { hp: 1, attack: 1, agility: 1, defense: 1 },
@@ -310,6 +313,62 @@ export const MONSTERS = {
   elder_dragon: wild("Elder Dragon", 50, "A true dragon: wings, fire and a hoard to guard.", [{ item: "drake_scale", chance: 25 }], "brute"),
   lord_of_the_graves: wild("Lord of the Graves", 50, "A crown of bone over a host of the dead.", undefined, "balanced"),
   world_serpent: wild("World Serpent", 50, "Coils, scales and a bite full of poison.", undefined, "striker"),
+  // The very edge of the map (280–300 steps): fiends three times stronger than other monsters of their level, five of every level 40–50.
+  ash_fiend: fiend("Ash Fiend", 40, "Born in a burnt-out forest and still smouldering.", undefined, "balanced"),
+  grave_titan: fiend("Grave Titan", 40, "It climbed out of a hill that was really a tomb.", undefined, "brute"),
+  basalt_colossus: fiend("Basalt Colossus", 40, "A mountain that learned to walk, slowly and angrily.", undefined, "tank"),
+  edge_stalker: fiend("Edge Stalker", 40, "It hunts where the map ends and nobody looks back.", [{ item: "lynx_pelt", chance: 30 }], "swift"),
+  blood_harpy: fiend("Blood Harpy", 40, "Its scream opens wounds before its claws do.", undefined, "striker"),
+  cinder_wyvern: fiend("Cinder Wyvern", 41, "Its wings scatter live coals over the fields.", [{ item: "wyvern_hide", chance: 30 }], "striker"),
+  iron_behemoth: fiend("Iron Behemoth", 41, "Its shell has turned a hundred swords.", undefined, "tank"),
+  night_reaper: fiend("Night Reaper", 41, "It comes for the harvest, and you are the harvest.", undefined, "balanced"),
+  howling_fury: fiend("Howling Fury", 41, "A wolf made of wind and hate.", [{ item: "wolf_pelt", chance: 30 }], "swift"),
+  warlord_of_ruin: fiend("Warlord of Ruin", 41, "Every village he passes becomes a story about him.", undefined, "brute"),
+  abyssal_hydra: fiend("Abyssal Hydra", 42, "Nine heads, and every one is hungry.", [{ item: "chimera_hide", chance: 30 }], "brute"),
+  plague_wraith: fiend("Plague Wraith", 42, "Where it passes, the grass turns grey.", undefined, "swift"),
+  obsidian_sentinel: fiend("Obsidian Sentinel", 42, "Guards a gate that no longer exists.", undefined, "tank"),
+  doom_minotaur: fiend("Doom Minotaur", 42, "The labyrinth was built to keep it in. It got out.", undefined, "balanced"),
+  venom_queen: fiend("Venom Queen", 42, "Mother of every spider you have ever killed.", undefined, "striker"),
+  storm_roc: fiend("Storm Roc", 43, "A bird so big its shadow brings the night.", undefined, "striker"),
+  bone_tyrant: fiend("Bone Tyrant", 43, "Rules a kingdom of the dead and wants more subjects.", undefined, "balanced"),
+  frost_behemoth: fiend("Frost Behemoth", 43, "Winter walks on four legs here.", undefined, "brute"),
+  shade_assassin: fiend("Shade Assassin", 43, "You never see the blade, only the dark it came from.", undefined, "swift"),
+  granite_warden: fiend("Granite Warden", 43, "It has stood here since before the first king.", undefined, "tank"),
+  hell_knight: fiend("Hell Knight", 44, "Sworn to a lord who lives below the world.", undefined, "balanced"),
+  chaos_spawn: fiend("Chaos Spawn", 44, "Never the same shape twice, and always hungry.", undefined, "brute"),
+  dragon_turtle: fiend("Dragon Turtle", 44, "Half dragon, half fortress.", [{ item: "drake_scale", chance: 25 }], "tank"),
+  phantom_lynx: fiend("Phantom Lynx", 44, "Its paws leave no prints, only cold.", [{ item: "lynx_pelt", chance: 30 }], "swift"),
+  kraken_lord: fiend("Kraken Lord", 44, "Drags whole ships, and travellers, into the dark.", undefined, "striker"),
+  infernal_drake: fiend("Infernal Drake", 45, "Its breath melts armour like wax.", [{ item: "drake_scale", chance: 30 }], "striker"),
+  soul_eater: fiend("Soul Eater", 45, "It does not want your gold. Only you.", undefined, "balanced"),
+  mountain_behemoth: fiend("Mountain Behemoth", 45, "Shepherds take it for a hill until it stands up.", undefined, "brute"),
+  adamant_sentinel: fiend("Adamant Sentinel", 45, "Forged from a metal no smith can work any more.", undefined, "tank"),
+  wind_dancer: fiend("Wind Dancer", 45, "A blade-edged gust that laughs as it cuts.", undefined, "swift"),
+  lich_king: fiend("Lich King", 46, "Death was only a promotion.", undefined, "balanced"),
+  blood_titan: fiend("Blood Titan", 46, "Each step leaves a red pool.", undefined, "brute"),
+  star_golem: fiend("Star Golem", 46, "Built from a fallen star, and still glowing.", undefined, "tank"),
+  eclipse_wolf: fiend("Eclipse Wolf", 46, "When it hunts, the sun goes out.", [{ item: "wolf_pelt", chance: 30 }], "swift"),
+  scourge_wyrm: fiend("Scourge Wyrm", 46, "Burrows under armies and swallows them whole.", undefined, "striker"),
+  dread_dragon: fiend("Dread Dragon", 47, "Kings paid it tribute. It ate the kings anyway.", [{ item: "drake_scale", chance: 30 }], "brute"),
+  fallen_seraph: fiend("Fallen Seraph", 47, "Once it sang in heaven. Now it only burns.", undefined, "striker"),
+  tomb_colossus: fiend("Tomb Colossus", 47, "A giant made of every grave in the valley.", undefined, "tank"),
+  ghost_reaver: fiend("Ghost Reaver", 47, "It walks through walls, shields and you.", undefined, "swift"),
+  demon_general: fiend("Demon General", 47, "Commands a legion that waits below.", undefined, "balanced"),
+  void_dragon: fiend("Void Dragon", 48, "Where it flies, the stars go missing.", [{ item: "drake_scale", chance: 30 }], "brute"),
+  abyss_lord: fiend("Abyss Lord", 48, "Climbed up from the deep to see who rules up here.", undefined, "balanced"),
+  living_fortress: fiend("Living Fortress", 48, "Its walls have teeth.", undefined, "tank"),
+  storm_phantom: fiend("Storm Phantom", 48, "Lightning that learned to hunt.", undefined, "swift"),
+  hellfire_scorpion: fiend("Hellfire Scorpion", 48, "Its sting is a spark from the pit.", undefined, "striker"),
+  ancient_behemoth: fiend("Ancient Behemoth", 49, "Older than the river, and hungrier.", undefined, "brute"),
+  dusk_empress: fiend("Dusk Empress", 49, "Her spells end days, and those who live in them.", undefined, "striker"),
+  eternal_guardian: fiend("Eternal Guardian", 49, "It has never lost. It has never moved.", undefined, "tank"),
+  shadow_hydra: fiend("Shadow Hydra", 49, "Its heads strike from places it is not.", [{ item: "chimera_hide", chance: 30 }], "swift"),
+  archfiend: fiend("Archfiend", 49, "Smiles like a merchant, bargains like a devil.", undefined, "balanced"),
+  lucifer: fiend("Lucifer", 50, "The morning star, fallen to the very edge of the world.", undefined, "balanced"),
+  world_eater: fiend("World Eater", 50, "It began with the edge of the map. It is still eating.", undefined, "brute"),
+  primordial_golem: fiend("Primordial Golem", 50, "Made before the gods learned to make anything else.", undefined, "tank"),
+  black_wind: fiend("Black Wind", 50, "A storm of black wings that strips bones clean.", undefined, "swift"),
+  apocalypse_dragon: fiend("Apocalypse Dragon", 50, "The last dragon. It means to be the last of everything.", [{ item: "drake_scale", chance: 30 }], "striker"),
   /** The arena boss: one shared life for everyone (see content/arena.ts). */
   horned_champion: { ...wild("Horned Champion", 40, "Bronze horns, a tower shield and a laugh like thunder."), hp: 15_000, xp: 0, gold: [0, 0] },
   ashen_dragon: wild("Ashen Dragon", 50, "Grey as cold ashes, hot as a forge.", [{ item: "drake_scale", chance: 50 }]),
@@ -400,6 +459,23 @@ function wild(name: string, level: number, description: string, drops?: MonsterD
   };
 }
 
+/** A fiend of the map's edge: a wild monster of its level and build, EDGE.might times stronger, with as much more experience and gold. */
+function fiend(name: string, level: number, description: string, drops?: MonsterDef["drops"], shape: keyof typeof SHAPES = "balanced"): MonsterDef {
+  const m = wild(name, level, description, drops, shape);
+  const k = EDGE.might;
+  const hp = Math.round(m.hp * k);
+  return {
+    ...m,
+    hp,
+    strength: Math.round(m.strength * k),
+    attack: Math.round(m.attack * k),
+    agility: Math.round(m.agility * k),
+    defense: Math.round(m.defense * k),
+    xp: Math.round(hp / 2),
+    gold: [m.gold[0] * k, m.gold[1] * k],
+  };
+}
+
 export type MonsterKey = keyof typeof MONSTERS;
 
 /** Animals standing in the city streets (each street tile has 1–2 of them). */
@@ -416,7 +492,8 @@ export const WILD_ZONES: { upTo: number; monsters: MonsterKey[] }[] = [
   { upTo: 150, monsters: ["ogre_brute", "frost_wraith", "werewolf", "minotaur", "basilisk", "ice_troll", "swamp_hydra", "granite_golem", "lake_lurker", "thornback_troll", "hedge_witch", "dire_bear", "ogre_shaman", "desert_scorpion", "sky_harpy", "frost_wolf", "barrow_lord", "iron_golem", "spore_lord", "king_cobra", "orc_warchief", "banshee", "fallen_knight", "cave_troll", "rock_wyrm", "storm_harpy", "rat_king", "bone_mage", "frost_golem", "two_headed_ogre", "brood_mother", "labyrinth_guard"] },
   { upTo: 200, monsters: ["basilisk", "ice_troll", "fire_drake", "wyvern", "troll_warlord", "sand_wyrm", "lich_acolyte", "swamp_wyvern", "rotwood_treant", "sand_stalker", "moon_howler", "skeleton_captain", "snow_bear", "sea_serpent", "troll_shaman", "magma_golem", "swamp_drake", "vengeful_spirit", "ironshell_turtle", "cave_hydra", "frost_giant", "wererat", "lesser_demon", "river_kraken", "bronze_golem", "black_knight", "shadow_wolf", "ogre_chieftain", "glacier_troll", "plague_zombie", "fire_salamander", "wyvern_matriarch", "necromancer", "stone_giant", "ghoul_king", "iron_scorpion", "swamp_treant", "fire_imp"] },
   { upTo: 250, monsters: ["sand_wyrm", "chimera", "elder_treant", "storm_giant", "bone_colossus", "manticore", "mountain_drake", "grave_knight", "phantom", "ursine_titan", "deep_worm", "spider_queen", "frost_ogre", "dire_werewolf", "tide_kraken", "crystal_golem", "hellhound", "gorgon", "storm_wisp", "fire_giant", "minotaur_lord", "seven_headed_hydra", "shadow_sorcerer", "ice_drake", "bone_giant", "ancient_turtle", "wailing_spirit", "horned_demon", "thorn_treant", "ice_colossus", "scorpion_king", "ghost_lynx", "death_knight", "mountain_ogre", "werewolf_alpha", "dune_wyrm", "lava_drake", "lich", "mithril_golem", "deep_kraken", "nightmare_hound", "cloud_giant", "pit_fiend", "fire_hydra", "spectral_knight", "elder_wyvern", "venom_wyrm", "plague_lord", "obsidian_golem", "harpy_queen"] },
-  { upTo: 300, monsters: ["manticore", "dread_knight", "ancient_wyrm", "abyss_walker", "ashen_dragon", "hollow_king", "storm_drake", "bone_dragon", "void_spider", "soul_reaver", "mountain_titan", "flame_demon", "ice_hydra", "revenant", "oak_titan", "black_dragon", "doom_knight", "frost_lich", "storm_kraken", "shadow_dragon", "void_scorpion", "adamant_golem", "dread_wraith", "giant_king", "red_dragon", "glacier_titan", "elder_hydra", "hellfire_knight", "archlich", "leviathan", "night_wyrm", "blight_treant", "werewolf_king", "sapphire_dragon", "archdemon", "rune_golem", "bone_king", "gold_dragon", "fire_titan", "void_horror", "spectral_dragon", "elder_basilisk", "elder_dragon", "lord_of_the_graves", "world_serpent"] },
+  { upTo: EDGE.from, monsters: ["manticore", "dread_knight", "ancient_wyrm", "abyss_walker", "ashen_dragon", "hollow_king", "storm_drake", "bone_dragon", "void_spider", "soul_reaver", "mountain_titan", "flame_demon", "ice_hydra", "revenant", "oak_titan", "black_dragon", "doom_knight", "frost_lich", "storm_kraken", "shadow_dragon", "void_scorpion", "adamant_golem", "dread_wraith", "giant_king", "red_dragon", "glacier_titan", "elder_hydra", "hellfire_knight", "archlich", "leviathan", "night_wyrm", "blight_treant", "werewolf_king", "sapphire_dragon", "archdemon", "rune_golem", "bone_king", "gold_dragon", "fire_titan", "void_horror", "spectral_dragon", "elder_basilisk", "elder_dragon", "lord_of_the_graves", "world_serpent"] },
+  { upTo: 300, monsters: ["ash_fiend", "grave_titan", "basalt_colossus", "edge_stalker", "blood_harpy", "cinder_wyvern", "iron_behemoth", "night_reaper", "howling_fury", "warlord_of_ruin", "abyssal_hydra", "plague_wraith", "obsidian_sentinel", "doom_minotaur", "venom_queen", "storm_roc", "bone_tyrant", "frost_behemoth", "shade_assassin", "granite_warden", "hell_knight", "chaos_spawn", "dragon_turtle", "phantom_lynx", "kraken_lord", "infernal_drake", "soul_eater", "mountain_behemoth", "adamant_sentinel", "wind_dancer", "lich_king", "blood_titan", "star_golem", "eclipse_wolf", "scourge_wyrm", "dread_dragon", "fallen_seraph", "tomb_colossus", "ghost_reaver", "demon_general", "void_dragon", "abyss_lord", "living_fortress", "storm_phantom", "hellfire_scorpion", "ancient_behemoth", "dusk_empress", "eternal_guardian", "shadow_hydra", "archfiend", "lucifer", "world_eater", "primordial_golem", "black_wind", "apocalypse_dragon"] },
 ];
 
 export const COMBAT = {

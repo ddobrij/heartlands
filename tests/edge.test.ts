@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { EDGE, MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
+import { rollEncounter } from "@/server/game/combat";
+import { COMPANION } from "@/content/taming";
+
+const edge = WILD_ZONES[WILD_ZONES.length - 1];
+
+describe("fiends of the map's edge", () => {
+  it("live only from EDGE.from to 300 steps, five of every level 40–50", () => {
+    expect(edge.upTo).toBe(300);
+    expect(WILD_ZONES[WILD_ZONES.length - 2].upTo).toBe(EDGE.from);
+    expect(edge.monsters).toHaveLength(55);
+    for (let level = 40; level <= 50; level++) {
+      expect(edge.monsters.filter((k) => MONSTERS[k].level === level), `level ${level}`).toHaveLength(5);
+    }
+    const nearer = new Set(WILD_ZONES.slice(0, -1).flatMap((z) => z.monsters));
+    for (const k of edge.monsters) expect(nearer.has(k), k).toBe(false);
+  });
+
+  it("are three times stronger than an ordinary monster of their level and build", () => {
+    // Lucifer is balanced, level 50, like the Lord of the Graves.
+    const plain = MONSTERS.lord_of_the_graves;
+    const fiend = MONSTERS.lucifer;
+    expect(fiend.level).toBe(plain.level);
+    for (const s of ["hp", "attack", "defense", "strength", "agility"] as const) {
+      expect(Math.abs(fiend[s] - plain[s] * EDGE.might), s).toBeLessThanOrEqual(1);
+    }
+    expect(fiend.xp).toBe(Math.round(fiend.hp / 2));
+    expect(fiend.gold).toEqual([plain.gold[0] * 3, plain.gold[1] * 3]);
+  });
+
+  it("jump at heroes only at the edge", () => {
+    const fiends = new Set<MonsterKey>(edge.monsters);
+    // At 279 steps an ordinary far monster, at 280 a fiend (the companion roll is forced off).
+    const noCompanion = { int: (a: number) => a, chance: (p: number) => p !== COMPANION.appearChance };
+    expect(fiends.has(rollEncounter(279, 0, noCompanion, false, 500)!)).toBe(false);
+    expect(fiends.has(rollEncounter(0, -290, noCompanion, false, 500)!)).toBe(true);
+  });
+});
