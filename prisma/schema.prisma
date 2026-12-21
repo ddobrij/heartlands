@@ -226,6 +226,7 @@ model Character {
   clanRequests     ClanRequest[]
   houses           House[]
   houseKeys        HouseKey[]
+  treasureMaps     TreasureMap[]
 
   @@index([insideMine, updatedAt])
   @@index([clanId])
@@ -724,4 +725,25 @@ model PlaceEvent {
   @@index([place, createdAt])
   @@index([createdAt])
   @@index([authorId, createdAt])
+}
+
+/// A city's cartographer has one treasure map for sale. After someone buys it, the next one comes at readyAt (a random moment within a day).
+model TreasureStall {
+  city    String   @id // a CityKey
+  readyAt DateTime
+}
+
+/// A treasure map a hero bought: only this hero can dig up the treasure on [x, y], until expiresAt.
+model TreasureMap {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  /// The city whose cartographer sold it (sets the price, the gold and what lies inside).
+  city        String
+  x           Int
+  y           Int
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  @@index([characterId])
 }

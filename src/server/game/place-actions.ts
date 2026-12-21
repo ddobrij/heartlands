@@ -9,6 +9,11 @@ import { CAPITAL, CITY_DEFS, STAMINA_REGEN_SECONDS, TELEPORT_STAMINA, isCityKey 
 import { CITY_GATE, atBuilding, cityOf, worldTile } from "./world";
 import { regenSettle } from "./regen";
 import { CASTLES, CASTLE_TRAVEL_STAMINA, isCastleKey } from "@/content/castles";
+import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
+import { treasureMapTile } from "./treasure";
+import { serverRng } from "./rng";
+import { formatCoords } from "./world";
+import { Conflict } from "./view";
 
 const ACTIONS = ["leave_city", "enter_city", "enter_mine", "leave_mine"] as const;
 type PlaceAction = (typeof ACTIONS)[number];
@@ -79,6 +84,61 @@ export async function buyMap(request: Request) {
   });
   if (updated.count !== 1) return jsonError("Too fast — try again.", 409);
   return Response.json({ character: await loadView(character.id), log: [`You buy the map of ${city.name}. Now you can travel there.`] });
+}
+
+class SoldOut extends Error {}
+
+/**
+ * POST /api/treasure-map — buy this city's treasure map. One map per city: after a sale the
+ * next one comes at a random moment within a day. Only the buyer can dig the treasure up.
+ */
+export async function buyTreasureMap(request: Request) {
+  const loaded = await loadAction(request);
+  if (loaded.error) return loaded.error;
+  const { character } = loaded;
+  if (character.fight) return jsonError("You are in a fight!", 400);
+  if (!atBuilding(character, "cartographer")) return jsonError("Go to the Cartographer first.", 400);
+  const city = cityOf(character);
+  const { price } = TREASURE_MAPS[city];
+  if (character.gold < price) return jsonError(`The treasure map costs ${price} gold. You have ${character.gold}.`, 400);
+  const tile = treasureMapTile(city, serverRng, (x, y) => {
+    const t = worldTile(x, y);
+    return !t.safe && !t.river;
+  });
+  if (!tile) return jsonError("The cartographer has no treasure map today.", 400);
+  const now = new Date();
+  const nextAt = new Date(now.getTime() + serverRng.int(60, TREASURE_MAP.restockHours * 3600) * 1000);
+  try {
+    await db.$transaction(async (tx) => {
+      // Take the one map off the counter; a second buyer at the same moment finds it gone.
+      const stall = await tx.treasureStall.findUnique({ where: { city } });
+      if (stall) {
+        const taken = await tx.treasureStall.updateMany({ where: { city, readyAt: { lte: now } }, data: { readyAt: nextAt } });
+        if (taken.count !== 1) throw new SoldOut();
+      } else {
+        await tx.treasureStall.create({ data: { city, readyAt: nextAt } });
+      }
+      const paid = await tx.character.updateMany({
+        where: { id: character.id, version: character.version, gold: { gte: price } },
+        data: { gold: { decrement: price }, version: { increment: 1 } },
+      });
+      if (paid.count !== 1) throw new Conflict();
+      await tx.treasureMap.deleteMany({ where: { expiresAt: { lt: now } } });
+      await tx.treasureMap.create({
+        data: { characterId: character.id, city, x: tile.x, y: tile.y, expiresAt: new Date(now.getTime() + TREASURE_MAP.days * 86_400_000) },
+      });
+    });
+  } catch (err) {
+    if (err instanceof SoldOut || (err as { code?: string }).code === "P2002") {
+      return jsonError("Someone has already bought today's treasure map. A new one comes within a day.", 400);
+    }
+    if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+    throw err;
+  }
+  return Response.json({
+    character: await loadView(character.id, now),
+    log: [`You buy a treasure map. A cross marks [${formatCoords(tile.x, tile.y)}]. Only you can dig it up, within ${TREASURE_MAP.days} days.`],
+  });
 }
 
 /** POST /api/world/teleport — { city }: travel by map to a city's gate; { castle }: to a castle your clan holds. */

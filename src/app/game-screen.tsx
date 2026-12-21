@@ -29,7 +29,7 @@ import {
   type Direction,
 } from "@/server/game/world";
 import { postJson } from "./lib/api";
-import { Building, Teleport } from "./city";
+import { Building, Teleport, TreasureMapList } from "./city";
 import { Kit } from "./alchemy";
 import { Forge } from "./forge";
 import { Ahead } from "./ahead";
@@ -1107,6 +1107,7 @@ function Here({
             onDig={onTreasure}
           />
         )}
+        {!c.inCity && !c.insideMine && <TreasureMapList c={c} />}
         {c.street.animals.map((a) => (
           <Btn
             key={a.slot}

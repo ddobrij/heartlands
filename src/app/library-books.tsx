@@ -3,6 +3,7 @@
 // Library books about classes, spells, runes and sets, experience, shops and places.
 
 import { H, P, Small } from "./library-ui";
+import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { ALCHEMY } from "@/content/alchemy";
 import { ARENA, BOSS, DUEL, TOURNAMENT, RING } from "@/content/arena";
 import { PVP } from "@/content/place";
@@ -445,6 +446,13 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         Herbs and nuts can be eaten straight from the bag: a herb gives its own power (health, mana, stamina, or attack or defense for the next fight), a
         nut gives health equal to its oil strength. Poisonous herbs take health for their strength, but never kill.
       </Small>
+      <H>Treasure maps</H>
+      <Small>
+        {`Every city's Cartographer has one treasure map a day: whoever buys it first takes it, and the next one comes at a random moment within ${TREASURE_MAP.restockHours} hours. One hero may buy maps in several cities. The cross lies ${TREASURE_MAP.minSteps}–${TREASURE_MAP.maxSteps} steps from the city; only the buyer can dig the chest up there, and the map burns after ${TREASURE_MAP.days} days. The chest holds gold from half to twice the map's price and one piece of jewellery of that city (up to level 50), sometimes a rare one.`}
+      </Small>
+      {CITIES.map((c) => (
+        <Small key={`tm${c.key}`}>{`${c.name}: treasure map ${TREASURE_MAPS[c.key].price.toLocaleString("en")} gold`}</Small>
+      ))}
       <H>The bag</H>
       <Small>
         Every piece of every thing takes one place (30 Copper Ore take 30), and so does every piece of gear you do not wear; arrows take none. A Commoner carries{" "}

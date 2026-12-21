@@ -16,7 +16,14 @@ export const NEARBY_MINUTES = 15;
 export async function loadView(characterId: string, now = new Date()) {
   const fresh = await db.character.findUniqueOrThrow({
     where: { id: characterId },
-    include: { fight: true, items: true, gear: { where: { stored: null } }, bank: true, elixirs: { where: { place: "" } } },
+    include: {
+      fight: true,
+      items: true,
+      gear: { where: { stored: null } },
+      bank: true,
+      elixirs: { where: { place: "" } },
+      treasureMaps: { where: { expiresAt: { gt: now } }, orderBy: { createdAt: "asc" } },
+    },
   });
   const street = fresh.inCity && fresh.city === CAPITAL
     ? await streetAnimals(db, fresh.x, fresh.y, now)
@@ -73,7 +80,10 @@ export async function loadView(characterId: string, now = new Date()) {
         db.elixir.findMany({ where: { characterId: fresh.id, place: "bank", quantity: { gt: 0 } } }),
       ])
     : [[], []];
-  return characterView({ ...fresh, bankGear, bankElixirs }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
+  // In a city: is this city's treasure map on the cartographer's counter right now?
+  const stall = fresh.inCity ? await db.treasureStall.findUnique({ where: { city: fresh.city } }) : null;
+  const treasureMapForSale = !stall || stall.readyAt <= now;
+  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

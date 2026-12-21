@@ -9,13 +9,13 @@ import { NATURE } from "@/content/nature";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
-import { mineOre, prospect, skillUpXp } from "./gathering";
+import { mineOre, prospect, skillUpChance, skillUpXp } from "./gathering";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
-import { digTreasure } from "./treasure";
+import { digTreasure, openTreasure } from "./treasure";
 import { worldTile } from "./world";
 import { TREASURE } from "@/content/treasure";
-import { STAMINA_REGEN_SECONDS, STEP_COST } from "@/content/world";
+import { STAMINA_REGEN_SECONDS, STEP_COST, isCityKey } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
@@ -179,11 +179,23 @@ export async function digForTreasure(request: Request) {
   );
   if (stamina.value < TREASURE.staminaCost) return jsonError(`Too tired to dig — it takes ${TREASURE.staminaCost} stamina.`, 400);
 
-  const result = digTreasure(character.treasure, serverRng);
+  // Your own treasure map's cross is here: the chest is found at once.
+  const map = await db.treasureMap.findFirst({
+    where: { characterId: character.id, x: character.x, y: character.y, expiresAt: { gt: now } },
+    orderBy: { createdAt: "asc" },
+  });
   const log: string[] = [];
-  if (result.gold > 0) log.push(`Your shovel hits a little pouch: +${result.gold} gold.`);
-  else if (result.item) log.push(`You dig up something old: ${ITEMS[result.item].name} goes into your bag.`);
-  else log.push("Just roots and earth.");
+  let result: { gold: number; item: ItemKey | null; skillUp: boolean };
+  if (map && isCityKey(map.city)) {
+    const chest = openTreasure(map.city, serverRng);
+    result = { ...chest, skillUp: serverRng.chance(skillUpChance(character.treasure)) };
+    log.push(`Right under the cross on your map: an old chest! +${chest.gold} gold, and ${ITEMS[chest.item].name} goes into your bag.`);
+  } else {
+    result = digTreasure(character.treasure, serverRng);
+    if (result.gold > 0) log.push(`Your shovel hits a little pouch: +${result.gold} gold.`);
+    else if (result.item) log.push(`You dig up something old: ${ITEMS[result.item].name} goes into your bag.`);
+    else log.push("Just roots and earth.");
+  }
 
   const newSkill = result.skillUp ? character.treasure + 1 : character.treasure;
   let progress = { xp: character.xp, level: character.level, statPoints: character.statPoints, levelsGained: 0 };
@@ -211,6 +223,10 @@ export async function digForTreasure(request: Request) {
         },
       });
       if (updated.count !== 1) throw new Conflict();
+      if (map) {
+        const gone = await tx.treasureMap.deleteMany({ where: { id: map.id } });
+        if (gone.count !== 1) throw new Conflict();
+      }
       if (result.item) {
         await ensureRoom(tx, character.id, 1);
         await tx.inventoryItem.upsert({

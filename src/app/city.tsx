@@ -18,9 +18,11 @@ import {
   CAPITAL,
   CITY_DEFS,
   TELEPORT_STAMINA,
+  isCityKey,
   type CityKey,
 } from "@/content/world";
 import { getJson } from "./lib/api";
+import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { Alchemist } from "./alchemy";
 import { Jeweller } from "./jeweller";
 import { Auction } from "./auction";
@@ -1150,10 +1152,47 @@ function Shelter({ c, busy, act, messages }: Props) {
 
 const ALL_CITIES = Object.keys(CITY_DEFS) as CityKey[];
 
+/** Treasure maps the hero holds: where each cross is and until when. */
+export function TreasureMapList({ c }: { c: CharacterView }) {
+  if (c.treasureMaps.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      {c.treasureMaps.map((m) => {
+        const here = !c.inCity && !c.insideMine && c.x === m.x && c.y === m.y;
+        const until = new Date(m.expiresAt).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        const from = isCityKey(m.city) ? CITY_DEFS[m.city].name : m.city;
+        return (
+          <p key={m.id} className={here ? "text-amber-300" : "text-zinc-400"}>
+            {`🗺 Treasure map of ${from}: the cross is at [${formatCoords(m.x, m.y)}], until ${until}.`}
+            {here && <span className="font-bold">{" You stand on the cross — dig!"}</span>}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 function Cartographer({ c, busy, act, messages }: Props) {
+  const here = cityOf(c);
+  const treasure = TREASURE_MAPS[here];
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">Cartographer</h2>
+      <h3 className="font-bold">Treasure map</h3>
+      <p className="text-zinc-500">
+        {`One treasure map a day, for whoever buys it first. The cross is ${TREASURE_MAP.minSteps}–${TREASURE_MAP.maxSteps} steps from ${CITY_DEFS[here].name}, and only the buyer can dig the chest up there, within ${TREASURE_MAP.days} days. Inside: gold and a piece of jewellery; the farther the city, the richer the chest.`}
+      </p>
+      {c.treasureMapForSale ? (
+        <p>
+          <Act onClick={() => act("/api/treasure-map")} disabled={busy || c.gold < treasure.price}>
+            {`» Buy the treasure map for ${treasure.price.toLocaleString("en")} gold`}
+          </Act>
+        </p>
+      ) : (
+        <p className="text-zinc-500">{"Today's treasure map is sold. A new one comes within a day."}</p>
+      )}
+      <TreasureMapList c={c} />
+      <h3 className="font-bold">City maps</h3>
       <p className="text-zinc-500">
         A city&apos;s map lets you travel to its gate from anywhere (
         {TELEPORT_STAMINA} stamina). You have {c.gold} gold.

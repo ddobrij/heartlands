@@ -8,7 +8,7 @@ import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, typ
 import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
-import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem } from "@/generated/prisma/client";
+import type { BankItem, Character, Elixir, Fight, Gear, InventoryItem, TreasureMap } from "@/generated/prisma/client";
 import { elixirName, elixirPrice } from "./alchemy";
 import { gearBonus, heroSpellPower, recipeOf, uniqueBonus } from "./smithing";
 import { activePet, canTame, tameChance } from "./taming";
@@ -126,7 +126,17 @@ function fightView(f: Fight, taming: number) {
 
 /** What the browser is allowed to see about the player's own character. */
 export function characterView(
-  c: Character & { fight?: Fight | null; items?: InventoryItem[]; gear?: Gear[]; bankGear?: Gear[]; bank?: BankItem[]; elixirs?: Elixir[]; bankElixirs?: Elixir[] },
+  c: Character & {
+    fight?: Fight | null;
+    items?: InventoryItem[];
+    gear?: Gear[];
+    bankGear?: Gear[];
+    bank?: BankItem[];
+    elixirs?: Elixir[];
+    bankElixirs?: Elixir[];
+    treasureMaps?: TreasureMap[];
+    treasureMapForSale?: boolean;
+  },
   now = new Date(),
   street: Street = { animals: [], nextInSeconds: null },
   mine: MineInfo | null = null,
@@ -240,6 +250,10 @@ export function characterView(
     tutorial: tutorialView(c.tutorialStep),
     city: c.city,
     travelMaps: c.travelMaps,
+    /** Treasure maps this hero holds: where the cross is and until when. */
+    treasureMaps: (c.treasureMaps ?? []).map((m) => ({ id: m.id, city: m.city, x: m.x, y: m.y, expiresAt: m.expiresAt.toISOString() })),
+    /** In a city: the cartographer has this city's treasure map for sale now. */
+    treasureMapForSale: c.treasureMapForSale ?? false,
     hiddenUi: c.hiddenUi,
     buffs: { attack: c.buffAttack, defense: c.buffDefense },
     elixirs: (c.elixirs ?? [])
