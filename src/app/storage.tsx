@@ -18,6 +18,7 @@ import { KindChips, type KindChoice } from "./kind-filter";
 import { Card, GearDetails, ItemDetails, METAL_TONE, Row as InfoRow } from "./item-details";
 import { useNameMatch } from "./translator";
 import { Icon, Meter } from "./ui";
+import { ScrollDown } from "./scroll-down";
 
 type GearView = CharacterView["gear"][number];
 type ElixirView = CharacterView["elixirs"][number];
@@ -413,6 +414,8 @@ export function Storage({
 
   return (
     <div className="flex flex-col gap-2">
+      {/* The house chest and the bank vault can grow long: a ↓ key jumps to the end. */}
+      <ScrollDown />
       <div className="flex gap-1 rounded-xl border border-zinc-800 bg-zinc-900/60 p-1" role="tablist">
         {tab("kept", "🗄", keptTitle, keptCount, pieces(kept))}
         {tab("bag", "🎒", "In the bag", bagCount, pieces(bag))}
