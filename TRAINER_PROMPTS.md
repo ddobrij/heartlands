@@ -96,7 +96,4 @@ A rugged male ranger with a short dark beard and a scar, a mossy green hooded cl
 A young female storm mage with long white-blue hair blowing in the wind, dark blue robes, holding a staff crackling with lightning, standing on a bare mountain ridge under a black storm sky with lightning bolts, dark fantasy, photorealistic, cinematic film still, full-body portrait standing, moody fog, desaturated muted colours, low-key lighting, very detailed, gritty and realistic, vertical 3:4
 ```
 
-**19. Маэлис Освободитель (Unbinder)**
-```
-A mysterious hooded figure in pale lavender veils, face half hidden, holding a single candle in a small lantern, standing in a dark empty chapel with dozens of extinguished candles and thin smoke, dark fantasy, photorealistic, cinematic film still, full-body portrait standing, moody fog, desaturated muted colours, low-key lighting, very detailed, gritty and realistic, vertical 3:4
-```
+**19. Маэлис Освободитель (Unbinder)** — готово ✅ (ваша картинка).

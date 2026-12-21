@@ -373,16 +373,16 @@ export const TRAINER_LORE: Record<TrainerKey, Lore> = {
   },
   unbinder: {
     greet: "Every path can be walked back. It costs. It always costs.",
-    rite: "Maelis blows out a candle, and for a moment you forget who you were.",
+    rite: "Maelis closes the old book and turns down the lantern. For a moment you forget who you were.",
     look: {
       sky: ["#1e1b4b", "#581c87"],
       ground: "#1e1b4b",
       robe: "#3b0764",
-      trim: "#ddd6fe",
+      trim: "#e7d3a8",
       skin: "#ddd6fe",
       head: "veil",
       held: "lantern",
-      glow: "#c4b5fd",
+      glow: "#f5b759",
       sparks: "motes",
       scene: "moon",
     },
@@ -474,5 +474,13 @@ export const TRAINER_IMAGES: Partial<Record<TrainerKey, { src: string; glows: Gl
       { x: 72, y: 78, r: 9 },
     ],
     fx: ["fog", "rain"],
+  },
+  unbinder: {
+    src: "/trainers/unbinder.webp",
+    glows: [
+      { x: 90, y: 62, r: 6 },
+      { x: 62, y: 69, r: 7 },
+    ],
+    fx: ["fog"],
   },
 };

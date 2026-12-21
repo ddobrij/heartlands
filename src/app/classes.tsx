@@ -8,6 +8,7 @@ import { LivingPortrait } from "./living-portrait";
 import { TRAINER_IMAGES, TRAINER_LORE, type TrainerKey } from "@/content/trainer-lore";
 import { TrainerPortrait } from "./trainer-portrait";
 import { Btn } from "./ui";
+import { useState } from "react";
 
 const n = (v: number) => v.toLocaleString("en");
 
@@ -75,26 +76,43 @@ export function BonusLine({ b }: { b: ClassBonus }) {
   );
 }
 
+/** Maelis. After the reset the portrait comes alive, he says the rite words and a line closes it. */
+function Unbinder({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
+  const [freed, setFreed] = useState(false);
+  const gold = c.level * CLASS_RULES.resetGoldPerLevel;
+  return (
+    <div className="flex flex-col gap-2 rounded border border-violet-800 p-2 text-sm">
+      <TrainerHead k="unbinder" name={UNBINDER.name} icon="🕯" title="The Unbinder" done={freed} />
+      {freed ? (
+        <p className="py-1 text-center font-serif tracking-wide text-amber-200/90">
+          ✦ <span>The old path is forgotten. The road is yours again.</span> ✦
+        </p>
+      ) : (
+        <>
+          <p className="text-zinc-300">I can undo what you have become. Your stat points come back, and you are a Commoner again.</p>
+          <p className="text-zinc-500">
+            Price: {n(gold)} gold (level × {n(CLASS_RULES.resetGoldPerLevel)}). Gear, skills and items stay. You are now: {c.classTitle}.
+          </p>
+          <Btn
+            onClick={async () => setFreed(await act("/api/class", { action: "reset" }))}
+            disabled={busy || c.gold < gold}
+            tone="gold"
+            className="mt-1 w-full py-2"
+          >
+            Reset stats and class
+          </Btn>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
   if (c.inCity || c.insideMine) return null;
   const who = classTrainerAt(c.x, c.y);
   if (!who) return null;
 
-  if (who.kind === "unbinder") {
-    const gold = c.level * CLASS_RULES.resetGoldPerLevel;
-    return (
-      <div className="flex flex-col gap-2 rounded border border-violet-800 p-2 text-sm">
-        <TrainerHead k="unbinder" name={UNBINDER.name} icon="🕯" title="The Unbinder" done={false} />
-        <p className="text-zinc-300">I can undo what you have become. Your stat points come back, and you are a Commoner again.</p>
-        <p className="text-zinc-500">
-          Price: {n(gold)} gold (level × {n(CLASS_RULES.resetGoldPerLevel)}). Gear, skills and items stay. You are now: {c.classTitle}.
-        </p>
-        <Btn onClick={() => act("/api/class", { action: "reset" })} disabled={busy || c.gold < gold} tone="gold" className="mt-1 w-full py-2">
-          Reset stats and class
-        </Btn>
-      </div>
-    );
-  }
+  if (who.kind === "unbinder") return <Unbinder c={c} busy={busy} act={act} />;
 
   if (who.kind === "class") {
     const def = CLASSES[who.key];
