@@ -108,3 +108,13 @@ describe("news of 2026-12-17 in Spanish", async () => {
     expect(t === null || t === "Why the game was down — and what's next").toBe(true);
   });
 });
+
+describe("news of 2026-12-21", async () => {
+  const { ES } = await import("@/lib/i18n/es");
+  const NEWS = "Hear ye, heroes!\n\n⚔️ Strong monsters all over the realm\nMore than 200 new monsters now live in lands of every level, from 10 to 50. Each is 2.1 times stronger than the ordinary monsters of its level and gives 2.1 times more experience.\n- Levels 10–39: five strong monsters of every level. They roam mixed in with the ordinary ones.\n- Levels 40–50: fiends live in the farthest lands, five of every level. Lucifer himself is among them.\n\nLook at your foe's strength before you attack!\n\n🎯 A hero's hit chance\nNot every blow lands now. Hit chance = 40% + 60% × agility ÷ strength, at most 99%. After that the foe may still dodge. The more strength outweighs agility, the more often your blows go wide, so keep strength and agility close.\nCount your own chance in the Hero menu → Hit chance calculator. Your strength and agility with gear and class are already filled in. Change the numbers to try another build.\n\n📖 Maelis's gift: a free reset for 24 hours\nUntil 22 December, 20:30 GMT+8 (15:30 Moscow time), Maelis the Unbinder will reset your stat points for free. Your class, mastery and gold stay with you. Spend your points anew for the new hit chance!\n\n⚠️ Important before the reset: your stamina goes back to the starting one, and your bag shrinks with it: every point in stamina gave one place in the bag. First put spare things in the bank or your house, and only then go to Maelis.\n\n🔨 That's not all\nSeveral more updates come out today, crafts and gathering among them. Follow the Town Crier's news!\n\nGood luck on the roads!";
+  it("is shown whole in Russian and Spanish", () => {
+    expect(makeTranslator(RU)(NEWS)?.startsWith("Слушайте, герои!")).toBe(true);
+    expect(makeTranslator(ES)(NEWS)?.startsWith("¡Oíd, héroes!")).toBe(true);
+    expect(makeTranslator(RU)("Realm news: strong monsters, hit chance and Maelis's gift")).toBe("Новости королевства: сильные монстры, меткость и дар Маэлиса");
+  });
+});
