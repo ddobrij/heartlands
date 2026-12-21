@@ -4624,7 +4624,7 @@ export const ES: Dict = {
   "Found heads up. Luck +1.": "Encontrada de cara. Suerte +1.",
   "A four-leaf clover in clear resin. Luck +2.": "Un trébol de cuatro hojas en resina clara. Suerte +2.",
   "A little golden bird that never sings, only winks. Luck +3.": "Un pajarito dorado que nunca canta, solo guiña. Suerte +3.",
-  "Three sevens in a row, made from five Fortune's Finches. Luck +4.": "Tres sietes seguidos, hechos con cinco Pinzones de la Fortuna. Suerte +4.",
+  "Three sevens in a row. Dropped by monsters of level 50 and up, or made from five Fortune's Finches. Luck +4.": "Tres sietes seguidos. Caen de monstruos de nivel 50 o más, o se hacen con cinco Pinzones de la Fortuna. Suerte +4.",
   "Prospecting counts this many points higher: bigger nuggets (the skill itself grows as before)": "La Prospección cuenta tantos puntos más: pepitas más grandes (la habilidad crece como antes)",
   "Mining counts this many points higher: fewer misses in ore mines (the skill itself grows as before)": "La Minería cuenta tantos puntos más: menos fallos en las minas (la habilidad crece como antes)",
   "Delving counts this many points higher: fewer misses in gem mines (the skill itself grows as before)": "La Excavación cuenta tantos puntos más: menos fallos en las minas de gemas (la habilidad crece como antes)",

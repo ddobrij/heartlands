@@ -218,7 +218,7 @@ export const ITEMS = {
   lucky_penny: { name: "Lucky Penny", description: "Found heads up. Luck +1.", price: 100, group: "artifact", wear: { slot: "ring", level: 10, bonus: { luck: 1 } } },
   clover_charm: { name: "Clover Charm", description: "A four-leaf clover in clear resin. Luck +2.", price: 400, group: "artifact", wear: { slot: "bracelet", level: 25, bonus: { luck: 2 } } },
   fortunes_finch: { name: "Fortune's Finch", description: "A little golden bird that never sings, only winks. Luck +3.", price: 1200, group: "artifact", wear: { slot: "amulet", level: 40, bonus: { luck: 3 } } },
-  lucky_sevens: { name: "Lucky Sevens", description: "Three sevens in a row, made from five Fortune's Finches. Luck +4.", price: 8000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { luck: 4 } } },
+  lucky_sevens: { name: "Lucky Sevens", description: "Three sevens in a row. Dropped by monsters of level 50 and up, or made from five Fortune's Finches. Luck +4.", price: 8000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { luck: 4 } } },
   gudgeon: { name: "Gudgeon", description: "A tiny bottom fish.", price: 1, herb: { kind: "life", power: 5 } },
   roach: { name: "Roach", description: "Silver and common.", price: 2, herb: { kind: "life", power: 8 } },
   old_boot: { name: "Old Boot", description: "Someone's lost boot. Full of water.", price: 1 },

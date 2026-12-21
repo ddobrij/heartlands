@@ -4619,7 +4619,7 @@ export const RU: Dict = {
   "Found heads up. Luck +1.": "Найдена орлом вверх. Удача +1.",
   "A four-leaf clover in clear resin. Luck +2.": "Четырёхлистный клевер в прозрачной смоле. Удача +2.",
   "A little golden bird that never sings, only winks. Luck +3.": "Золотая птичка, которая не поёт, а только подмигивает. Удача +3.",
-  "Three sevens in a row, made from five Fortune's Finches. Luck +4.": "Три семёрки подряд, сделаны из пяти Зябликов Удачи. Удача +4.",
+  "Three sevens in a row. Dropped by monsters of level 50 and up, or made from five Fortune's Finches. Luck +4.": "Три семёрки подряд. Выпадают с монстров от 50 уровня или делаются из пяти Зябликов Удачи. Удача +4.",
   "Prospecting counts this many points higher: bigger nuggets (the skill itself grows as before)": "Старательство считается на столько очков выше: самородки крупнее (сам навык растёт как раньше)",
   "Mining counts this many points higher: fewer misses in ore mines (the skill itself grows as before)": "Горное дело считается на столько очков выше: меньше промахов в рудниках (сам навык растёт как раньше)",
   "Delving counts this many points higher: fewer misses in gem mines (the skill itself grows as before)": "Подземные работы считаются на столько очков выше: меньше промахов в шахтах самоцветов (сам навык растёт как раньше)",
