@@ -9,7 +9,7 @@ import { DISPLAY_GROUPS, type DisplayKey } from "@/content/display";
 import { useEffect, useState, type ReactNode } from "react";
 import { HeroLink } from "./hero-page";
 import { LoginWays } from "./login-ways";
-import { MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
+import { COMBAT, MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { TUTORIAL } from "@/content/tutorial";
 import { GUILD } from "@/content/guild";
 import { formatCoords } from "@/server/game/world";
@@ -23,7 +23,7 @@ import { THEMES, currentTheme, setTheme, type Theme } from "./theme";
 import { getJson, postJson } from "./lib/api";
 import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
 
-export type HeroPage = "menu" | "stats" | "calc" | "quests" | "xp" | "lots" | "display" | "logins";
+export type HeroPage = "menu" | "stats" | "calc" | "hit" | "quests" | "xp" | "lots" | "display" | "logins";
 
 export function HeroMenu({
   c,
@@ -56,6 +56,7 @@ export function HeroMenu({
         {page === "bag" && gearAndBag}
         {page === "equip" && equipment}
         {page === "calc" && <AttackCalc c={c} />}
+        {page === "hit" && <HitCalc c={c} />}
         {page === "quests" && <Quests c={c} />}
         {page === "xp" && <XpTable level={c.level} />}
         {page === "lots" && <MyLots />}
@@ -78,6 +79,7 @@ export function HeroMenu({
         <Act onClick={() => setPage("equip")}>» Equipment</Act>
         <Act onClick={() => setPage("bag")}>» Inventory</Act>
         <Act onClick={() => setPage("calc")}>» Attack calculator</Act>
+        <Act onClick={() => setPage("hit")}>» Hit chance calculator</Act>
         <Act onClick={() => setPage("quests")}>» Quest journal</Act>
         <Act onClick={() => setPage("xp")}>» Experience table</Act>
         <Act onClick={() => setPage("lots")}>» My goods on the market</Act>
@@ -134,6 +136,51 @@ function AttackCalc({ c }: { c: CharacterView }) {
         About {rounds(myRounds)} to win; it needs about {rounds(theirRounds)} to beat you from full health.
       </p>
       <p className="text-xs text-zinc-500">Counts your worn gear. Damage = attack² / (attack + defense).</p>
+    </div>
+  );
+}
+
+/** Try strength and agility: the hero's own chance to hit, before the foe dodges. */
+function HitCalc({ c }: { c: CharacterView }) {
+  const mine = withClass(
+    { strength: c.strength + c.gearBonus.strength, attack: c.attack + c.gearBonus.attack, agility: c.agility + c.gearBonus.agility, defense: c.defense + c.gearBonus.defense },
+    c.classBonus,
+  );
+  const [strength, setStrength] = useState(String(mine.strength));
+  const [agility, setAgility] = useState(String(mine.agility));
+  const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
+  const pct = Math.round(hitChance(num(strength), num(agility)));
+  const field = (label: string, value: string, set: (v: string) => void) => (
+    <label className="flex items-center gap-2">
+      <span className="w-20">{label}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        className="w-28 rounded border border-zinc-700 bg-zinc-900 px-2 py-1"
+      />
+    </label>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="font-bold">Hit chance calculator</h2>
+      {field("Strength", strength, setStrength)}
+      {field("Agility", agility, setAgility)}
+      <p className={pct >= 80 ? "text-emerald-300" : pct >= 60 ? "text-amber-200" : "text-rose-300"}>Your hit chance: {pct}%</p>
+      <Act
+        onClick={() => {
+          setStrength(String(mine.strength));
+          setAgility(String(mine.agility));
+        }}
+      >
+        » Use my stats
+      </Act>
+      <p className="text-xs text-zinc-500">
+        Your own strength and agility with gear and class are filled in; change them to try another build. Hit chance = {COMBAT.hitFloor}% +{" "}
+        {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%. After that the foe may still dodge.
+      </p>
     </div>
   );
 }
