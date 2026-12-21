@@ -72,7 +72,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>Each level gives {STAT_POINTS_PER_LEVEL} stat points. Spend them in your hero page; things you wear and gems add more.</P>
         <P>Health: how many blows you can take. At 0 you fall. Each point adds 5.</P>
         <P>Mana: paid for spells. It comes back by itself only for a Gravecaller (not Bonelords or Soulbinders); others drink, take elixirs or rest at the inn. Each point adds 5.</P>
-        <P>Stamina: paid for each step, for strikes and some work. It comes back by itself. Each point adds 5.</P>
+        <P>Stamina: paid for each step, for strikes and some work. It does not come back by itself: eat, drink, take elixirs or rest at the inn. Each point adds 5.</P>
         <P>
           Strength and Attack: your blow is a random number between them, so raise both. Strength also gives more critical hits. A point of Strength
           adds 5 to both.

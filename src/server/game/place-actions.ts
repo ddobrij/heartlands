@@ -99,7 +99,7 @@ export async function teleport(request: Request) {
     now,
     STAMINA_REGEN_SECONDS,
   );
-  if (stamina.value < TELEPORT_STAMINA) return jsonError(`Travel takes ${TELEPORT_STAMINA} stamina. Rest a little.`, 400);
+  if (stamina.value < TELEPORT_STAMINA) return jsonError(`Travel takes ${TELEPORT_STAMINA} stamina. Eat, drink or rest at the inn.`, 400);
   const updated = await db.character.updateMany({
     where: { id: character.id, version: character.version },
     data: {
@@ -137,7 +137,7 @@ async function toCastle(character: Loaded["character"], key: unknown) {
     now,
     STAMINA_REGEN_SECONDS,
   );
-  if (stamina.value < CASTLE_TRAVEL_STAMINA) return jsonError(`Travel takes ${CASTLE_TRAVEL_STAMINA} stamina. Rest a little.`, 400);
+  if (stamina.value < CASTLE_TRAVEL_STAMINA) return jsonError(`Travel takes ${CASTLE_TRAVEL_STAMINA} stamina. Eat, drink or rest at the inn.`, 400);
   const updated = await db.character.updateMany({
     where: { id: character.id, version: character.version },
     data: {

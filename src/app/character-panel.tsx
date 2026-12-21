@@ -34,7 +34,7 @@ export function CharacterPanel() {
       if (!("character" in data)) throw new Error("The server did not answer properly. Try again in a moment.");
       return data;
     },
-    // Stamina comes back over time; refresh now and then (also after a failed try).
+    // Health and mana of some classes come back over time; refresh now and then (also after a failed try).
     // Every action already returns a fresh hero, so this is only for idle screens: keep it rare to save the server.
     refetchInterval: 30_000,
   });

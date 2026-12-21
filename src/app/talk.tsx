@@ -14,7 +14,7 @@ import { COMPANION } from "@/content/taming";
 import { LOOT, cityLootChance } from "@/content/loot";
 import { CLASS_RULES } from "@/content/classes";
 import { SPELL_RULES } from "@/content/spells";
-import { INN_PRICE, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS } from "@/content/world";
+import { INN_PRICE, OPEN_RADIUS, PLACES } from "@/content/world";
 import { getJson, postJson } from "./lib/api";
 import { Act, Btn, Divider, Icon, Menu, Section, Smileys } from "./ui";
 import { UI_ICON, monsterIcon } from "@/content/icons";
@@ -936,8 +936,7 @@ function Book({ book }: { book: BookKey }) {
             tile at [0, 0]. The lands up to {OPEN_RADIUS} steps from the capital are open, with ten cities to visit.
           </P>
           <P>
-            Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine. Stamina comes back by itself, 1 point every{" "}
-            {STAMINA_REGEN_SECONDS} s. Health comes back by itself only for a Wildborn (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
+            Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine. Stamina does not come back by itself: food, drinks, elixirs, the inn, your own bed or the bench for newcomers restore it. Health comes back by itself only for a Wildborn (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
             for a Gravecaller (1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s), not for their masteries; everyone else heals with drinks, elixirs, spells, the Regeneration scroll and the inn. A room at the inn ({INN_PRICE}{" "}
             gold) restores everything at once.
           </P>

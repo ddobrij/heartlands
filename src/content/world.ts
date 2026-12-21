@@ -19,8 +19,8 @@ export const CAPITAL_NAME = "Hearthmere";
 /** Walking: stamina per step, on the world map and in the city streets; a dig in a mine costs the same. */
 export const STEP_COST = 1;
 
-/** Stamina comes back by itself: 1 point every N seconds. */
-export const STAMINA_REGEN_SECONDS = 30;
+/** Stamina does not come back by itself (Infinity = never): only food, drinks, elixirs, the inn, a bed or the bench restore it. */
+export const STAMINA_REGEN_SECONDS = Infinity;
 
 export const INN_PRICE = 50; // gold for a full rest at the inn
 export type BuildingKey =

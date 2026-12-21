@@ -2,7 +2,7 @@ import { CITY_DEFS, type CityKey } from "@/content/world";
 import { atBuilding, cityAnimals } from "@/server/game/world";
 import { LANDMARKS } from "@/content/ahead";
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, CITIES, OPEN_RADIUS, PLACES, STAMINA_REGEN_SECONDS, WORLD_LIMIT } from "@/content/world";
+import { BUILDINGS, CITIES, OPEN_RADIUS, PLACES, WORLD_LIMIT } from "@/content/world";
 import {
   blockedReason,
   cityTile,
@@ -125,23 +125,16 @@ describe("walking", () => {
   });
 });
 
-describe("stamina regeneration", () => {
-  it("comes back over time, up to the maximum", () => {
+describe("stamina", () => {
+  it("does not come back by itself", () => {
     const h = hero(5, -10, 0);
-    expect(currentStamina(h, later(STAMINA_REGEN_SECONDS - 1))).toBe(0);
-    expect(currentStamina(h, later(STAMINA_REGEN_SECONDS * 5))).toBe(5);
-    expect(currentStamina(h, later(STAMINA_REGEN_SECONDS * 1000))).toBe(60);
+    expect(currentStamina(h, later(30))).toBe(0);
+    expect(currentStamina(h, later(1_000_000))).toBe(0);
   });
 
-  it("keeps partial progress after a step", () => {
-    // 1.5 periods after T0: 1 point back, half a period towards the next.
-    const P = STAMINA_REGEN_SECONDS;
-    const res = step(hero(5, -10, 0), "e", later(1.5 * P));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-    expect(res.stamina).toBe(0);
-    // Half a period more should give the next point.
-    expect(currentStamina({ ...res, maxStamina: 60 }, later(2 * P))).toBe(1);
+  it("a step with no stamina left fails however long you wait", () => {
+    const res = step(hero(5, -10, 0), "e", later(1_000_000));
+    expect(res.ok).toBe(false);
   });
 });
 

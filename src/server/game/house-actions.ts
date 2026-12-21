@@ -797,7 +797,7 @@ async function goHome(character: Character, id: unknown) {
   );
   if (stamina.value < HOUSE.homeStamina)
     return jsonError(
-      `The road home takes ${HOUSE.homeStamina} stamina. Rest a little.`,
+      `The road home takes ${HOUSE.homeStamina} stamina. Eat, drink or rest at the inn.`,
       400,
     );
   return run(character, async (tx) => {

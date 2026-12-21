@@ -274,7 +274,7 @@ export function step(state: MoveState, direction: Direction, now: Date):
   const settled = regenSettle(staminaRegen(state), now, STAMINA_REGEN_SECONDS);
   const cost = STEP_COST;
   if (settled.value < cost) {
-    return { ok: false, reason: "You are exhausted. Rest a little — stamina comes back by itself." };
+    return { ok: false, reason: "You are exhausted. Eat, drink, take an elixir or rest at the inn — stamina does not come back by itself." };
   }
   return { ok: true, x: to.x, y: to.y, stamina: settled.value - cost, staminaUpdatedAt: settled.updatedAt };
 }
