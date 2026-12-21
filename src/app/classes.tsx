@@ -2,7 +2,7 @@
 
 // A class trainer, a mastery trainer or the Unbinder on your tile.
 
-import { CLASSES, CLASS_RULES, MASTERIES, UNBINDER, bonusLine, classTrainerAt, type ClassBonus } from "@/content/classes";
+import { CLASSES, CLASS_RULES, MASTERIES, UNBINDER, bonusLine, classTrainerAt, freeRespecOn, type ClassBonus } from "@/content/classes";
 import type { CharacterView } from "@/server/game/character-view";
 import { LivingPortrait } from "./living-portrait";
 import { TRAINER_IMAGES, TRAINER_LORE, type TrainerKey } from "@/content/trainer-lore";
@@ -89,6 +89,15 @@ function Unbinder({ c, busy, act }: { c: CharacterView; busy: boolean; act: (url
         </p>
       ) : (
         <>
+          {freeRespecOn() && (
+            <div className="flex flex-col gap-1 rounded border border-amber-700/70 bg-amber-950/30 p-2">
+              <p className="text-center font-serif text-amber-200">✦ <span>{"Maelis's gift"}</span> ✦</p>
+              <p className="text-zinc-300">For one day I take nothing: I will free your stat points. Your class and mastery stay.</p>
+              <Btn onClick={() => act("/api/class", { action: "respec" })} disabled={busy} tone="gold" className="w-full py-2">
+                Reset stat points for free
+              </Btn>
+            </div>
+          )}
           <p className="text-zinc-300">I can undo what you have become. Your stat points come back, and you are a Commoner again.</p>
           <p className="text-zinc-500">
             Price: {n(gold)} gold (level × {n(CLASS_RULES.resetGoldPerLevel)}). Gear, skills and items stay. You are now: {c.classTitle}.

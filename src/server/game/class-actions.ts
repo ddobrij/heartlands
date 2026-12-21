@@ -1,6 +1,6 @@
 import "server-only";
 import { STARTING_STATS } from "@/content/character";
-import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, TRIAL_SCENES, classTrainerAt, trialMonster } from "@/content/classes";
+import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, TRIAL_SCENES, classTrainerAt, freeRespecOn, trialMonster } from "@/content/classes";
 import { MONSTERS } from "@/content/monsters";
 import { serverRng } from "./rng";
 import { TRAINER_LORE } from "@/content/trainer-lore";
@@ -44,7 +44,7 @@ function freshStats(c: Hero) {
 
 const freeLine = (level: number) => `Your stats are free again: ${(level - 1) * STAT_POINTS_PER_LEVEL} points to spend on the hero page.`;
 
-/** POST /api/class — { action: "choose" | "master" | "reset" } at the trainer on your tile. */
+/** POST /api/class — { action: "choose" | "master" | "reset" | "respec" } at the trainer on your tile. */
 export async function heroClass(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
@@ -128,6 +128,12 @@ export async function heroClass(request: Request) {
       gold: { decrement: gold },
     };
     log = [TRAINER_LORE.unbinder.rite, `Maelis whispers an old word. Your stats are free again: ${(L - 1) * STAT_POINTS_PER_LEVEL} points to spend. You are a Commoner. (−${gold} gold)`];
+  } else if (body.action === "respec") {
+    if (who.kind !== "unbinder") return jsonError("Only the Unbinder can do that.", 400);
+    if (!freeRespecOn()) return jsonError("Maelis's gift is over.", 400);
+    // Only the points: class, mastery and gold stay.
+    data = freshStats(character);
+    log = ["Maelis turns a page back, and your strength forgets where it was spent.", freeLine(L)];
   } else return jsonError("Unknown action.", 400);
 
   try {

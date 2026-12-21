@@ -22,6 +22,8 @@ export const CLASS_RULES = {
   masteryLevel: 100,
   /** Resetting your stats (and class) at the Unbinder: gold per level. */
   resetGoldPerLevel: 1000,
+  /** Maelis's gift: until this moment (UTC) anyone can reset their stat points at the Unbinder for free; the class stays. */
+  freeRespecUntil: Date.parse("2026-12-22T12:30:00Z"),
   /** Wildborn (no mastery): health comes back by itself, this many times faster than the base pace (no one else heals by itself). */
   fastHealing: 2,
 };
@@ -285,3 +287,6 @@ export const MASTERY_MARK: Record<MasteryKey, string> = {
 };
 export const heroMark = (heroClass: string | null, mastery: string | null = null) =>
   mastery && mastery in MASTERY_MARK ? MASTERY_MARK[mastery as MasteryKey] : heroClass && heroClass in CLASS_MARK ? CLASS_MARK[heroClass as ClassKey] : "@";
+
+/** Is Maelis's free stat reset still on? */
+export const freeRespecOn = (now = Date.now()) => now < CLASS_RULES.freeRespecUntil;
