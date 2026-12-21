@@ -467,6 +467,7 @@ function Bank({ c, busy, act, messages }: Props) {
           kept={{ items: c.bankItems, gear: c.bankGear, elixirs: c.bankElixirs }}
           keptTitle="In the vault"
           keptWhere="in the vault"
+          defaultSort="level"
           putLabel="Store"
           emptyKept="The vault is empty."
           messages={from === "vault" && messages}
