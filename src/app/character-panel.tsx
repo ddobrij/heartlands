@@ -271,8 +271,8 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
       <div className="flex flex-col gap-2">
         <h3 className="font-bold">In a fight</h3>
         <div className="grid grid-cols-2 gap-2">
-          <StatTile label="Strength" icon="💪" base={c.strength} gear={g.strength} pct={b.attack} />
-          <StatTile label="Agility" icon="🌀" base={c.agility} gear={g.agility} pct={b.defense} />
+          <StatTile label="Strength" icon="💪" base={c.strength} gear={g.strength} />
+          <StatTile label="Agility" icon="🌀" base={c.agility} gear={g.agility} />
           <StatTile label="Attack" icon="⚔" base={c.attack} gear={g.attack} buff={c.buffs.attack} pct={b.attack} />
           <StatTile label="Defense" icon="🛡" base={c.defense} gear={g.defense} buff={c.buffs.defense} pct={b.defense} />
           <StatTile label="Knowledge" icon="📖" base={c.knowledge} gear={g.knowledge} help={SPECIAL_HELP.knowledge} />
