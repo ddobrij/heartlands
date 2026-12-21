@@ -25,7 +25,7 @@ export const SMITHING = {
   chanceMax: 90,
   /** Experience for each new skill point: new skill × this. */
   xpPerSkillPoint: 100,
-  /** Item level = ceil(power / this): weapons, armour, shields, hats, gloves, cloaks, boots. You can wear it from that level. */
+  /** Item level = ceil(power / this): every made piece, bows and staves too. You can wear it from that level. */
   powerPerLevel: 10,
   /** Durability = base + power × perPower. */
   durabilityBase: 30,
@@ -219,14 +219,11 @@ export const GEAR_KINDS = Object.keys(GEAR) as GearKind[];
 
 /** Upgrading a piece with more of its material, and tempering it with nut oil. */
 export const IMPROVE = {
-  maxGrades: 9,
-  /** Crafts upgraded the old way (add any material, up to maxGrades): bows and staves. Forged and sewn gear grows instead. */
-  upgradeCrafts: ["carpentry"] as Craft[],
-  /** Forged and sewn gear: each upgrade takes any materials of its kind and adds the power they would give a new piece, at most growGrades times; the level follows the power. */
+  /** Forged, sewn and carved gear (bows and staves too): each upgrade takes any materials of its kind and adds the power they would give a new piece, at most growGrades times; the level follows the power. */
   growGrades: 5,
   /** The first upgrade has the making chance; each next keeps this share of the one before (−35%). */
   growChanceKeep: 0.65,
-  /** Highest power: weapons, armour, shields, bows, staves. */
+  /** Tempering never lifts power above this. */
   powerCap: 2000,
   /** Upgrade chance = skill × chanceFactor / pieces, within [min, max], like making a piece (as in the old game). */
   chanceMin: 10,
@@ -257,8 +254,6 @@ export const POISONING = {
 export const CRAFTING = {
   /** Hats, gloves, cloaks, boots: power = sum of pelts / peltDivisor, rounded down (10 Champion's Hides of 120 → 120; 40 at most → 480). */
   peltDivisor: 10,
-  /** Bows and staves: level = power / carvedPowerPerLevel, rounded up. */
-  carvedPowerPerLevel: 5,
   /** Staves: power = staffShare × sum of wood (staves need no arrows). */
   staffShare: 0.6,
   /** Arrows: one batch gives as many arrows as the summed wood power. */

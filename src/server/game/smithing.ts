@@ -7,8 +7,7 @@ import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat, type CraftStat } from 
 import { ITEMS, isItemKey, type ItemKey } from "@/content/items";
 import { CRAFTING, IMPROVE, POISONING, GEAR, MATERIAL_NAME, SMITHING, type GearKind, type Material } from "@/content/smithing";
 import type { Rng } from "./combat";
-import { artifactBonus, emptyBonus, gemBonus, setStats } from "./jewels";
-import { signLevel } from "./runes";
+import { artifactBonus, emptyBonus, gemBonus } from "./jewels";
 
 export type MetalCounts = Partial<Record<ItemKey, number>>;
 
@@ -77,26 +76,9 @@ export function gearLevel(power: number) {
   return Math.max(1, Math.ceil(power / SMITHING.powerPerLevel));
 }
 
-/** Power per item level: bows and staves 5, everything forged or sewn 10. */
-export const powerPerLevel = (kind: GearKind) => (GEAR[kind].craft === "carpentry" ? CRAFTING.carvedPowerPerLevel : SMITHING.powerPerLevel);
-
-/** Level of a piece of this power: power / 10 (bows and staves / 5), rounded up. */
-export function madeLevel(kind: GearKind, power: number) {
-  return Math.max(1, Math.ceil(power / powerPerLevel(kind)));
-}
-
-/** Level of a piece after an upgrade to this power: forged and sewn pieces power / 10 plus what gems, runes
- *  and poison added; bows and staves grow by the level their extra power is worth. */
-export function upgradedLevel(
-  piece: { kind: GearKind; power: number; level: number; gems?: string[]; signature?: string | null; poison?: number },
-  power: number,
-) {
-  if (GEAR[piece.kind].craft === "carpentry") return piece.level + madeLevel(piece.kind, power) - madeLevel(piece.kind, piece.power);
-  const added =
-    (piece.gems ?? []).reduce((n, g) => n + (setStats(g)?.level ?? 0), 0) +
-    (piece.signature ? signLevel(piece.signature) : 0) +
-    poisonLevel(piece.poison ?? 0);
-  return madeLevel(piece.kind, power) + added;
+/** Level of a piece of this power: power / 10, rounded up (forged, sewn and carved alike). */
+export function madeLevel(_kind: GearKind, power: number) {
+  return gearLevel(power);
 }
 
 export function gearDurability(power: number) {
@@ -180,43 +162,20 @@ export function arrowsFrom(sum: number) {
   return Math.max(1, sum);
 }
 
-/** Material sum that would give this power (inverse of gearPower). */
-export function materialSum(kind: GearKind, power: number) {
-  const rule = GEAR[kind].power;
-  if (rule === "staff") return power / CRAFTING.staffShare;
-  if (rule === "pelts") return power * CRAFTING.peltDivisor;
-  return power;
-}
-
 /** One cap for every kind now; kept per kind for callers. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function powerCap(_kind: GearKind) {
   return IMPROVE.powerCap;
 }
 
-/** Power after adding materials of this summed power. */
-export function upgradedPower(kind: GearKind, power: number, sum: number) {
-  // Sewn pieces, as in the old game: + the new pelts.
-  const rule = GEAR[kind].power;
-  if (rule === "pelts") return Math.min(powerCap(kind), power + Math.max(1, sum));
-  const next = gearPower(kind, Math.round(materialSum(kind, power) + sum));
-  return Math.min(powerCap(kind), Math.max(power + 1, next));
-}
-
-/** As in the old game: an upgrade is as hard as making a piece, whatever its grade. */
-export function upgradeChance(skill: number, pieces: number) {
-  const raw = Math.ceil((skill * SMITHING.chanceFactor) / pieces);
-  return Math.min(IMPROVE.chanceMax, Math.max(IMPROVE.chanceMin, raw));
-}
-
-/** Forged and sewn gear: the chance (%) of upgrade grade + 1. The first has the making chance, each next −35% of the one before,
+/** Forged, sewn and carved gear: the chance (%) of upgrade grade + 1. The first has the making chance, each next −35% of the one before,
  *  but never under the 10% floor every craft has. */
 export function growChance(skill: number, pieces: number, grade: number) {
   return Math.max(IMPROVE.chanceMin, Math.round(forgeChance(skill, pieces) * IMPROVE.growChanceKeep ** grade));
 }
 
-/** Forged and sewn gear after an upgrade with materials of this summed power: + the power they would give a new piece
- *  (ores: their sum; pelts: sum / 10, at least 1). No cap: five upgrades are the limit (a sword +400 grows to +2400). */
+/** Forged, sewn and carved gear after an upgrade with materials of this summed power: + the power they would give a new piece
+ *  (ores and wood for bows: their sum; wood for staves: × 0.6; pelts: sum / 10, at least 1). No cap: five upgrades are the limit (a sword +400 grows to +2400). */
 export function grownPower(kind: GearKind, power: number, sum: number) {
   return power + gearPower(kind, sum);
 }
@@ -244,12 +203,11 @@ export function temperChance(skill: number, alchemy: number, power: number, oil:
   return Math.min(IMPROVE.chanceMax, Math.max(IMPROVE.chanceMin, raw));
 }
 
-/** Why a piece cannot be improved further, or null. */
-export function improveBlock(piece: { kind: GearKind; power: number; grade: number; tempered: number; listed: boolean }, how: "upgrade" | "temper") {
+/** Why a piece cannot be tempered further, or null. */
+export function improveBlock(piece: { kind: GearKind; power: number; tempered: number; listed: boolean }) {
   if (piece.listed) return "It is on sale at the market.";
   if (piece.power >= powerCap(piece.kind)) return "It cannot get any stronger.";
-  if (how === "upgrade" && piece.grade >= IMPROVE.maxGrades) return `At most ${IMPROVE.maxGrades} upgrades.`;
-  if (how === "temper" && piece.tempered >= IMPROVE.maxTempers) return `At most ${IMPROVE.maxTempers} tempers.`;
+  if (piece.tempered >= IMPROVE.maxTempers) return `At most ${IMPROVE.maxTempers} tempers.`;
   return null;
 }
 

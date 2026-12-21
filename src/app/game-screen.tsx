@@ -177,7 +177,16 @@ export function GameScreen({
     </>
   );
 
+  /** Leaving a screen: its answers stay behind, they do not follow you into the city. */
+  const clearMessages = () => {
+    setLog([]);
+    setLoot([]);
+    setPicture(null);
+    setError(null);
+  };
+
   const goHome = () => {
+    clearMessages();
     setGearFrom(null);
     setView("here");
     setFoe(null);
@@ -188,6 +197,7 @@ export function GameScreen({
     <Menu>
       <Act
         onClick={() => {
+          clearMessages();
           setGearFrom(null);
           setView("here");
         }}
@@ -208,6 +218,7 @@ export function GameScreen({
       <Act onClick={openGear}>» Equipment</Act>
       <Act
         onClick={() => {
+          clearMessages();
           setGearFrom(null);
           setView("here");
         }}

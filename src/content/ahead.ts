@@ -24,7 +24,7 @@ export const STAGES: { stage: number; title: string; now?: boolean; items: strin
       "Done: tailoring (hats, gloves, cloaks, boots) and carpentry (bows, staves, arrows)",
       "Done: gems in four sizes, setting gems, rings, bracelets and amulets",
       "Done: carving runes and signing gear with words",
-      "Done: upgrading gear (up to +9) and tempering it with nut oil",
+      "Done: upgrading gear (up to +5) and tempering it with nut oil",
       "Done: poisoned weapons and gloves; 16 new monsters up to level 50",
       "Done: the auction house in every Market",
       "Done: 20 ores, 10 mines across the map (gold, ore, gems) and The Pit",

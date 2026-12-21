@@ -49,17 +49,20 @@ describe("tailoring and carpentry", () => {
   });
 });
 
-import { checkNuts, growChance, grownPower, improveBlock, madeLevel, materialSum, recipeOf, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { checkNuts, growChance, grownPower, improveBlock, madeLevel, recipeOf, oilStrength, temperChance, temperGain } from "@/server/game/smithing";
 
 describe("upgrading and tempering", () => {
-  it("upgrades add material power and respect caps", () => {
-    expect(upgradedPower("weapon", 20, 15)).toBe(35);
-    expect(upgradedPower("weapon", 1995, 50)).toBe(2000);
-    expect(materialSum("hat", 20)).toBe(200);
+  it("upgrades add material power", () => {
     expect(madeLevel("hat", 120)).toBe(12);
     expect(madeLevel("weapon", 400)).toBe(40);
-    expect(madeLevel("bow", 50)).toBe(10);
-    expect(upgradedLevel({ kind: "bow", power: 50, level: 10 }, 60)).toBe(12);
+    // Bows and staves as at the forge: level = power / 10, up; they grow with any wood up to 5 times, no cap.
+    expect(madeLevel("bow", 50)).toBe(5);
+    expect(madeLevel("staff", 24)).toBe(3);
+    const yew = checkMetals("bow", { yew_log: 40 });
+    if (!yew.ok) throw new Error("wood");
+    expect(gearPower("bow", yew.power)).toBe(1120);
+    expect([1, 2, 3, 4, 5].reduce((p) => grownPower("bow", p, yew.power), 1120)).toBe(6720);
+    expect(grownPower("staff", 672, yew.power)).toBe(1344);
     // Forged and sewn gear: the making chance first, then −35% each time (80 → 52 → 34 → 22 → 14).
     expect([0, 1, 2, 3, 4].map((g) => growChance(160, 2, g))).toEqual([80, 52, 34, 22, 14]);
     // …but never under the 10% floor: Tailoring 116 with 10 pelts gives 12, 8, 10 (not 5), 10, 10.
@@ -84,10 +87,6 @@ describe("upgrading and tempering", () => {
     expect(recipeOf({ iron_ore: 0 })).toBeNull();
     expect(recipeOf({ nonsense: 3 })).toBeNull();
     expect(recipeOf(null)).toBeNull();
-    // As in the old game: skill / pieces, whatever the grade.
-    expect(upgradeChance(10, 3)).toBe(10);
-    expect(upgradeChance(100, 2)).toBe(50);
-    expect(upgradeChance(300, 2)).toBe(90);
   });
 
   it("tempering with nut oil", () => {
@@ -105,10 +104,9 @@ describe("upgrading and tempering", () => {
 
   it("limits", () => {
     const base = { kind: "weapon" as const, power: 20, grade: 0, tempered: 0, listed: false };
-    expect(improveBlock(base, "upgrade")).toBeNull();
-    expect(improveBlock({ ...base, grade: 9 }, "upgrade")).toMatch(/At most 9/);
-    expect(improveBlock({ ...base, tempered: 3 }, "temper")).toMatch(/At most 3/);
-    expect(improveBlock({ ...base, power: 2000 }, "temper")).toMatch(/stronger/);
+    expect(improveBlock(base)).toBeNull();
+    expect(improveBlock({ ...base, tempered: 3 })).toMatch(/At most 3/);
+    expect(improveBlock({ ...base, power: 2000 })).toMatch(/stronger/);
   });
 });
 

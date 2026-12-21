@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
-import { arrowsFrom, forgeChance, gearName, gearPower, growChance, grownPower, madeLevel, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { arrowsFrom, forgeChance, gearName, gearPower, growChance, grownPower, madeLevel, materialPower } from "@/server/game/smithing";
 import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
@@ -38,10 +38,8 @@ export function Forge({
   craft?: Craft;
 }) {
   const kinds = GEAR_KINDS.filter((k) => GEAR[k].craft === craft);
-  // Forged and sewn gear grows with any materials of its kind (up to growGrades); bows and staves take any wood (up to maxGrades).
-  const grows = !IMPROVE.upgradeCrafts.includes(craft);
-  const canUpgrade = (g: GearPiece) =>
-    !g.listed && GEAR[g.kind as GearKind]?.craft === craft && (grows ? !!g.recipe && g.grade < IMPROVE.growGrades : g.grade < IMPROVE.maxGrades);
+  // Every made piece (forged, sewn, carved) grows with any materials of its kind, up to growGrades.
+  const canUpgrade = (g: GearPiece) => !g.listed && GEAR[g.kind as GearKind]?.craft === craft && !!g.recipe && g.grade < IMPROVE.growGrades;
   const [chosenMode, setMode] = useState<Mode>({ kind: kinds[0] });
   const [picked, setChosen] = useState<Record<string, number>>({});
   // The piece being upgraded stays chosen after each try, read fresh from the hero (its new grade),
@@ -87,9 +85,7 @@ export function Forge({
     count === 0
       ? null
       : "upgrade" in mode
-        ? grows
-          ? growChance(skill, count, mode.upgrade.grade)
-          : upgradeChance(skill, count)
+        ? growChance(skill, count, mode.upgrade.grade)
         : "repair" in mode
           ? null
           : forgeChance(skill, count);
@@ -197,7 +193,7 @@ export function Forge({
                 {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
               </p>
             )}
-            {"upgrade" in mode && grows && (() => {
+            {"upgrade" in mode && (() => {
               const next = grownPower(kind, mode.upgrade.power, sum);
               const level = mode.upgrade.level + madeLevel(kind, next) - madeLevel(kind, mode.upgrade.power);
               return (
@@ -208,13 +204,6 @@ export function Forge({
                 </p>
               );
             })()}
-            {"upgrade" in mode && !grows && (
-              <p className="text-zinc-200">
-                {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {upgradedPower(kind, mode.upgrade.power, sum)}, upgrade{" "}
-                {mode.upgrade.grade + 1} of {IMPROVE.maxGrades}. Success chance {upgradeChance(skill, count)}%. If it fails, the
-                materials are lost but the piece is safe.
-              </p>
-            )}
             {"repair" in mode && (
               <p className="text-zinc-200">
                 Restores {sum * SMITHING.repairPerPower} durability (up to {mode.repair.maxDurability}).
@@ -235,9 +224,7 @@ export function Forge({
             <span aria-hidden>⬆</span> <span>Upgrade gear</span>
           </p>
           <p className="text-zinc-500">
-            {grows
-              ? `Upgrade gear with any ${MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}: they add the power they would give a new piece, and the level follows the power, up to ${IMPROVE.growGrades} times. Only gear made at a workshop can be upgraded.`
-              : `Upgrade gear (add more ${MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}, up to ${IMPROVE.maxGrades} times):`}
+            {`Upgrade gear with any ${MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}: they add the power they would give a new piece, and the level follows the power, up to ${IMPROVE.growGrades} times. Only gear made at a workshop can be upgraded.`}
           </p>
           <WornHint />
           <GearChooser

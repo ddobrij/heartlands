@@ -36,9 +36,6 @@ import {
   smithSkillUpChance,
   temperChance,
   temperGain,
-  upgradeChance,
-  upgradedLevel,
-  upgradedPower,
   type MetalCounts,
 } from "./smithing";
 import { Conflict, loadView } from "./view";
@@ -252,43 +249,7 @@ export async function changeGear(request: Request) {
     } else if (body.action === "upgrade") {
       const craft = GEAR[piece.kind].craft;
       if (!atBuilding(character, CRAFTS[craft].building)) return jsonError(`Upgrade it at the ${CRAFT_PLACE[craft]}.`, 400);
-      if (!IMPROVE.upgradeCrafts.includes(craft)) return await growPiece(character, { ...piece, kind: piece.kind }, body.metals, lucky);
-      const why = improveBlock({ ...piece, kind: piece.kind }, "upgrade");
-      if (why) return jsonError(why, 400);
-      const check = checkMetals(piece.kind, body.metals);
-      if (!check.ok) return jsonError(check.reason, 400);
-      const skill = character[craft];
-      let data: Record<string, unknown> = {};
-      let change: Record<string, unknown> | null = null;
-      if (lucky.chance(upgradeChance(skill, check.count))) {
-        const power = upgradedPower(piece.kind, piece.power, check.power);
-        const grow = gearDurability(power) - gearDurability(piece.power);
-        change = {
-          power,
-          grade: piece.grade + 1,
-          level: upgradedLevel({ ...piece, kind: piece.kind }, power),
-          maxDurability: piece.maxDurability + grow,
-          durability: piece.durability + grow,
-        };
-        log = `Upgrade ${piece.grade + 1}: ${piece.name}. ${cap(GEAR[piece.kind].stat)} ${piece.power} → ${power}, level ${change.level}.`;
-        if (serverRng.chance(smithSkillUpChance(skill, check.count))) {
-          const xp = (skill + 1) * SMITHING.xpPerSkillPoint;
-          const p = addExperience(character, xp);
-          data = { [craft]: skill + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
-          extra.push(`${CRAFTS[craft].skillName} grows to ${skill + 1}! +${xp} experience.`);
-          if (p.levelsGained > 0) extra.push(`Level up! You are now level ${p.level}.`);
-        }
-      } else {
-        log = `The new ${MATERIAL_NAME[GEAR[piece.kind].metal]} will not hold. It is wasted; the ${piece.name} is unharmed.`;
-      }
-      await db.$transaction(async (tx) => {
-        await saveCharacter(tx, character, data);
-        await takeItems(tx, character.id, check.metals);
-        if (change) {
-          const done = await tx.gear.updateMany({ where: { id: piece.id, grade: piece.grade, power: piece.power }, data: change });
-          if (done.count !== 1) throw new Conflict();
-        }
-      });
+      return await growPiece(character, { ...piece, kind: piece.kind }, body.metals, lucky);
     } else if (body.action === "poison") {
       if (!atBuilding(character, "alchemist")) return jsonError("Poison it at the Alchemist's Lab.", 400);
       if (!POISONING.kinds.includes(piece.kind)) return jsonError("Only weapons, bows, staves and gloves take poison.", 400);
@@ -325,7 +286,7 @@ export async function changeGear(request: Request) {
       });
     } else if (body.action === "temper") {
       if (!atBuilding(character, "alchemist")) return jsonError("Temper it at the Alchemist's Lab.", 400);
-      const why = improveBlock({ ...piece, kind: piece.kind }, "temper");
+      const why = improveBlock({ ...piece, kind: piece.kind });
       if (why) return jsonError(why, 400);
       const nuts = checkNuts(body.nuts);
       if (!nuts.ok) return jsonError(nuts.reason, 400);
@@ -369,7 +330,7 @@ export async function changeGear(request: Request) {
   return Response.json({ character: await loadView(character.id), log: [log, ...extra] });
 }
 
-/** Forged and sewn gear grows with any materials of its kind (any pelts, any attack or defense ores): they add
+/** Forged, sewn and carved gear grows with any materials of its kind (any pelts, any attack or defense ores, any wood): they add
  *  the power they would give a new piece, and the level follows the whole power (power / 10, up) on top of gems, runes and poison.
  *  The first upgrade has the making chance, each next −35% of the one before, never under 10%; at most IMPROVE.growGrades. */
 async function growPiece(
