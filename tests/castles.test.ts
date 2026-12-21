@@ -3,7 +3,6 @@ import { CASTLES, CASTLE_KEYS, CASTLE_TRAVEL_STAMINA, SIEGE, castleAt, castleHp,
 import { LANDMARKS } from "@/content/ahead";
 import { MONSTERS } from "@/content/monsters";
 import { worldTile } from "@/server/game/world";
-import { TELEPORT_STAMINA } from "@/content/world";
 import { RU } from "@/lib/i18n/ru";
 import { ES } from "@/lib/i18n/es";
 
@@ -90,8 +89,8 @@ describe("lucky dice", () => {
     expect(firstHits).toBeGreaterThan(secondHits);
   });
 
-  it("clan members travel to their castle for as much stamina as by a city map, in every language", () => {
-    expect(CASTLE_TRAVEL_STAMINA).toBe(TELEPORT_STAMINA);
+  it("clan members travel to their castle for 1 stamina, as to a house, in every language", () => {
+    expect(CASTLE_TRAVEL_STAMINA).toBe(1);
     for (const line of [
       "Your clan's castles",
       "The clan banner calls you home. You stand before the walls of {0}.",

@@ -19,8 +19,8 @@ export const CASTLES: Record<CastleKey, { name: string; x: number; y: number; le
   frostwind: { name: "Frostwind", x: 32, y: 73, level: 8, description: "The proudest castle of all, cold and high." },
 };
 
-/** Stamina it takes a clan member to travel to a castle the clan holds (Teleport), as by a city map. */
-export const CASTLE_TRAVEL_STAMINA = 10;
+/** Stamina it takes a clan member to travel to a castle the clan holds (Teleport), as to a house (owner's word). */
+export const CASTLE_TRAVEL_STAMINA = 1;
 
 export const CASTLE_KEYS = Object.keys(CASTLES) as CastleKey[];
 
