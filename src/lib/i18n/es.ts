@@ -676,6 +676,7 @@ export const ES: Dict = {
   "Up to {0} different stones per piece. The gem's level is added to the piece's level. A failure breaks only the gem.": "Hasta {0} piedras distintas por pieza. El nivel de la gema se suma al de la pieza. Si falla, solo se rompe la gema.",
   "Your Jewelcraft:": "Tu joyería:",
   "Your Jewelcraft: {0} · Enchanting: {1}": "Tu joyería: {0} · Encantamiento: {1}",
+  "for rare recipes": "para recetas raras",
   "biggest size": "tamaño máximo",
   "different stones per piece. The gem's level is added to the piece's level. A failure breaks only the gem.": "piedras distintas por pieza. El nivel de la gema se suma al de la pieza. Si falla, solo se rompe la gema.",
   "identical rings, bracelets or amulets melt into a random new one, up to level": "anillos, brazaletes o amuletos iguales se funden en uno nuevo al azar, hasta nivel",

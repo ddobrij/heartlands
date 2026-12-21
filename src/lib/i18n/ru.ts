@@ -676,6 +676,7 @@ export const RU: Dict = {
   "Up to {0} different stones per piece. The gem's level is added to the piece's level. A failure breaks only the gem.": "До {0} разных камней в одной вещи. Уровень камня прибавляется к уровню вещи. При неудаче ломается только камень.",
   "Your Jewelcraft:": "Ваше ювелирное дело:",
   "Your Jewelcraft: {0} · Enchanting: {1}": "Ваше ювелирное дело: {0} · Зачарование: {1}",
+  "for rare recipes": "для редких рецептов",
   "biggest size": "самый большой размер",
   "different stones per piece. The gem's level is added to the piece's level. A failure breaks only the gem.": "разных камней в одной вещи. Уровень камня прибавляется к уровню вещи. При неудаче ломается только камень.",
   "identical rings, bracelets or amulets melt into a random new one, up to level": "одинаковых колец, браслетов или амулетов сплавляются в случайный новый, до уровня",

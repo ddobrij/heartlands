@@ -20,6 +20,7 @@ import {
   wearOf,
 } from "@/server/game/jewels";
 import type { Props } from "./city";
+import { itemKind } from "@/content/item-kinds";
 import { Act, Divider, GearChooser, WornHint } from "./ui";
 import { LETTERS, RUNES, SIGNATURES, runeKey, type Letter } from "@/content/runes";
 import { canSign, carveChance, runesFor, signChance, signatureBonus, sigFor } from "@/server/game/runes";
@@ -47,9 +48,10 @@ export function Jeweller({ c, busy, act, messages }: Props) {
   };
   const here = (where: string) => (at === where ? <Answer>{messages}</Answer> : null);
   const [gearId, setGearId] = useState<string | null>(null);
-  const gems = c.items.filter((i) => gemOf(i.key));
+  // Shards are crystals, as in the bag and the bank: they stay with the gems, not the rings and amulets.
+  const gems = c.items.filter((i) => gemOf(i.key) || itemKind(i.key) === "gem");
   const settable = c.items.filter((i) => setStats(i.key));
-  const artifacts = c.items.filter((i) => wearOf(i.key));
+  const artifacts = c.items.filter((i) => wearOf(i.key) && itemKind(i.key) !== "gem");
   const pieces = c.gear.filter((g) => !g.listed && !g.equipped);
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const top = Math.max(JEWELS.artifactMinLevel, Math.floor(c.skills.jewelcraft / JEWELS.artifactLevelShare));
@@ -110,8 +112,10 @@ export function Jeweller({ c, busy, act, messages }: Props) {
                     >
                       » {JEWELS.gemsToCombine} → {ITEMS[next].name}
                     </Act>
-                  ) : (
+                  ) : gemOf(g.key) ? (
                     <span className="text-zinc-600">biggest size</span>
+                  ) : (
+                    <ShardUse k={g.key} have={g.quantity} jewelcraft={c.skills.jewelcraft} busy={busy} run={run} />
                   )}
                 </p>
                 {here(`gem:${g.key}`)}
@@ -276,6 +280,25 @@ export function Jeweller({ c, busy, act, messages }: Props) {
         </>
       )}
     </div>
+  );
+}
+
+/** A shard: grown into its stone by a recipe (5 → 1), or kept for rare recipes. */
+function ShardUse({ k, have, jewelcraft, busy, run }: { k: string; have: number; jewelcraft: number; busy: boolean; run: Run }) {
+  const grow = RECIPES.find((r) => Object.keys(r.parts).length === 1 && k in r.parts);
+  if (!grow) return RECIPES.some((r) => k in r.parts) ? <span className="text-xs text-zinc-600">for rare recipes</span> : null;
+  const need = (grow.parts as Record<string, number>)[k];
+  const name = (ITEMS[grow.make as ItemKey] as ItemDef).name;
+  if (jewelcraft < grow.skill)
+    return (
+      <span className="text-zinc-600">
+        {need} → {name} <span className="text-xs text-red-400">· Jewelcraft {grow.skill}</span>
+      </span>
+    );
+  return (
+    <Act onClick={() => run(`gem:${k}`, { action: "recipe", make: grow.make })} disabled={busy || have < need}>
+      » {need} → {name}
+    </Act>
   );
 }
 
