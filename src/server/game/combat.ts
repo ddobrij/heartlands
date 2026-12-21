@@ -35,10 +35,16 @@ export type Fighter = {
   hit?: number;
 };
 
-/** A hero's own hit chance (%): the more strength outweighs agility, the more blows go wide. */
+/**
+ * A hero's own hit chance (%), from agility's share (%) of strength + agility: the more strength
+ * outweighs agility, the more blows go wide. hitFloor with no agility, hitMid at hitMidShare%, hitMax from hitMaxShare%.
+ */
 export function hitChance(strength: number, agility: number) {
-  const ratio = Math.max(0, agility) / Math.max(1, strength);
-  return Math.min(COMBAT.hitMax, COMBAT.hitFloor + (100 - COMBAT.hitFloor) * ratio);
+  const a = Math.max(0, agility);
+  const share = (100 * a) / Math.max(1, Math.max(0, strength) + a);
+  const { hitFloor, hitMid, hitMidShare, hitMax, hitMaxShare } = COMBAT;
+  if (share <= hitMidShare) return hitFloor + ((hitMid - hitFloor) * share) / hitMidShare;
+  return Math.min(hitMax, hitMid + ((hitMax - hitMid) * (share - hitMidShare)) / (hitMaxShare - hitMidShare));
 }
 
 /** Chance (%) that a blow of `att` misses: the hero's own hit chance first, then `def` dodges. */

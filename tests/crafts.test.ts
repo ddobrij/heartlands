@@ -49,7 +49,7 @@ describe("tailoring and carpentry", () => {
   });
 });
 
-import { checkNuts, growChance, improveBlock, madeLevel, materialSum, recipeOf, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { checkNuts, growChance, grownPower, improveBlock, madeLevel, materialSum, recipeOf, upgradedLevel, oilStrength, temperChance, temperGain, upgradeChance, upgradedPower } from "@/server/game/smithing";
 
 describe("upgrading and tempering", () => {
   it("upgrades add material power and respect caps", () => {
@@ -62,6 +62,24 @@ describe("upgrading and tempering", () => {
     expect(upgradedLevel({ kind: "bow", power: 50, level: 10 }, 60)).toBe(12);
     // Forged and sewn gear: the making chance first, then −35% each time (80 → 52 → 34 → 22 → 14).
     expect([0, 1, 2, 3, 4].map((g) => growChance(160, 2, g))).toEqual([80, 52, 34, 22, 14]);
+    // …but never under the 10% floor: Tailoring 116 with 10 pelts gives 12, 8, 10 (not 5), 10, 10.
+    expect([0, 1, 2, 3, 4].map((g) => growChance(116, 10, g))).toEqual([12, 10, 10, 10, 10]);
+    // Any materials of the kind: they add what they would give a new piece. Boots of 10 Chimera Hides (60) are +60, level 6;
+    // 10 Drake Scales (50) add +50 → 110, level 11; the same 10 Chimera Hides add +60 again.
+    const chimera = checkMetals("boots", { chimera_hide: 10 });
+    const drake = checkMetals("boots", { drake_scale: 10 });
+    if (!chimera.ok || !drake.ok) throw new Error("pelts");
+    expect(gearPower("boots", chimera.power)).toBe(60);
+    expect(grownPower("boots", 60, drake.power)).toBe(110);
+    expect(madeLevel("boots", 110)).toBe(11);
+    expect(grownPower("boots", 60, chimera.power)).toBe(120);
+    expect(grownPower("hat", 1, 6)).toBe(2);
+    // Weapons take any attack ore, armour any defense ore; pelts will not do for a sword.
+    expect(checkMetals("weapon", { copper_ore: 3, iron_ore: 2 })).toMatchObject({ ok: true, power: 11 });
+    expect(grownPower("weapon", 400, 11)).toBe(411);
+    // No cap for forged gear: 40 ore of 10 make +400, five upgrades with the same make +2400.
+    expect([1, 2, 3, 4, 5].reduce((p) => grownPower("weapon", p, 400), 400)).toBe(2400);
+    expect(checkMetals("weapon", { wolf_pelt: 1 })).toMatchObject({ ok: false });
     expect(recipeOf({ iron_ore: 40 })).toEqual({ iron_ore: 40 });
     expect(recipeOf({ iron_ore: 0 })).toBeNull();
     expect(recipeOf({ nonsense: 3 })).toBeNull();

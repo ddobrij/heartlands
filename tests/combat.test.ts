@@ -178,13 +178,16 @@ describe("bow critical hits", () => {
 });
 
 describe("a hero's hit chance (strength against agility)", () => {
-  it("is 40% + 60% × agility / strength, at most 99%", async () => {
+  it("goes by agility's share: 40% with none, 90% at 33%, 99% from 50%", async () => {
     const { hitChance } = await import("@/server/game/combat");
     expect(hitChance(1000, 0)).toBe(40);
-    expect(hitChance(1000, 500)).toBe(70);
+    expect(hitChance(67, 33)).toBeCloseTo(90);
     expect(hitChance(1000, 1000)).toBe(99);
     expect(hitChance(100, 5000)).toBe(99);
-    expect(Math.round(hitChance(2178, 482))).toBe(53);
+    expect(hitChance(0, 0)).toBe(40);
+    expect(Math.round(hitChance(1554, 766))).toBe(90); // a Barbarian at 67/33 after class
+    expect(Math.round(hitChance(2260, 728))).toBe(77); // 24% agility
+    expect(Math.round(hitChance(1182, 1014))).toBe(97); // 46% agility
   });
 
   it("comes before the foe's dodge; monsters have none", async () => {

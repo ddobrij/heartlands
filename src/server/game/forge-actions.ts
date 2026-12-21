@@ -26,6 +26,7 @@ import {
   forgeChance,
   gearDurability,
   growChance,
+  grownPower,
   madeLevel,
   recipeOf,
   improveBlock,
@@ -251,7 +252,7 @@ export async function changeGear(request: Request) {
     } else if (body.action === "upgrade") {
       const craft = GEAR[piece.kind].craft;
       if (!atBuilding(character, CRAFTS[craft].building)) return jsonError(`Upgrade it at the ${CRAFT_PLACE[craft]}.`, 400);
-      if (!IMPROVE.upgradeCrafts.includes(craft)) return await growPiece(character, { ...piece, kind: piece.kind }, lucky);
+      if (!IMPROVE.upgradeCrafts.includes(craft)) return await growPiece(character, { ...piece, kind: piece.kind }, body.metals, lucky);
       const why = improveBlock({ ...piece, kind: piece.kind }, "upgrade");
       if (why) return jsonError(why, 400);
       const check = checkMetals(piece.kind, body.metals);
@@ -368,28 +369,32 @@ export async function changeGear(request: Request) {
   return Response.json({ character: await loadView(character.id), log: [log, ...extra] });
 }
 
-/** Forged and sewn gear grows by its own recipe: the same materials again add the base power and level again.
- *  The first upgrade has the making chance, each next −35% of the one before; at most IMPROVE.growGrades. */
+/** Forged and sewn gear grows with any materials of its kind (any pelts, any attack or defense ores): they add
+ *  the power they would give a new piece, and the level follows the whole power (power / 10, up) on top of gems, runes and poison.
+ *  The first upgrade has the making chance, each next −35% of the one before, never under 10%; at most IMPROVE.growGrades. */
 async function growPiece(
   character: Awaited<ReturnType<typeof loadAction>>["character"] & object,
-  piece: { id: string; kind: GearKind; name: string; power: number; level: number; grade: number; recipe: unknown; basePower: number | null; baseLevel: number | null },
+  piece: { id: string; kind: GearKind; name: string; power: number; level: number; grade: number; recipe: unknown; durability: number; maxDurability: number },
+  input: unknown,
   lucky: Awaited<ReturnType<typeof luckyRngFor>>,
 ) {
   const craft = GEAR[piece.kind].craft;
-  const recipe = recipeOf(piece.recipe);
-  if (!recipe || !piece.basePower || !piece.baseLevel) return jsonError("This piece keeps no recipe: only gear made from now on can be upgraded.", 400);
+  // Only gear made at a workshop since the recipe was kept can grow; found gear and older pieces cannot.
+  if (!recipeOf(piece.recipe)) return jsonError("Only gear made at a workshop can be upgraded.", 400);
   if (piece.grade >= IMPROVE.growGrades) return jsonError(`At most ${IMPROVE.growGrades} upgrades.`, 400);
-  const pieces = Object.values(recipe).reduce((a, b) => a + (b ?? 0), 0);
+  const check = checkMetals(piece.kind, input);
+  if (!check.ok) return jsonError(check.reason, 400);
   const skill = character[craft];
   const log: string[] = [];
   let data: Record<string, unknown> = {};
-  let change: { power: number; level: number; grade: number } | null = null;
-  if (lucky.chance(growChance(skill, pieces, piece.grade))) {
-    // The level follows the whole power (power / 10, up), plus what gems, runes and poison added: a cap +1 grown five times is +6, still level 1.
-    const power = piece.power + piece.basePower;
-    change = { power, level: piece.level + madeLevel(piece.kind, power) - madeLevel(piece.kind, piece.power), grade: piece.grade + 1 };
-    log.push(`Upgrade ${change.grade}: ${piece.name}. ${cap(GEAR[piece.kind].stat)} ${piece.power} → ${change.power}, level ${change.level}.`);
-    if (serverRng.chance(smithSkillUpChance(skill, pieces))) {
+  let change: { power: number; level: number; grade: number; maxDurability: number; durability: number } | null = null;
+  if (lucky.chance(growChance(skill, check.count, piece.grade))) {
+    const power = grownPower(piece.kind, piece.power, check.power);
+    const level = piece.level + madeLevel(piece.kind, power) - madeLevel(piece.kind, piece.power);
+    const grow = gearDurability(power) - gearDurability(piece.power);
+    change = { power, level, grade: piece.grade + 1, maxDurability: piece.maxDurability + grow, durability: piece.durability + grow };
+    log.push(`Upgrade ${change.grade}: ${piece.name}. ${cap(GEAR[piece.kind].stat)} ${piece.power} → ${power}, level ${level}.`);
+    if (serverRng.chance(smithSkillUpChance(skill, check.count))) {
       const xp = (skill + 1) * SMITHING.xpPerSkillPoint;
       const p = addExperience(character, xp);
       data = { [craft]: skill + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
@@ -402,7 +407,7 @@ async function growPiece(
   try {
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, data);
-      await takeItems(tx, character.id, recipe);
+      await takeItems(tx, character.id, check.metals);
       if (change) {
         const done = await tx.gear.updateMany({ where: { id: piece.id, grade: piece.grade, power: piece.power }, data: change });
         if (done.count !== 1) throw new Conflict();
@@ -410,7 +415,7 @@ async function growPiece(
     });
   } catch (err) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-    if (err instanceof NotEnough) return jsonError(`An upgrade takes the same again: ${countsText(recipe)}. Not enough ${err.message}.`, 400);
+    if (err instanceof NotEnough) return jsonError(`Not enough ${err.message} in your bag.`, 400);
     throw err;
   }
   return Response.json({ character: await loadView(character.id), log });

@@ -953,9 +953,8 @@ function Book({ book }: { book: BookKey }) {
             {COMBAT.critBase}% + √(your strength) − √(foe&apos;s strength), at most {COMBAT.critMax}% (×{COMBAT.critMultiplier}).
           </P>
           <P>
-            Before that, your own blow can go wide: the more your strength outweighs your agility, the more often. Your hit chance is {COMBAT.hitFloor}% +{" "}
-            {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%: equal strength and agility hit almost always, strength alone only{" "}
-            {COMBAT.hitFloor}% of the time.
+            Before that, your own blow can go wide: the more your strength outweighs your agility, the more often. Your hit chance goes by agility&apos;s
+            share of strength + agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility). Class bonuses count: strength and agility are taken with gear and class.
           </P>
           <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit. A tamed pet fights beside you, even against the Horned Champion.</P>
           <P>
@@ -1068,7 +1067,7 @@ function Book({ book }: { book: BookKey }) {
             carries the smith&apos;s name.
           </P>
           <P>
-            Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. An upgrade takes the same ore again and adds the base power and level again, up to 5 times: 40 ore of 10 make a sword +400 of level 40, +5 makes it +2400, level 240. The first upgrade has the forging chance, each next 35% lower.
+            Gear never wears out: no repairs needed. You can give any piece your own name and temper it with nut oil. An upgrade takes any ore of the same kind and adds the power it would give a new piece, up to 5 times; the level follows the whole power: 40 ore of 10 make a sword +400 of level 40, the same again five times makes it +2400, level 240. The first upgrade has the forging chance, each next 35% lower, never under 10%.
           </P>
           <P>
             Strongest materials: Adamant Ingot (power 30, from one of each of the 20 ores, Smithing {SMITHING.adamantSkill}+) and Champion&apos;s Hide

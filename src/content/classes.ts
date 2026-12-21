@@ -23,7 +23,7 @@ export const CLASS_RULES = {
   /** Resetting your stats (and class) at the Unbinder: gold per level. */
   resetGoldPerLevel: 1000,
   /** Maelis's gift: until this moment (UTC) anyone can reset their stat points at the Unbinder for free; the class stays. */
-  freeRespecUntil: Date.parse("2026-12-22T12:30:00Z"),
+  freeRespecUntil: Date.parse("2026-12-23T15:00:00Z"),
   /** Wildborn (no mastery): health comes back by itself, this many times faster than the base pace (no one else heals by itself). */
   fastHealing: 2,
 };

@@ -222,7 +222,7 @@ export const IMPROVE = {
   maxGrades: 9,
   /** Crafts upgraded the old way (add any material, up to maxGrades): bows and staves. Forged and sewn gear grows instead. */
   upgradeCrafts: ["carpentry"] as Craft[],
-  /** Forged and sewn gear: each upgrade takes the recipe again and adds the base power and level again, at most growGrades times. */
+  /** Forged and sewn gear: each upgrade takes any materials of its kind and adds the power they would give a new piece, at most growGrades times; the level follows the power. */
   growGrades: 5,
   /** The first upgrade has the making chance; each next keeps this share of the one before (−35%). */
   growChanceKeep: 0.65,

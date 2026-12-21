@@ -82,8 +82,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           point of Agility adds 5 to both.
         </P>
         <P>
-          Keep strength and agility close: the more strength outweighs agility, the more often your blows go wide. Hit chance: {COMBAT.hitFloor}% +{" "}
-          {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%.
+          Keep enough agility: the more strength outweighs agility, the more often your blows go wide. Hit chance goes by agility&apos;s share of strength +
+          agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility).
         </P>
         <P>Energy: spell power. Every {SPELL_RULES.energyDivisor} Energy makes your spells hit and heal one time stronger (×2 at {SPELL_RULES.energyDivisor}, ×3 at {SPELL_RULES.energyDivisor * 2}). Each point adds 5.</P>
         <P>
@@ -380,7 +380,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Gear never wears out. You can give any piece your own name. An Adamant Ingot is smelted from one of each of the {ALL_ORES.length} ores
           (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 120) drops from the Horned Champion.
         </P>
-        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality / 10: 10 Champion's Hides (120) sew +120, 40 at most give +480. Level = power / 10, rounded up (weapons, armour and shields too). An upgrade, at the forge too, takes the same materials again and adds the base power and level again, up to 5 times; the first has the making chance, each next 35% lower. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
+        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality / 10: 10 Champion's Hides (120) sew +120, 40 at most give +480. Level = power / 10, rounded up (weapons, armour and shields too). An upgrade, at the forge too, takes any materials of the same kind and adds the power they would give a new piece, up to 5 times; the level follows the whole power. The first has the making chance, each next 35% lower, never under 10%. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
         <H>Jeweller</H>
         <P>
           Combine gems, melt three identical rings into a new one, or break a ring, bracelet or amulet into gems of its main stone and shards:
@@ -497,7 +497,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         reflect) and Lion (attack, defense, life).
       </Small>
       <Small>{"Great creatures leave parts behind too. Hearts (bracelets): Demon (level 35, strength +50, mana −50), Angel (40, life and strength +75), Seraph (40, mana and agility +75), Unicorn (40, life and mana +75), Phoenix (42, strength and agility +75), Dragon (50, defense +100). Souls (amulets, level 50): Angel (life and strength +100), Seraph (mana and agility +100), Phoenix (strength and agility +100), Unicorn (life and mana +100), Dragon (agility +100), Demon (strength +150, mana −150). Dragon rings, level 50: Dragon Paw (attack +100) and Dragon Tongue (strength +100)."}</Small>
-      <Small>{"Found weapons, armour, shields, hats, gloves, cloaks and boots of level L have power L × 5: a level-50 monster gives 250 at most. A forged or sewn piece of that level is twice as strong and can be upgraded by its recipe; found ones cannot."}</Small>
+      <Small>{"Found weapons, armour, shields, hats, gloves, cloaks and boots of level L have power L × 5: a level-50 monster gives 250 at most. A forged or sewn piece of that level is twice as strong and can be upgraded with any materials of its kind; found ones cannot."}</Small>
       <Small>{"Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines."}</Small>
       <Small>
         A kill gives one thing at most. If several would fall at once, you get the rarest: a lucky find first, then a scroll, then the monster&apos;s rarest own loot.

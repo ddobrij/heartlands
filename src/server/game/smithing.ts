@@ -209,9 +209,16 @@ export function upgradeChance(skill: number, pieces: number) {
   return Math.min(IMPROVE.chanceMax, Math.max(IMPROVE.chanceMin, raw));
 }
 
-/** Forged and sewn gear: the chance (%) of upgrade grade + 1. The first has the making chance, each next −35% of the one before. */
+/** Forged and sewn gear: the chance (%) of upgrade grade + 1. The first has the making chance, each next −35% of the one before,
+ *  but never under the 10% floor every craft has. */
 export function growChance(skill: number, pieces: number, grade: number) {
-  return Math.round(forgeChance(skill, pieces) * IMPROVE.growChanceKeep ** grade);
+  return Math.max(IMPROVE.chanceMin, Math.round(forgeChance(skill, pieces) * IMPROVE.growChanceKeep ** grade));
+}
+
+/** Forged and sewn gear after an upgrade with materials of this summed power: + the power they would give a new piece
+ *  (ores: their sum; pelts: sum / 10, at least 1). No cap: five upgrades are the limit (a sword +400 grows to +2400). */
+export function grownPower(kind: GearKind, power: number, sum: number) {
+  return power + gearPower(kind, sum);
 }
 
 /** A stored recipe ({ item: count }) read back, or null if it is missing or strange. */

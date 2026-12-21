@@ -46,6 +46,7 @@ describe("Maelis's free stat reset", () => {
   it("lasts one day", async () => {
     const { CLASS_RULES, freeRespecOn } = await import("@/content/classes");
     expect(freeRespecOn(Date.parse("2026-12-21T13:00:00Z"))).toBe(true);
+    expect(freeRespecOn(Date.parse("2026-12-23T14:59:00Z"))).toBe(true);
     expect(freeRespecOn(CLASS_RULES.freeRespecUntil)).toBe(false);
   });
 });

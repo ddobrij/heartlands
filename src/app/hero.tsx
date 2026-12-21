@@ -178,8 +178,8 @@ function HitCalc({ c }: { c: CharacterView }) {
         » Use my stats
       </Act>
       <p className="text-xs text-zinc-500">
-        Your own strength and agility with gear and class are filled in; change them to try another build. Hit chance = {COMBAT.hitFloor}% +{" "}
-        {100 - COMBAT.hitFloor}% × agility ÷ strength, at most {COMBAT.hitMax}%. After that the foe may still dodge.
+        Your own strength and agility with gear and class are filled in; change them to try another build. Hit chance goes by
+        agility&apos;s share of strength + agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility). After that the foe may still dodge.
       </p>
     </div>
   );

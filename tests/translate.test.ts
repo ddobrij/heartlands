@@ -118,3 +118,13 @@ describe("news of 2026-12-21", async () => {
     expect(makeTranslator(RU)("Realm news: strong monsters, hit chance and Maelis's gift")).toBe("Новости королевства: сильные монстры, меткость и дар Маэлиса");
   });
 });
+
+describe("news of 2026-12-21 (new hit chance)", async () => {
+  const { ES } = await import("@/lib/i18n/es");
+  const NEWS = "Hear ye, heroes!\n\n🎯 A new hit chance\nMany of you wrote that the old hit chance was hard on fighters: a class with a bonus to attack lost the agility it needed to hit. We counted many fights, and from today the rule is new.\nNow the hit chance goes by agility's share of strength + agility:\n- no agility: 40%;\n- agility one third (33%), strength two thirds: 90%;\n- agility half (50%) or more: 99%.\nBetween these points it grows evenly. Strength and agility count with gear and class, as before. After that the foe may still dodge.\nExample: a Wildborn with 1554 strength and 766 agility in battle now hits 90% of the time; by the old rule only 70%.\n\nFighters can now put much more into strength and still hit well. But remember: in a duel the hero with more agility strikes first.\n\nCount your own chance in the Hero menu → Hit chance calculator.\n\n📖 Maelis's gift is longer\nMaelis the Unbinder will reset your stat points for free until 23 December, 23:00 GMT+8 (18:00 Moscow time). Your class, mastery and gold stay with you.\n\n⚠️ Before the reset: your stamina goes back to the starting one, and your bag shrinks with it. Put spare things in the bank or your house first.\n\nGood luck on the roads!";
+  it("is shown whole in Russian and Spanish", () => {
+    expect(makeTranslator(RU)(NEWS)?.startsWith("Слушайте, герои!")).toBe(true);
+    expect(makeTranslator(ES)(NEWS)?.startsWith("¡Oíd, héroes!")).toBe(true);
+    expect(makeTranslator(RU)("Realm news: a new hit chance, Maelis's gift is longer")).toBe("Новости королевства: новая меткость, дар Маэлиса продлён");
+  });
+});

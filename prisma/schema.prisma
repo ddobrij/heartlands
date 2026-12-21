@@ -443,7 +443,7 @@ model Gear {
   title         String?
   /// Times upgraded (0–5 for forged and sewn gear, 0–9 for bows and staves) and tempered with oil (0–3).
   grade         Int       @default(0)
-  /// What a forged or sewn piece was made of ({ item: count }): each upgrade takes the same again. Null for found or older gear.
+  /// What a forged or sewn piece was made of ({ item: count }): marks gear made at a workshop, which can be upgraded. Null for found or older gear.
   recipe        Json?
   /// The power and level it was made with: each upgrade adds them again.
   basePower     Int?

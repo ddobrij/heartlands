@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { IMPROVE, CRAFTING, CRAFTS, GEAR, GEAR_KINDS, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import type { CharacterView } from "@/server/game/character-view";
-import { arrowsFrom, forgeChance, gearName, gearPower, growChance, madeLevel, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
+import { arrowsFrom, forgeChance, gearName, gearPower, growChance, grownPower, madeLevel, materialPower, upgradeChance, upgradedPower } from "@/server/game/smithing";
 import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
 
 type GearPiece = CharacterView["gear"][number];
@@ -38,7 +38,7 @@ export function Forge({
   craft?: Craft;
 }) {
   const kinds = GEAR_KINDS.filter((k) => GEAR[k].craft === craft);
-  // Forged and sewn gear grows by its own recipe (up to growGrades); bows and staves take any wood (up to maxGrades).
+  // Forged and sewn gear grows with any materials of its kind (up to growGrades); bows and staves take any wood (up to maxGrades).
   const grows = !IMPROVE.upgradeCrafts.includes(craft);
   const canUpgrade = (g: GearPiece) =>
     !g.listed && GEAR[g.kind as GearKind]?.craft === craft && (grows ? !!g.recipe && g.grade < IMPROVE.growGrades : g.grade < IMPROVE.maxGrades);
@@ -59,10 +59,7 @@ export function Forge({
     .map((i) => ({ ...i, def: ITEMS[i.key as ItemKey] as ItemDef, power: materialPower(i.key as ItemKey, metalKind) }))
     .filter((i) => i.def && i.power !== null);
   // Only what is still in the bag: a material used up by the last piece drops out of the choice.
-  const recipe = "upgrade" in mode && grows ? (mode.upgrade.recipe ?? {}) : null;
-  const have = (key: string) => c.items.find((i) => i.key === key)?.quantity ?? 0;
-  const missing = recipe ? Object.entries(recipe).filter(([k, n]) => have(k) < (n ?? 0)) : [];
-  const chosen = recipe ? (recipe as Record<string, number>) : Object.fromEntries(
+  const chosen = Object.fromEntries(
     Object.entries(picked).flatMap(([key, n]) => {
       const left = Math.min(n, metals.find((m) => m.key === key)?.quantity ?? 0);
       return left > 0 ? [[key, left]] : [];
@@ -166,16 +163,6 @@ export function Forge({
         </div>
       )}
 
-      {recipe ? (
-        <p className="text-zinc-400">
-          An upgrade takes the same again:{" "}
-          {Object.entries(recipe)
-            .map(([k, n]) => `${n} ${ITEMS[k as ItemKey]?.name ?? k} (you have ${have(k)})`)
-            .join(", ")}
-          .
-        </p>
-      ) : (
-      <>
       <p className="text-zinc-400">
         {making === "arrows" ? "Arrows" : GEAR[kind].label} {making === "arrows" ? "are" : "is"} made of {MATERIAL_NAME[metalKind]}. Choose what to use:
       </p>
@@ -190,8 +177,6 @@ export function Forge({
         chosen={chosen}
         onChange={(key, n) => change(key, n - (chosen[key] ?? 0), metals.find((m) => m.key === key)?.quantity ?? 0)}
       />
-      </>
-      )}
 
       {/* What you will get, the odds, and the one big button. */}
       <div className="flex flex-col gap-2 rounded-lg border border-zinc-700 bg-zinc-900/60 p-3">
@@ -212,16 +197,17 @@ export function Forge({
                 {GEAR[kind].needsArrows && " A bow shoots one arrow each round."}
               </p>
             )}
-            {"upgrade" in mode && grows && (
-              <p className="text-zinc-200">
-                {GEAR[kind].stat} {mode.upgrade.power} → {mode.upgrade.power + (mode.upgrade.basePower ?? 0)}, level {mode.upgrade.level} →{" "}
-                {mode.upgrade.level + madeLevel(kind, mode.upgrade.power + (mode.upgrade.basePower ?? 0)) - madeLevel(kind, mode.upgrade.power)}, upgrade {mode.upgrade.grade + 1} of {IMPROVE.growGrades}. Success chance{" "}
-                {chance}%: the first as making it, each next 35% lower. If it fails, the materials are lost but the piece is safe.
-              </p>
-            )}
-            {missing.length > 0 && (
-              <p className="text-red-300">{`Missing: ${missing.map(([k, n]) => `${(n ?? 0) - have(k)} ${ITEMS[k as ItemKey]?.name ?? k}`).join(", ")}.`}</p>
-            )}
+            {"upgrade" in mode && grows && (() => {
+              const next = grownPower(kind, mode.upgrade.power, sum);
+              const level = mode.upgrade.level + madeLevel(kind, next) - madeLevel(kind, mode.upgrade.power);
+              return (
+                <p className="text-zinc-200">
+                  {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {next}, level {mode.upgrade.level} → {level}, upgrade {mode.upgrade.grade + 1} of{" "}
+                  {IMPROVE.growGrades}. Success chance {chance}%: the first as making it, each next 35% lower, never under {IMPROVE.chanceMin}%. If it
+                  fails, the materials are lost but the piece is safe.
+                </p>
+              );
+            })()}
             {"upgrade" in mode && !grows && (
               <p className="text-zinc-200">
                 {count} pieces → {GEAR[kind].stat} {mode.upgrade.power} → {upgradedPower(kind, mode.upgrade.power, sum)}, upgrade{" "}
@@ -237,7 +223,7 @@ export function Forge({
             {chance !== null && <ChanceBar pct={chance} />}
           </>
         )}
-        <Btn onClick={action.run} disabled={busy || count === 0 || missing.length > 0} tone={"kind" in mode ? "gold" : "go"} className="w-full py-3 text-lg">
+        <Btn onClick={action.run} disabled={busy || count === 0} tone={"kind" in mode ? "gold" : "go"} className="w-full py-3 text-lg">
           <span aria-hidden>{action.icon}</span> <span>{action.text}</span>
         </Btn>
       </div>
@@ -250,7 +236,7 @@ export function Forge({
           </p>
           <p className="text-zinc-500">
             {grows
-              ? `Upgrade gear: the same materials again add its base power and level again, up to ${IMPROVE.growGrades} times. Only gear made from now on keeps its recipe.`
+              ? `Upgrade gear with any ${MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}: they add the power they would give a new piece, and the level follows the power, up to ${IMPROVE.growGrades} times. Only gear made at a workshop can be upgraded.`
               : `Upgrade gear (add more ${MATERIAL_NAME[GEAR[ofCraft[0].kind as GearKind].metal]}, up to ${IMPROVE.maxGrades} times):`}
           </p>
           <WornHint />
@@ -259,7 +245,8 @@ export function Forge({
             label="Choose"
             onPick={(id) => {
               const g = upgradable.find((x) => x.id === id);
-              if (g) pick({ upgrade: g });
+              // Materials already chosen stay: only those of this piece's kind count.
+              if (g) setMode({ upgrade: g });
             }}
           />
         </>
