@@ -27,6 +27,7 @@ import { Auction } from "./auction";
 import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
+import { Storage } from "./storage";
 import { Field, when } from "./talk";
 import { Act, AmountPicker, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
 
@@ -382,6 +383,12 @@ export function ChatRoom({
 
 function Bank({ c, busy, act, messages }: Props) {
   const [gold, setGold] = useState("");
+  /** Which part made the last move: its answer shows there. */
+  const [from, setFrom] = useState<"gold" | "vault">("gold");
+  const vault = (body: unknown) => {
+    setFrom("vault");
+    return act("/api/bank", body);
+  };
   const n = Number(gold);
   const g = (x: number) => x.toLocaleString("en");
   const quick = [100, 1_000, 10_000].filter((q) => q <= Math.max(c.gold, c.bankGold));
@@ -432,7 +439,7 @@ function Bank({ c, busy, act, messages }: Props) {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Btn
-            onClick={async () => (await act("/api/bank", { action: "deposit", gold: n })) && setGold("")}
+            onClick={async () => (setFrom("gold"), await act("/api/bank", { action: "deposit", gold: n })) && setGold("")}
             disabled={busy || n < 1 || n > c.gold}
             tone="gold"
             className="py-3"
@@ -440,7 +447,7 @@ function Bank({ c, busy, act, messages }: Props) {
             <span aria-hidden>⬇</span> <span>Deposit</span>
           </Btn>
           <Btn
-            onClick={async () => (await act("/api/bank", { action: "withdraw", gold: n })) && setGold("")}
+            onClick={async () => (setFrom("gold"), await act("/api/bank", { action: "withdraw", gold: n })) && setGold("")}
             disabled={busy || n < 1 || n > c.bankGold}
             tone="go"
             className="py-3"
@@ -448,49 +455,32 @@ function Bank({ c, busy, act, messages }: Props) {
             <span aria-hidden>⬆</span> <span>Withdraw</span>
           </Btn>
         </div>
-        {messages}
+        {from === "gold" && messages}
         <p className="text-xs text-zinc-600">Gold from your market sales arrives here.</p>
       </Section>
 
       <Section icon="🗄" title="Vault">
-        <StackPicker
-          level={c.level}
-          stacks={c.bankItems}
-          gear={c.bankGear}
-          action="Take"
+        <Storage
+          c={c}
           busy={busy}
-          empty="The vault is empty."
-          onDo={(item, quantity) => act("/api/bank", { action: "take", item, quantity })}
-          onGear={(gearId) => act("/api/bank", { action: "take_gear", gearId })}
+          kept={{ items: c.bankItems, gear: c.bankGear, elixirs: c.bankElixirs }}
+          keptTitle="In the vault"
+          keptWhere="in the vault"
+          putLabel="Store"
+          emptyKept="The vault is empty."
+          messages={from === "vault" && messages}
+          take={{
+            item: (item, quantity) => vault({ action: "take", item, quantity }),
+            gear: (gearId) => vault({ action: "take_gear", gearId }),
+            elixir: (id, quantity) => vault({ action: "take_elixir", id, quantity }),
+          }}
+          put={{
+            item: (item, quantity) => vault({ action: "store", item, quantity }),
+            gear: (gearId) => vault({ action: "store_gear", gearId }),
+            elixir: (id, quantity) => vault({ action: "store_elixir", id, quantity }),
+          }}
+          bagFooter={<WornNote c={c} />}
         />
-        <ElixirMover
-          title="Elixirs and poisons in the vault"
-          elixirs={c.bankElixirs}
-          action="Take"
-          busy={busy}
-          onDo={(id, quantity) => act("/api/bank", { action: "take_elixir", id, quantity })}
-        />
-      </Section>
-
-      <Section icon="🎒" title="From your bag:">
-        <StackPicker
-          level={c.level}
-          stacks={c.items}
-          gear={looseGear(c)}
-          action="Store"
-          busy={busy}
-          empty="Your bag is empty."
-          onDo={(item, quantity) => act("/api/bank", { action: "store", item, quantity })}
-          onGear={(gearId) => act("/api/bank", { action: "store_gear", gearId })}
-        />
-        <ElixirMover
-          title="From your first-aid kit:"
-          elixirs={c.elixirs}
-          action="Store"
-          busy={busy}
-          onDo={(id, quantity) => act("/api/bank", { action: "store_elixir", id, quantity })}
-        />
-        <WornNote c={c} />
       </Section>
     </div>
   );

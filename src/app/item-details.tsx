@@ -18,7 +18,7 @@ import { foodOf, foodText } from "@/content/food";
 type GearView = CharacterView["gear"][number];
 type ItemView = CharacterView["items"][number];
 
-function Row({ label, children, tone = "text-zinc-200" }: { label: string; children: ReactNode; tone?: string }) {
+export function Row({ label, children, tone = "text-zinc-200" }: { label: string; children: ReactNode; tone?: string }) {
   return (
     <div className="flex justify-between gap-3 border-b border-zinc-800/70 py-1 last:border-0">
       <span className="shrink-0 whitespace-nowrap text-zinc-500">{label}</span>
@@ -27,7 +27,7 @@ function Row({ label, children, tone = "text-zinc-200" }: { label: string; child
   );
 }
 
-function Card({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function Card({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return (
     <div className="mt-1.5 rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 py-2 text-sm shadow-sm">
       {children}
@@ -69,7 +69,7 @@ function Pips({ n, tone }: { n: number; tone: string }) {
 export const METAL_TONE = { attack: "text-red-400", defense: "text-sky-400", any: "text-amber-300" } as const;
 const HERB_LABEL = { life: "Life", mana: "Mana", attack: "Attack", defense: "Defense", stamina: "Stamina", poison: "Poison" } as const;
 
-export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel: number; onClose: () => void }) {
+export function GearDetails({ g, heroLevel, onClose, where = "in the bag" }: { g: GearView; heroLevel: number; onClose: () => void; /** Where it lies when not worn: the bag, the vault, the chest. */ where?: string }) {
   const def = GEAR[g.kind as GearKind];
   const broken = g.durability <= 0;
   const found = g.metals.startsWith("Found on");
@@ -148,7 +148,7 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
       {g.signedBy && <Row label="Signed by">{g.signedBy}</Row>}
       {g.gemmedBy && <Row label="Stones set by">{g.gemmedBy}</Row>}
       <Row label="Status" tone={broken ? "text-red-400" : g.equipped ? "text-emerald-400" : "text-zinc-200"}>
-        {broken ? "broken" : g.equipped ? "worn" : "in the bag"}
+        {broken ? "broken" : g.equipped ? "worn" : where}
       </Row>
     </Card>
   );
@@ -157,7 +157,7 @@ export function GearDetails({ g, heroLevel, onClose }: { g: GearView; heroLevel:
 /** A thing to describe: from the bag (with how many you have) or from the library (without). */
 type Thing = Pick<ItemView, "key" | "name" | "description" | "price"> & { quantity?: number };
 
-export function ItemDetails({ i, known, heroLevel = Infinity, onClose }: { i: Thing; known?: string[]; heroLevel?: number; onClose: () => void }) {
+export function ItemDetails({ i, known, heroLevel = Infinity, onClose, countLabel = "In the bag" }: { i: Thing; known?: string[]; heroLevel?: number; onClose: () => void; countLabel?: string }) {
   const def = (ITEMS as Record<string, ItemDef>)[i.key];
   const spell = scrollSpell(i.key);
   const sp = spell ? SPELLS[spell] : null;
@@ -166,7 +166,7 @@ export function ItemDetails({ i, known, heroLevel = Infinity, onClose }: { i: Th
   const food = foodOf(i.key);
   return (
     <Card onClose={onClose}>
-      {i.quantity !== undefined && <Row label="In the bag">×{i.quantity}</Row>}
+      {i.quantity !== undefined && <Row label={countLabel}>×{i.quantity}</Row>}
       <Row label="Pawnshop price" tone="text-amber-300">
         {i.quantity && i.quantity > 1 ? `${i.price} each, ${i.price * i.quantity} for all` : i.price}
       </Row>

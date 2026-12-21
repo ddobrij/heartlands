@@ -9,7 +9,7 @@ import {
   sellBackPrice,
   upgradeCost,
 } from "@/content/houses";
-import { ITEMS, type ItemKey } from "@/content/items";
+import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import {
   STAMINA_REGEN_SECONDS,
   isCityKey,
@@ -18,7 +18,7 @@ import {
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
-import { storedGearView } from "./character-view";
+import { elixirView, storedGearView } from "./character-view";
 import { positiveInt } from "./city";
 import {
   NotEnough,
@@ -147,11 +147,13 @@ export async function getHouse() {
                 .map((i) => ({
                   key: i.item,
                   name: ITEMS[i.item as ItemKey].name,
+                  description: (ITEMS[i.item as ItemKey] as ItemDef).description,
                   quantity: i.quantity,
+                  price: ITEMS[i.item as ItemKey].price,
                 }))
             : null,
           chestGear: opens ? chestGear.map(storedGearView) : null,
-          chestElixirs: opens ? chestElixirs.map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity })).sort((a, b) => a.name.localeCompare(b.name)) : null,
+          chestElixirs: opens ? chestElixirs.map(elixirView).sort((a, b) => a.name.localeCompare(b.name)) : null,
           keys: mine
             ? house!.keys.map((k) => ({
                 name: k.character.name,

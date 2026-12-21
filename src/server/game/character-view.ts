@@ -244,17 +244,20 @@ export function characterView(
     buffs: { attack: c.buffAttack, defense: c.buffDefense },
     elixirs: (c.elixirs ?? [])
       .filter((e) => e.quantity > 0)
-      .map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity, price: elixirPrice(e), life: e.life, mana: e.mana, attack: e.attack, defense: e.defense, stamina: e.stamina, poison: e.poison }))
+      .map(elixirView)
       .sort((a, b) => a.name.localeCompare(b.name)),
     /** Elixirs and poison vials kept in the bank vault. */
     bankElixirs: (c.bankElixirs ?? [])
       .filter((e) => e.quantity > 0)
-      .map((e) => ({ id: e.id, name: elixirName(e), quantity: e.quantity }))
+      .map(elixirView)
       .sort((a, b) => a.name.localeCompare(b.name)),
     pet: petView(c.pet, c.petUntil, now, c.taming),
     bankItems: (c.bank ?? [])
       .filter((i) => i.quantity > 0 && isItemKey(i.item))
-      .map((i) => ({ key: i.item, name: ITEMS[i.item as keyof typeof ITEMS].name, quantity: i.quantity }))
+      .map((i) => {
+        const def: ItemDef = ITEMS[i.item as keyof typeof ITEMS];
+        return { key: i.item, name: def.name, description: def.description, quantity: i.quantity, price: def.price };
+      })
       .sort((a, b) => a.name.localeCompare(b.name)),
     gearBonus: gearBonus(c.gear ?? [], (c.items ?? []).find((i) => i.item === "arrow")?.quantity ?? 0, c),
     worn: { art1: c.art1, art2: c.art2, art3: c.art3 },
@@ -262,33 +265,7 @@ export function characterView(
     manaBonus: c.manaBonus,
     staminaBonus: c.staminaBonus,
     gear: (c.gear ?? [])
-      .map((g) => ({
-        id: g.id,
-        kind: g.kind,
-        name: g.name,
-        power: g.power,
-        level: g.level,
-        durability: g.durability,
-        maxDurability: g.maxDurability,
-        maker: g.maker,
-        metals: g.metals,
-        equipped: g.equipped,
-        listed: g.listed,
-        gems: g.gems.map((k) => ({ key: k, name: isItemKey(k) ? ITEMS[k].name : k })),
-        gemmedBy: g.gemmedBy,
-        signature: g.signature,
-        title: g.title,
-        signedBy: g.signedBy,
-        grade: g.grade,
-        /** Forged and sewn gear: what each upgrade takes again, and what it adds. */
-        recipe: recipeOf(g.recipe),
-        basePower: g.basePower,
-        baseLevel: g.baseLevel,
-        tempered: g.tempered,
-        poison: g.poison,
-        /** Extra bonuses of a one-of-a-kind piece (empty for ordinary gear). */
-        bonus: uniqueBonus(g.bonus),
-      }))
+      .map((g) => gearView(g))
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.power - a.power),
     /** Gear kept in the bank vault. */
     bankGear: (c.bankGear ?? []).map((g) => storedGearView(g)),
@@ -306,10 +283,41 @@ export function characterView(
 
 export type CharacterView = ReturnType<typeof characterView>;
 
-/** A short line for gear kept in a vault or a chest. */
-export function storedGearView(g: Gear) {
+/** Everything the browser may know about one piece of gear: carried, worn, or kept in a vault or a chest. */
+export function gearView(g: Gear) {
   return {
-    id: g.id, kind: g.kind, name: g.name, title: g.title, power: g.power, level: g.level, grade: g.grade,
-    durability: g.durability, maxDurability: g.maxDurability, gems: g.gems, tempered: g.tempered, poison: g.poison, signature: g.signature, maker: g.maker,
+    id: g.id,
+    kind: g.kind,
+    name: g.name,
+    power: g.power,
+    level: g.level,
+    durability: g.durability,
+    maxDurability: g.maxDurability,
+    maker: g.maker,
+    metals: g.metals,
+    equipped: g.equipped,
+    listed: g.listed,
+    gems: g.gems.map((k) => ({ key: k, name: isItemKey(k) ? ITEMS[k].name : k })),
+    gemmedBy: g.gemmedBy,
+    signature: g.signature,
+    title: g.title,
+    signedBy: g.signedBy,
+    grade: g.grade,
+    /** Forged and sewn gear: what each upgrade takes again, and what it adds. */
+    recipe: recipeOf(g.recipe),
+    basePower: g.basePower,
+    baseLevel: g.baseLevel,
+    tempered: g.tempered,
+    poison: g.poison,
+    /** Extra bonuses of a one-of-a-kind piece (empty for ordinary gear). */
+    bonus: uniqueBonus(g.bonus),
   };
+}
+
+/** Gear kept in a vault or a chest: the same card as in the bag. */
+export const storedGearView = (g: Gear) => gearView(g);
+
+/** An elixir or a poison vial with what it does (bag, vault, chest). */
+export function elixirView(e: Elixir) {
+  return { id: e.id, name: elixirName(e), quantity: e.quantity, price: elixirPrice(e), life: e.life, mana: e.mana, attack: e.attack, defense: e.defense, stamina: e.stamina, poison: e.poison };
 }

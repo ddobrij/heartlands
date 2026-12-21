@@ -9,8 +9,9 @@ import { CITY_DEFS, type CityKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { ElixirMover, StackPicker, WornNote, looseGear } from "./city";
-import { Act, Btn, Input, Menu, Meter, Section } from "./ui";
+import { WornNote } from "./city";
+import { Storage, type StoredItem } from "./storage";
+import { Act, Btn, Input, Menu, Section } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
 
@@ -28,9 +29,9 @@ export type HouseData = {
     upgradeCost: number | null;
     sellBack: number | null;
     chestSize: number;
-    chest: { key: string; name: string; quantity: number }[] | null;
+    chest: StoredItem[] | null;
     chestGear: CharacterView["bankGear"] | null;
-    chestElixirs: { id: string; name: string; quantity: number }[] | null;
+    chestElixirs: CharacterView["elixirs"] | null;
     keys: { name: string; until: string | null }[] | null;
     myKey: { until: string | null } | null;
     freeKeys: number;
@@ -125,49 +126,36 @@ export function HousePanel({
   );
   const chest = (opens: string) => (
     <Section icon="🧰" title="Chest" note={opens}>
-      <Meter value={held} max={h.chestSize} tone="amber" />
-      <p className="text-sm font-bold text-zinc-300">In the chest</p>
-      <StackPicker
-        level={c.level}
-        stacks={h.chest ?? []}
-        gear={h.chestGear ?? []}
-        onGear={(gearId) => doAct({ action: "take_gear", gearId })}
-        action="Take"
+      <Storage
+        c={c}
         busy={busy}
-        empty="The chest is empty."
-        onDo={(item, quantity) => doAct({ action: "take", item, quantity })}
+        kept={{ items: h.chest ?? [], gear: h.chestGear ?? [], elixirs: h.chestElixirs ?? [] }}
+        keptTitle="In the chest"
+        keptWhere="in the chest"
+        putLabel="Put away"
+        emptyKept="The chest is empty."
+        capacity={{ used: held, size: h.chestSize }}
+        take={{
+          item: (item, quantity) => doAct({ action: "take", item, quantity }),
+          gear: (gearId) => doAct({ action: "take_gear", gearId }),
+          elixir: (id, quantity) => doAct({ id, quantity, action: "take_elixir" }),
+        }}
+        put={{
+          item: (item, quantity) => doAct({ action: "put", item, quantity }),
+          gear: (gearId) => doAct({ action: "put_gear", gearId }),
+          elixir: (id, quantity) => doAct({ id, quantity, action: "put_elixir" }),
+        }}
+        bagFooter={
+          <>
+            {c.items.length > 0 && (
+              <Btn onClick={() => doAct({ action: "put_all" })} disabled={busy} className="w-full">
+                <span aria-hidden>📥</span> <span>Put everything from the bag into the chest</span>
+              </Btn>
+            )}
+            <WornNote c={c} />
+          </>
+        }
       />
-      <ElixirMover
-        title="Elixirs and poisons in the chest"
-        elixirs={h.chestElixirs ?? []}
-        action="Take"
-        busy={busy}
-        onDo={(id, quantity) => doAct({ id, quantity, action: "take_elixir" })}
-      />
-      <p className="text-sm font-bold text-zinc-300">From your bag:</p>
-      <StackPicker
-        level={c.level}
-        stacks={c.items}
-        gear={looseGear(c)}
-        onGear={(gearId) => doAct({ action: "put_gear", gearId })}
-        action="Put away"
-        busy={busy}
-        empty="Your bag is empty."
-        onDo={(item, quantity) => doAct({ action: "put", item, quantity })}
-      />
-      <ElixirMover
-        title="From your first-aid kit:"
-        elixirs={c.elixirs}
-        action="Put away"
-        busy={busy}
-        onDo={(id, quantity) => doAct({ id, quantity, action: "put_elixir" })}
-      />
-      {c.items.length > 0 && (
-        <Btn onClick={() => doAct({ action: "put_all" })} disabled={busy} className="w-full">
-          <span aria-hidden>📥</span> <span>Put everything from the bag into the chest</span>
-        </Btn>
-      )}
-      <WornNote c={c} />
     </Section>
   );
 

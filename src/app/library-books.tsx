@@ -454,6 +454,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         (there each one takes a place); take them back into the kit before a fight.
       </Small>
       <Small>
+        {"In the bank vault and in a house chest two tabs show what is kept there and what you carry. Each row shows the level (red when it is too high for you) and what the thing gives; tap it for the full card. Search by name, filter by kind, sort by kind, level or name. The button on a row moves the whole stack; in the card choose how many."}
+      </Small>
+      <Small>
         Elixirs and poison vials from the kit can go to another hero in a parcel (Info), or be sold at Market Row at your own price. A buyer finds them in the
         first-aid kit; the receiver of a parcel gets them into the kit when taking it.
       </Small>
