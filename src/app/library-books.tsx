@@ -6,7 +6,7 @@ import { H, P, Small } from "./library-ui";
 import { ALCHEMY } from "@/content/alchemy";
 import { ARENA, BOSS, DUEL, TOURNAMENT, RING } from "@/content/arena";
 import { PVP } from "@/content/place";
-import { COMBAT, EDGE, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
+import { COMBAT, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
 import { LOOT } from "@/content/loot";
 import { BonusLine } from "./classes";
 import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, UNBINDER, type ClassKey, type MasteryKey } from "@/content/classes";
@@ -482,9 +482,6 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <Small>
         Out of town a monster jumps at you on a step with a chance of {HUNTING.factor} × √Hunting % ({encounterChance(HUNTING.startSkill)}% at the start,{" "}
         {encounterChance(100)}% at 100, {encounterChance(HUNTING.maxSkill)}% at the top, {HUNTING.maxSkill}). Stepping back onto the tile you just left is safer: monsters come {100 - COMBAT.backtrackChance}% less often there.
-      </Small>
-      <Small>
-        <span>{`At the very edge of the map, from ${EDGE.from} steps out, only fiends live: monsters of level 40–50, ${EDGE.might} times stronger than others of their level, with ${EDGE.might} times the experience and gold. Two of their blows can kill even a strong hero, so come with full health and elixirs.`}</span>
       </Small>
       <H>Lucky finds</H>
       <Small>

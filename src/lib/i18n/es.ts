@@ -4783,5 +4783,4 @@ export const ES: Dict = {
   "A storm of black wings that strips bones clean.": "Una tormenta de alas negras que deja los huesos limpios.",
   "Apocalypse Dragon": "Dragón del apocalipsis",
   "The last dragon. It means to be the last of everything.": "El último dragón. Quiere ser lo último de todo.",
-  "At the very edge of the map, from {0} steps out, only fiends live: monsters of level 40–50, {1} times stronger than others of their level, with {2} times the experience and gold. Two of their blows can kill even a strong hero, so come with full health and elixirs.": "En el mismo borde del mapa, a partir de {0} pasos, solo viven los engendros: monstruos de nivel 40–50, {1} veces más fuertes que otros de su nivel, con {2} veces más experiencia y oro. Dos de sus golpes pueden matar incluso a un héroe fuerte, así que ven con la salud llena y elixires.",
 };

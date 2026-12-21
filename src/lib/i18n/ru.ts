@@ -4778,5 +4778,4 @@ export const RU: Dict = {
   "A storm of black wings that strips bones clean.": "Буря чёрных крыльев, что обгладывает кости дочиста.",
   "Apocalypse Dragon": "Дракон апокалипсиса",
   "The last dragon. It means to be the last of everything.": "Последний дракон. Он хочет стать последним из всего.",
-  "At the very edge of the map, from {0} steps out, only fiends live: monsters of level 40–50, {1} times stronger than others of their level, with {2} times the experience and gold. Two of their blows can kill even a strong hero, so come with full health and elixirs.": "На самом краю карты, дальше {0} шагов от столицы, живут только исчадия: монстры 40–50 уровня, в {1} раза сильнее других того же уровня, и опыта с золотом дают в {2} раза больше. Двух их ударов хватит, чтобы убить даже сильного героя, поэтому приходите с полным здоровьем и эликсирами.",
 };

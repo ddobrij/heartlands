@@ -9,7 +9,7 @@ import { LANDMARKS } from "@/content/ahead";
 import { ARENA } from "@/content/arena";
 import { CASTLES } from "@/content/castles";
 import { PATCHES } from "@/content/nature";
-import { MONSTERS, WILD_ZONES } from "@/content/monsters";
+import { EDGE, MONSTERS, WILD_ZONES } from "@/content/monsters";
 import { CLASSES, MASTERIES, UNBINDER } from "@/content/classes";
 import { TRADER_GROUPS } from "@/content/quests";
 import { formatCoords, worldTile } from "@/server/game/world";
@@ -35,10 +35,15 @@ const PALETTE: [number, number, number][] = [
   [176, 156, 120], // towns and camps
 ];
 
+/** The map's edge (EDGE.from–300) is drawn as part of the last ring: its monsters are ordinary ones, with no mark of their own. */
+const MAP_ZONES = WILD_ZONES.filter((z) => z.upTo !== EDGE.from).map((z) =>
+  z.upTo === WILD_ZONES[WILD_ZONES.length - 1].upTo ? { ...z, monsters: [...WILD_ZONES.flatMap((w) => (w.upTo === EDGE.from ? w.monsters : [])), ...z.monsters] } : z,
+);
+
 /** Danger rings: monsters get stronger the further you go. */
-const RINGS = WILD_ZONES.map((zone, i) => {
+const RINGS = MAP_ZONES.map((zone, i) => {
   const levels = zone.monsters.map((k) => MONSTERS[k].level);
-  return { from: i === 0 ? 0 : WILD_ZONES[i - 1].upTo, upTo: zone.upTo, min: Math.min(...levels), max: Math.max(...levels) };
+  return { from: i === 0 ? 0 : MAP_ZONES[i - 1].upTo, upTo: zone.upTo, min: Math.min(...levels), max: Math.max(...levels) };
 });
 
 function hash01(x: number, y: number, seed: number) {
