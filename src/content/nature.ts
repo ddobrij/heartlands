@@ -1,6 +1,7 @@
 // Gems, herbs, wood and fish: what the land gives. Our own names and numbers.
 
 import type { ItemKey } from "./items";
+import { TRADERS, TRADER_GROUPS } from "./quests";
 import { CITY_DEFS } from "./world";
 
 type GemFind = { item: ItemKey; minSkill: number; weight: number };
@@ -191,10 +192,45 @@ export const NUTS: ItemKey[] = ["hazelnut", "walnut", "cedar_nut"];
 /** Out in the wild only one tile in this many of meadow (or forest) has herbs (or trees worth chopping). */
 export const WILD_SPOT_EVERY = 5;
 
-/** Herb glades and groves: a square of tiles (radius around the centre) where every tile has herbs or trees. */
-export type Patch = { name: string; x: number; y: number; radius: number; kind: "glade" | "grove" | "nuts" };
+/** Herb glades and groves: tiles around the centre where every tile has herbs or trees. A grove is a square (radius);
+ *  a herb glade lists its own tiles (cells, offsets from the centre): a round patch of 17 to 19 (owner's word). */
+export type Patch = { name: string; x: number; y: number; radius: number; kind: "glade" | "grove" | "nuts"; cells?: [number, number][] };
+
+/** A herb glade's tiles: 5 × 5 without the corners (21), less a few of the tiles next to the corners, picked by the glade's name,
+ *  so that 17 to 19 tiles have herbs. Tiles in `blocked` (a trader's stall) are left out and count among the missing ones. */
+export function gladeCells(seed: string, blocked: [number, number][] = []): [number, number][] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const next = () => ((h = Math.imul(h ^ (h >>> 15), 2654435761) ^ 0x9e3779b9) >>> 0);
+  const key = (dx: number, dy: number) => `${dx},${dy}`;
+  const gone = new Set(blocked.map(([dx, dy]) => key(dx, dy)));
+  const round: [number, number][] = [];
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (!(Math.abs(dx) === 2 && Math.abs(dy) === 2)) round.push([dx, dy]);
+  const target = 17 + (next() % 3);
+  const nearCorners = ([[-2, -1], [-1, -2], [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1]] as [number, number][]).filter(([dx, dy]) => !gone.has(key(dx, dy)));
+  let left = round.filter(([dx, dy]) => !gone.has(key(dx, dy))).length;
+  while (left > target && nearCorners.length) {
+    const [dx, dy] = nearCorners.splice(next() % nearCorners.length, 1)[0];
+    gone.add(key(dx, dy));
+    left--;
+  }
+  return round.filter(([dx, dy]) => !gone.has(key(dx, dy)));
+}
+
+/** Trader stalls and trademasters' tents stand where they stand: a glade grows around them. */
+const STALLS: [number, number][] = [...TRADERS.map((t): [number, number] => [t.x, t.y]), ...Object.values(TRADER_GROUPS).map((g): [number, number] => [g.master.x, g.master.y])];
+
+const glade = (name: string, x: number, y: number): Patch => ({
+  name,
+  x,
+  y,
+  radius: 2,
+  kind: "glade",
+  cells: gladeCells(name, STALLS.map(([sx, sy]): [number, number] => [sx - x, sy - y])),
+});
+
 export const PATCHES: Patch[] = [
-  ...Object.values(CITY_DEFS).map((c): Patch => ({ name: `${c.name} Herb Glade`, x: c.x - 5, y: c.y + 5, radius: 1, kind: "glade" })),
+  ...Object.values(CITY_DEFS).map((c): Patch => glade(`${c.name} Herb Glade`, c.x - 5, c.y + 5)),
   ...Object.values(CITY_DEFS).map((c): Patch => ({ name: `${c.name} Grove`, x: c.x - 5, y: c.y - 5, radius: 1, kind: "grove" })),
   { name: "The Nut Grove", x: 275, y: -280, radius: 2, kind: "nuts" },
 ];
@@ -203,7 +239,17 @@ export const NUT_GROVE = PATCHES[PATCHES.length - 1];
 
 /** The glade or grove on this tile, if any. */
 export function patchAt(x: number, y: number): Patch | undefined {
-  return PATCHES.find((p) => Math.abs(x - p.x) <= p.radius && Math.abs(y - p.y) <= p.radius);
+  return PATCHES.find((p) =>
+    p.cells ? p.cells.some(([dx, dy]) => p.x + dx === x && p.y + dy === y) : Math.abs(x - p.x) <= p.radius && Math.abs(y - p.y) <= p.radius,
+  );
+}
+
+/** Every tile of a glade or grove. */
+export function patchCells(p: Patch): [number, number][] {
+  if (p.cells) return p.cells.map(([dx, dy]) => [p.x + dx, p.y + dy]);
+  const out: [number, number][] = [];
+  for (let dx = -p.radius; dx <= p.radius; dx++) for (let dy = -p.radius; dy <= p.radius; dy++) out.push([p.x + dx, p.y + dy]);
+  return out;
 }
 
 export const NATURE = {
@@ -229,6 +275,8 @@ export const NATURE = {
   herbRegrowFullSkill: 10,
   herbRegrowStepPct: 0.5,
   herbRegrowMinSeconds: 60,
+  /** In a herb glade this share (%) of finds comes from every herb in the land, whatever the distance: so newcomers too now and then find the rarest (owner's word). */
+  gladeAnyHerbPct: 5,
   treeRegrowMinutes: 25,
   /** Trees: faster with Woodcutting, at regrowSkillMax only this share of the time. 1 = never faster, as in the old game. */
   regrowMinShare: 1,

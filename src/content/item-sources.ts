@@ -37,7 +37,7 @@ export function itemSources(key: string): Source[] {
   for (const recipe of RECIPES.filter((r) => r.make === key))
     out.push({ what: "Made at the Jeweller from:", names: Object.entries(recipe.parts).map(([k, n]) => `${n} ${name(k)}`) });
   const herb = HERBS.find((h) => h.item === key);
-  if (herb) out.push({ what: herb.minDistance > 0 ? `Picked on meadows from ${herb.minDistance} steps out.` : "Picked on meadows and in herb glades." });
+  if (herb) out.push({ what: herb.minDistance > 0 ? `Picked on meadows from ${herb.minDistance} steps out, and now and then in any herb glade.` : "Picked on meadows and in herb glades." });
   if (NUTS.includes(key as ItemKey)) out.push({ what: "Gathered in the Nut Grove." });
   else {
     const wood = WOODS.find((w) => w.item === key);

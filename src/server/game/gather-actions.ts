@@ -21,7 +21,7 @@ import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
 import { wornBoost, wornSkill } from "./smithing";
 import { BagFull, ensureRoom } from "./inventory";
-import { harvestKey, regrowSeconds } from "@/content/nature";
+import { harvestKey, patchAt, regrowSeconds } from "@/content/nature";
 
 import { Conflict, loadView } from "./view";
 
@@ -274,7 +274,7 @@ export async function gatherWild(request: Request) {
   const lucky = await luckyRngFor(character);
   const result =
     action === "herbs"
-      ? gatherHerb(worn, distance, lucky, skill)
+      ? gatherHerb(worn, distance, lucky, skill, patchAt(character.x, character.y)?.kind === "glade")
       : action === "wood"
         ? chopTree(worn, distance, serverRng, tile.nuts === true, skill)
         : catchFish(worn, serverRng, skill);

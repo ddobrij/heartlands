@@ -433,7 +433,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>Herbs and trees</H>
       <Small>
         In the wild only one meadow, field, heath or hill tile in {WILD_SPOT_EVERY} has herbs, and one forest or woods tile in {WILD_SPOT_EVERY} has trees worth
-        chopping. Near every city lie a herb glade and a grove ({3} × {3} tiles) where every tile has them; they are marked on the map.
+        chopping. Near every city lie a herb glade (a round patch of 17 to 19 tiles) and a grove ({3} × {3} tiles) where every tile has them; they are marked on
+        the map. In a herb glade one find in {Math.round(100 / NATURE.gladeAnyHerbPct)} may be any herb of the land, even the rarest, wherever the glade lies.
       </Small>
       <Small>
         A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes up to Herbalism 10; every point above takes 0.5% off that time (about 8 minutes at

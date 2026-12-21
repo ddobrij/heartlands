@@ -38,10 +38,12 @@ export function herbChance(skill: number) {
   return Math.min(NATURE.herbChanceMax, NATURE.herbChanceBase + skill);
 }
 
-/** Wild herbs: which herb you get depends only on the distance from the capital (Herbalism only speeds up regrowth). */
-export function gatherHerb(skill: number, distance: number, rng: Rng, grow = skill): Find {
+/** Wild herbs: which herb you get depends only on the distance from the capital (Herbalism only speeds up regrowth).
+ *  In a herb glade a few finds come from every herb in the land, the rarest too. */
+export function gatherHerb(skill: number, distance: number, rng: Rng, grow = skill, inGlade = false): Find {
   if (!rng.chance(herbChance(skill))) return { item: null, skillUp: false };
-  const herb = pickWeighted(HERBS.filter((h) => distance >= h.minDistance), rng);
+  const anyHerb = inGlade && rng.chance(NATURE.gladeAnyHerbPct);
+  const herb = pickWeighted(anyHerb ? HERBS : HERBS.filter((h) => distance >= h.minDistance), rng);
   return { item: herb.item, skillUp: rng.chance(herbUpChance(grow)) };
 }
 
