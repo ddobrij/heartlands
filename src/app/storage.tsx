@@ -266,7 +266,8 @@ function elixirLine(e: ElixirView, countLabel: string, move: Mover["elixir"]): L
 function sortLines(lines: Line[], sort: Sort) {
   const byName = (a: Line, b: Line) => a.name.localeCompare(b.name);
   if (sort === "name") return [...lines].sort(byName);
-  if (sort === "level") return [...lines].sort((a, b) => b.level - a.level || byName(a, b));
+  // Highest level on top; among equals gear first, then the filter's order of kinds.
+  if (sort === "level") return [...lines].sort((a, b) => b.level - a.level || (ORDER.get(itemKind(a.kindKey)) ?? 99) - (ORDER.get(itemKind(b.kindKey)) ?? 99) || byName(a, b));
   // By kind: gear first (strongest level first), then the filter's order of kinds.
   return [...lines].sort(
     (a, b) =>
@@ -328,6 +329,7 @@ export function Storage({
   messages,
   capacity,
   bagFooter,
+  defaultSort = "kind",
 }: {
   c: CharacterView;
   busy: boolean;
@@ -348,13 +350,15 @@ export function Storage({
   capacity?: { used: number; size: number };
   /** Below the bag list: "put everything", a note about worn gear. */
   bagFooter?: ReactNode;
+  /** How the list is sorted when it opens. */
+  defaultSort?: Sort;
 }) {
   const bag: Shelf = { items: c.items, gear: c.gear.filter((g) => !g.equipped && !g.listed), elixirs: c.elixirs };
   const keptCount = kept.items.length + kept.gear.length + kept.elixirs.length;
   const bagCount = bag.items.length + bag.gear.length + bag.elixirs.length;
   const [side, setSide] = useState<Side>(keptCount > 0 ? "kept" : "bag");
   const [kind, setKind] = useState<KindChoice>("all");
-  const [sort, setSort] = useState<Sort>("kind");
+  const [sort, setSort] = useState<Sort>(defaultSort);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [acted, setActed] = useState(false);

@@ -136,6 +136,7 @@ export function HousePanel({
         putLabel="Put away"
         emptyKept="The chest is empty."
         capacity={{ used: held, size: h.chestSize }}
+        defaultSort="level"
         take={{
           item: (item, quantity) => doAct({ action: "take", item, quantity }),
           gear: (gearId) => doAct({ action: "take_gear", gearId }),
