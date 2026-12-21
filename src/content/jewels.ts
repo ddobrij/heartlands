@@ -94,7 +94,7 @@ export const STONES: Record<Stone, { name: string; stat: BonusStat; sizes?: read
   sapphire: { name: "Sapphire", stat: "reflect", sizes: [2, 4, 8, 15] },
   chrysolite: { name: "Chrysolite", stat: "knowledge", sizes: [5, 10, 20, 40] },
   jasper: { name: "Jasper", stat: "ripper", sizes: [3, 6, 12, 25] },
-  jet: { name: "Jet", stat: "poison", sizes: [5, 10, 20, 40] },
+  jet: { name: "Agate", stat: "poison", sizes: [5, 10, 20, 40] },
 };
 
 /** Sizes: 5 stones of one size make 1 of the next. Level is added to the gear's level. */

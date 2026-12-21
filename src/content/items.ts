@@ -361,10 +361,10 @@ export const ITEMS = {
   small_jasper: { name: "Small Jasper", description: "A striped red stone. Set into gear for Ripper.", price: 50, group: "artifact", gem: { stone: "jasper", size: 1 } },
   medium_jasper: { name: "Medium Jasper", description: "A striped red stone. Set into gear for Ripper.", price: 140, group: "artifact", gem: { stone: "jasper", size: 2 } },
   great_jasper: { name: "Great Jasper", description: "A striped red stone. Set into gear for Ripper.", price: 400, group: "artifact", gem: { stone: "jasper", size: 3 } },
-  tiny_jet: { name: "Tiny Jet", description: "A black, light stone. Set into gear for poison.", price: 20, group: "artifact", gem: { stone: "jet", size: 0 } },
-  small_jet: { name: "Small Jet", description: "A black, light stone. Set into gear for poison.", price: 50, group: "artifact", gem: { stone: "jet", size: 1 } },
-  medium_jet: { name: "Medium Jet", description: "A black, light stone. Set into gear for poison.", price: 140, group: "artifact", gem: { stone: "jet", size: 2 } },
-  great_jet: { name: "Great Jet", description: "A black, light stone. Set into gear for poison.", price: 400, group: "artifact", gem: { stone: "jet", size: 3 } },
+  tiny_jet: { name: "Tiny Agate", description: "A black, light stone. Set into gear for poison.", price: 20, group: "artifact", gem: { stone: "jet", size: 0 } },
+  small_jet: { name: "Small Agate", description: "A black, light stone. Set into gear for poison.", price: 50, group: "artifact", gem: { stone: "jet", size: 1 } },
+  medium_jet: { name: "Medium Agate", description: "A black, light stone. Set into gear for poison.", price: 140, group: "artifact", gem: { stone: "jet", size: 2 } },
+  great_jet: { name: "Great Agate", description: "A black, light stone. Set into gear for poison.", price: 400, group: "artifact", gem: { stone: "jet", size: 3 } },
 
   // Rings, bracelets and amulets: five for every five levels, each with its own beast and its own stats.
   copper_ring_of_the_bear: { name: "Copper Ring of the Bear", description: "For those who hit hard and ask later.", price: 10, group: "artifact", wear: { slot: "ring", level: 1, bonus: { attack: 5, strength: 5 } } },
