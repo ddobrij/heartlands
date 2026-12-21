@@ -24,7 +24,7 @@ export type MonsterDef = {
 export const MONSTER_MIGHT = { fromLevel: 20, perLevel: 0.03 };
 
 /** The very edge of the map: from this many steps out only fiends live, `might` times stronger than other monsters of their level (experience and gold too). */
-export const EDGE = { from: 280, might: 3 };
+export const EDGE = { from: 280, might: 2.1 };
 
 /** Builds of wild monsters: multipliers on health, attack, agility and defense. */
 const SHAPES = {
@@ -313,7 +313,7 @@ export const MONSTERS = {
   elder_dragon: wild("Elder Dragon", 50, "A true dragon: wings, fire and a hoard to guard.", [{ item: "drake_scale", chance: 25 }], "brute"),
   lord_of_the_graves: wild("Lord of the Graves", 50, "A crown of bone over a host of the dead.", undefined, "balanced"),
   world_serpent: wild("World Serpent", 50, "Coils, scales and a bite full of poison.", undefined, "striker"),
-  // The very edge of the map (280–300 steps): fiends three times stronger than other monsters of their level, five of every level 40–50.
+  // The very edge of the map (280–300 steps): fiends EDGE.might times stronger than other monsters of their level, five of every level 40–50.
   ash_fiend: fiend("Ash Fiend", 40, "Born in a burnt-out forest and still smouldering.", undefined, "balanced"),
   grave_titan: fiend("Grave Titan", 40, "It climbed out of a hill that was really a tomb.", undefined, "brute"),
   basalt_colossus: fiend("Basalt Colossus", 40, "A mountain that learned to walk, slowly and angrily.", undefined, "tank"),
@@ -472,7 +472,7 @@ function fiend(name: string, level: number, description: string, drops?: Monster
     agility: Math.round(m.agility * k),
     defense: Math.round(m.defense * k),
     xp: Math.round(hp / 2),
-    gold: [m.gold[0] * k, m.gold[1] * k],
+    gold: [Math.round(m.gold[0] * k), Math.round(m.gold[1] * k)],
   };
 }
 

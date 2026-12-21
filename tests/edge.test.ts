@@ -17,7 +17,7 @@ describe("fiends of the map's edge", () => {
     for (const k of edge.monsters) expect(nearer.has(k), k).toBe(false);
   });
 
-  it("are three times stronger than an ordinary monster of their level and build", () => {
+  it("are EDGE.might times stronger than an ordinary monster of their level and build", () => {
     // Lucifer is balanced, level 50, like the Lord of the Graves.
     const plain = MONSTERS.lord_of_the_graves;
     const fiend = MONSTERS.lucifer;
@@ -26,7 +26,7 @@ describe("fiends of the map's edge", () => {
       expect(Math.abs(fiend[s] - plain[s] * EDGE.might), s).toBeLessThanOrEqual(1);
     }
     expect(fiend.xp).toBe(Math.round(fiend.hp / 2));
-    expect(fiend.gold).toEqual([plain.gold[0] * 3, plain.gold[1] * 3]);
+    expect(fiend.gold).toEqual([Math.round(plain.gold[0] * EDGE.might), Math.round(plain.gold[1] * EDGE.might)]);
   });
 
   it("jump at heroes only at the edge", () => {
