@@ -20,6 +20,9 @@ import { useNameMatch } from "./translator";
 import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
 import { STAT_LABEL } from "@/content/jewels";
 
+/** Whether the first-aid kit is folded; remembered on this device. */
+const KIT_FOLDED_KEY = "kit-folded";
+
 type Group = KindChoice;
 type Action = "wear" | "drop";
 type Act = (url: string, body?: unknown) => Promise<boolean>;
@@ -99,6 +102,7 @@ export function Inventory({
   const [lastId, setLastId] = useState<string | null>(null);
   /** A short-lived note at the bottom with the answer, when the card it belongs to is gone (worn, eaten up…). */
   const [toast, setToast] = useState(false);
+  const [kitFolded, setKitFolded] = useState(() => typeof window !== "undefined" && localStorage.getItem(KIT_FOLDED_KEY) === "1");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const matches = useNameMatch();
   const on = (id: string | null): Act => async (url, body) => {
@@ -231,11 +235,15 @@ export function Inventory({
   });
   const chosen = rows.filter((r) => picked.has(r.id));
   const allShownPicked = shown.length > 0 && shown.every((r) => picked.has(r.id));
-  const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || elixirs.some((e) => e.id === id));
+  const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || (!kitFolded && elixirs.some((e) => e.id === id)));
   /** Answers to the last action go under its card; if the card is gone, into the note at the bottom. Older answers (from other pages) stay on top. */
   const answerOnTop = !lastId;
   const answerInToast = !!lastId && !answerHere(lastId) && toast;
 
+  function foldKit() {
+    localStorage.setItem(KIT_FOLDED_KEY, kitFolded ? "0" : "1");
+    setKitFolded(!kitFolded);
+  }
   function toggle(id: string) {
     setSure(false);
     setPicked((prev) => {
@@ -379,12 +387,18 @@ export function Inventory({
       )}
 
       {/* The first-aid kit: its own space, without a limit, apart from the bag. */}
-      <h2 className="mt-2 flex items-center gap-2 text-lg font-bold">
-        <span aria-hidden>🧪</span>
-        <span>First-aid kit</span>
+      <h2 className="mt-2 text-lg font-bold">
+        <button type="button" onClick={foldKit} aria-expanded={!kitFolded} className="flex min-h-10 w-full items-center gap-2 text-left">
+          <span aria-hidden>🧪</span>
+          <span>First-aid kit</span>
+          <span className="ml-auto text-sm font-semibold text-zinc-400">×{elixirs.reduce((n, e) => n + (e.quantity ?? 1), 0)}</span>
+          <span aria-hidden className="w-6 text-center text-sm text-zinc-400">
+            {kitFolded ? "▾" : "▴"}
+          </span>
+        </button>
       </h2>
       <p className="-mt-2 text-xs text-zinc-500">Elixirs and poison vials. The kit has no limit and takes no places in the bag.</p>
-      {elixirs.length === 0 ? (
+      {kitFolded ? null : elixirs.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">No elixirs yet. Brew them at the Alchemist&apos;s Lab.</p>
       ) : (
         <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
