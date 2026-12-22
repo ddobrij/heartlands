@@ -21,8 +21,8 @@ import {
 } from "@/content/world";
 import { getJson } from "./lib/api";
 import { markChatSeen } from "./chat-seen";
-import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { Alchemist } from "./alchemy";
+import { Cartographer } from "./cartographer";
 import { Jeweller } from "./jeweller";
 import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
@@ -751,7 +751,7 @@ function Shelter({ c, busy, act, messages }: Props) {
   );
 }
 
-// ---------- Cartographer and teleport ----------
+// ---------- Treasure maps in hand and teleport ----------
 
 const ALL_CITIES = Object.keys(CITY_DEFS) as CityKey[];
 
@@ -771,58 +771,6 @@ export function TreasureMapList({ c }: { c: CharacterView }) {
           </p>
         );
       })}
-    </div>
-  );
-}
-
-function Cartographer({ c, busy, act, messages }: Props) {
-  const here = cityOf(c);
-  const treasure = TREASURE_MAPS[here];
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Cartographer</h2>
-      <h3 className="font-bold">Treasure map</h3>
-      <p className="text-zinc-500">
-        {`One treasure map a day, for whoever buys it first. The cross is ${TREASURE_MAP.minSteps}–${TREASURE_MAP.maxSteps} steps from ${CITY_DEFS[here].name}, and only the buyer can dig the chest up there, within ${TREASURE_MAP.days} days. Inside: gold and a piece of jewellery; the farther the city, the richer the chest.`}
-      </p>
-      {c.treasureMapForSale ? (
-        <p>
-          <Act onClick={() => act("/api/treasure-map")} disabled={busy || c.gold < treasure.price}>
-            {`» Buy the treasure map for ${treasure.price.toLocaleString("en")} gold`}
-          </Act>
-        </p>
-      ) : (
-        <p className="text-zinc-500">{"Today's treasure map is sold. A new one comes within a day."}</p>
-      )}
-      <TreasureMapList c={c} />
-      <h3 className="font-bold">City maps</h3>
-      <p className="text-zinc-500">
-        A city&apos;s map lets you travel to its gate from anywhere (
-        {TELEPORT_STAMINA} stamina). You have {c.gold} gold.
-      </p>
-      {ALL_CITIES.filter((k) => k !== CAPITAL).map((k) => {
-        const city = CITY_DEFS[k];
-        const owned = c.travelMaps.includes(k);
-        return (
-          <p key={k}>
-            {city.name}{" "}
-            <span className="text-zinc-500">
-              [{formatCoords(city.x, city.y)}]
-            </span>{" "}
-            {owned ? (
-              <span className="text-emerald-400">✓ yours</span>
-            ) : (
-              <Act
-                onClick={() => act("/api/cartographer", { city: k })}
-                disabled={busy || c.gold < city.mapPrice}
-              >
-                » Buy for {city.mapPrice.toLocaleString("en")} gold
-              </Act>
-            )}
-          </p>
-        );
-      })}
-      {messages}
     </div>
   );
 }
