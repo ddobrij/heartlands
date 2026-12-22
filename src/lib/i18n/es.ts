@@ -4402,6 +4402,8 @@ export const ES: Dict = {
   "{0}: a door of light opens here, {1}. Go where you like; cast it again to step back through.": "{0}: aquí se abre una puerta de luz, {1}. Ve a donde quieras; lánzalo otra vez para volver a través de ella.",
   "{0}: you step through your door and stand again at {1}. The door closes.": "{0}: cruzas tu puerta y vuelves a estar en {1}. La puerta se cierra.",
   "Your door stands at {0}. Cast to step back through it.": "Tu puerta está en {0}. Lánzalo para volver a través de ella.",
+  "Your door stands at {0}.": "Tu puerta está en {0}.",
+  "Step back: {0} mana": "Volver: {0} de maná",
   "No door is open. Cast to open one here.": "No hay ninguna puerta abierta. Lánzalo para abrir una aquí.",
   "Not in a fight.": "No durante un combate.",
   "Not on the Proving Grounds field.": "No en el campo de las Lizas.",

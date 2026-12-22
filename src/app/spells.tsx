@@ -91,6 +91,12 @@ function SpellOrder({ shown, move, onDone }: { shown: SpellKey[]; move: ReturnTy
   );
 }
 
+/** Where the hero's open door stands, in words. */
+function doorPlace(d: NonNullable<CharacterView["door"]>) {
+  if (d.inCity) return CITY_DEFS[d.city as CityKey]?.name ?? "a city";
+  return `[${Math.abs(d.y)}${d.y >= 0 ? "N" : "S"} / ${Math.abs(d.x)}${d.x >= 0 ? "E" : "W"}]`;
+}
+
 /**
  * One box to choose a spell and a button to cast it. In a fight: every spell.
  * Outside a fight: heals and auras, always shown (a heal waits while health is full).
@@ -117,6 +123,7 @@ export function SpellPicker({
   const s: SpellDef = SPELLS[key];
   const pay = paysStamina(s) ? c.stamina : c.mana;
   const full = outside && s.kind === "heal" && c.hp >= c.maxHp;
+  const doorAt = outside && c.door && list.includes("door") ? doorPlace(c.door) : null;
   return (
     <div className="flex flex-col gap-1">
       {outside && <p className="text-sm text-zinc-500">Spells:</p>}
@@ -154,13 +161,18 @@ export function SpellPicker({
           </button>
         )}
       </div>
-      {outside && s.kind === "door" && (
-        <p className="text-xs text-violet-400">
-          {c.door
-            ? `Your door stands at ${c.door.inCity ? (CITY_DEFS[c.door.city as CityKey]?.name ?? "a city") : `[${Math.abs(c.door.y)}${c.door.y >= 0 ? "N" : "S"} / ${Math.abs(c.door.x)}${c.door.x >= 0 ? "E" : "W"}]`}. Cast to step back through it.`
-            : "No door is open. Cast to open one here."}
-        </p>
+      {doorAt && (
+        // An open door is always in sight, whichever spell is picked: the pick is lost on other screens (Teleport, a fight).
+        <div className="flex items-center gap-2 text-xs text-violet-400">
+          <p className="min-w-0 flex-1">{s.kind === "door" ? `Your door stands at ${doorAt}. Cast to step back through it.` : `Your door stands at ${doorAt}.`}</p>
+          {s.kind !== "door" && (
+            <Btn onClick={() => act("/api/fight/cast", { spell: "door" })} disabled={busy || c.mana < SPELLS.door.cost} className="px-3 py-1">
+              {`Step back: ${SPELLS.door.cost} mana`}
+            </Btn>
+          )}
+        </div>
       )}
+      {outside && s.kind === "door" && !c.door && <p className="text-xs text-violet-400">No door is open. Cast to open one here.</p>}
       {ordering && <SpellOrder shown={list} move={move} onDone={() => setOrdering(false)} />}
       {!outside && (
         <p className="text-xs text-zinc-500">
