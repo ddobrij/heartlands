@@ -258,7 +258,8 @@ export function poisonChance(alchemy: number, strength: number) {
 
 export const poisonLevel = (strength: number) => Math.floor(strength / POISONING.levelDivisor);
 
-export const poisonDamage = (strength: number) => (strength > 0 ? Math.ceil(strength / POISONING.damageDivisor) : 0);
+/** What poison burns on a landed blow, ignoring defense: anything from 1 to its whole strength. */
+export const poisonDamage = (strength: number, rng: { int: (min: number, max: number) => number }) => (strength > 0 ? rng.int(1, Math.max(1, Math.floor(strength))) : 0);
 
 /** Poison on worn, unbroken weapons and gloves. */
 export function wornPoison(gear: { kind: string; equipped: boolean; durability: number; poison?: number }[]) {

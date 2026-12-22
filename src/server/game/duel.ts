@@ -53,7 +53,7 @@ function blow(att: Duelist, def: Duelist, bonus: number, rng: Rng) {
   const hit = strike({ ...att, attack: Math.round(att.attack * k), strength: Math.round(att.strength * k) }, def, rng);
   const s = hit.result !== "miss" && blocks(def, rng) ? { result: "block" as const, damage: 0 } : hit;
   // As in the old game: no cap, attack against defense decides.
-  const dmg = s.damage > 0 ? s.damage + poisonDamage(att.poison ?? 0) : 0;
+  const dmg = s.damage > 0 ? s.damage + poisonDamage(att.poison ?? 0, rng) : 0;
   return { s, dmg };
 }
 
@@ -162,7 +162,7 @@ export function pvpStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng
   const top = Math.max(att.attack, att.strength), low = Math.min(foe.agility, foe.defense);
   const hit = rolled.result === "crit" ? { result: "crit" as const, damage: Math.round(((top * top) / Math.max(1, top + low)) * COMBAT.critMultiplier) } : rolled;
   const s = hit.result !== "miss" && blocks(foe, rng) ? { result: "block" as const, damage: 0 } : hit;
-  const dmg = s.damage > 0 ? pvpSoftCap(s.damage + poisonDamage(me.poison ?? 0), foe.maxHp) : 0;
+  const dmg = s.damage > 0 ? pvpSoftCap(s.damage + poisonDamage(me.poison ?? 0, rng), foe.maxHp) : 0;
   const name = spell ? `${spell.name}! ` : "";
   if (s.result === "miss") return { damage: 0, heal: 0, line: `${name}You miss ${foe.name}.` };
   if (s.result === "block") return { damage: 0, heal: 0, line: `${name}${foe.name} blocks the blow.` };

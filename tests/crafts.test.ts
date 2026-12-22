@@ -122,8 +122,10 @@ describe("poisoned weapons", () => {
     expect(poisonChance(30, 30)).toBe(20);
     expect(poisonChance(100, 10)).toBe(90);
     expect(poisonLevel(55)).toBe(5);
-    expect(poisonDamage(30)).toBe(6);
-    expect(poisonDamage(0)).toBe(0);
+    // Burns for 1 up to the whole strength.
+    expect(poisonDamage(30, { int: (min) => min })).toBe(1);
+    expect(poisonDamage(30, { int: (_min, max) => max })).toBe(30);
+    expect(poisonDamage(0, { int: (_min, max) => max })).toBe(0);
   });
 
   it("only worn, unbroken pieces burn, and only on a landed blow", () => {
@@ -132,7 +134,7 @@ describe("poisoned weapons", () => {
     const hit = { int: (min: number) => min, chance: (p: number) => p >= 100 };
     const player = { strength: 10, attack: 10, agility: 10, defense: 10, hp: 100, poison: 50 };
     const r = attackRound(player, "cellar_rat", 1000, hit);
-    expect(r.log.some((l) => l.includes("Poison burns") && l.includes("10"))).toBe(true);
+    expect(r.log.some((l) => l.includes("Poison burns") && l.endsWith(" for 1."))).toBe(true);
   });
 });
 

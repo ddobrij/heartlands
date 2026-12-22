@@ -247,8 +247,6 @@ export const POISONING = {
   maxHerbs: 20,
   /** The piece's level grows by strength / levelDivisor. */
   levelDivisor: 10,
-  /** Each landed blow burns the foe for strength / damageDivisor (rounded up), ignoring defense. */
-  damageDivisor: 5,
 };
 
 export const CRAFTING = {

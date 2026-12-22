@@ -12,6 +12,7 @@ import { LoginWays } from "./login-ways";
 import { COMBAT, MONSTERS, WILD_ZONES, type MonsterKey } from "@/content/monsters";
 import { TUTORIAL } from "@/content/tutorial";
 import { GUILD } from "@/content/guild";
+import { UI_ICON } from "@/content/icons";
 import { formatCoords } from "@/server/game/world";
 import { ITEMS } from "@/content/items";
 import { TRADERS, TRADER_GROUPS, type TraderGroup } from "@/content/quests";
@@ -22,7 +23,7 @@ import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
 import { THEMES, currentTheme, setTheme, type Theme } from "./theme";
 import { getJson, postJson } from "./lib/api";
-import { Act, Btn, ClanTag, Divider, Menu, Tab } from "./ui";
+import { Act, Btn, ClanTag, Divider, Icon, Menu, Tab } from "./ui";
 
 export type HeroPage = "menu" | "stats" | "calc" | "hit" | "quests" | "xp" | "lots" | "display" | "logins";
 
@@ -75,17 +76,18 @@ export function HeroMenu({
       </h2>
       <Menu>
         <Act onClick={() => setPage("stats")}>
+          <Icon name={UI_ICON.character} />
           » Characteristics{c.statPoints > 0 && <span className="text-amber-300"> ({c.statPoints} points to spend)</span>}
         </Act>
-        <Act onClick={() => setPage("equip")}>» Equipment</Act>
-        <Act onClick={() => setPage("bag")}>» Inventory</Act>
-        <Act onClick={() => setPage("calc")}>» Attack calculator</Act>
-        <Act onClick={() => setPage("hit")}>» Hit chance calculator</Act>
-        <Act onClick={() => setPage("quests")}>» Quest journal</Act>
-        <Act onClick={() => setPage("xp")}>» Experience table</Act>
-        <Act onClick={() => setPage("lots")}>» My goods on the market</Act>
-        <Act onClick={() => setPage("display")}>» Display settings</Act>
-        <Act onClick={() => setPage("logins")}>» Ways to sign in</Act>
+        <Act onClick={() => setPage("equip")}><Icon name={UI_ICON.armour} />» Equipment</Act>
+        <Act onClick={() => setPage("bag")}><Icon name={UI_ICON.inventory} />» Inventory</Act>
+        <Act onClick={() => setPage("calc")}><Icon name={UI_ICON.arena} />» Attack calculator</Act>
+        <Act onClick={() => setPage("hit")}><Icon name={UI_ICON.aim} />» Hit chance calculator</Act>
+        <Act onClick={() => setPage("quests")}><Icon name={UI_ICON.scroll} />» Quest journal</Act>
+        <Act onClick={() => setPage("xp")}><Icon name={UI_ICON.experience} />» Experience table</Act>
+        <Act onClick={() => setPage("lots")}><Icon name={UI_ICON.goods} />» My goods on the market</Act>
+        <Act onClick={() => setPage("display")}><Icon name={UI_ICON.settings} />» Display settings</Act>
+        <Act onClick={() => setPage("logins")}><Icon name={UI_ICON.signIn} />» Ways to sign in</Act>
       </Menu>
       <Divider />
       {back}

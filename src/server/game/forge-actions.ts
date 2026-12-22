@@ -20,7 +20,6 @@ import {
   checkNuts,
   checkPoisons,
   poisonChance,
-  poisonDamage,
   poisonLevel,
   forge,
   forgeChance,
@@ -261,7 +260,7 @@ export async function changeGear(request: Request) {
       if (lucky.chance(poisonChance(character.alchemy, herbs.strength))) {
         done = true;
         const level = piece.level + poisonLevel(herbs.strength);
-        log = `You coat the ${piece.name} with poison (strength ${herbs.strength}). Each blow will burn for ${poisonDamage(herbs.strength)}. Level ${level}.`;
+        log = `You coat the ${piece.name} with poison (strength ${herbs.strength}). Each blow will burn for 1 to ${herbs.strength}. Level ${level}.`;
         // As in the old game, a good poisoning trains the weaponsmith, not the alchemist.
         if (serverRng.chance(skillUpChance(character.smithing, SMITHING.maxSkill))) {
           const xp = skillUpXp(character.smithing + 1);

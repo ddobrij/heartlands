@@ -161,7 +161,7 @@ export function attackRound(
   const mine = strike(player, m, rng);
   log.push(describe("you", m.name, mine));
   let left = Math.max(0, monsterHp - mine.damage);
-  const burn = mine.result === "miss" ? 0 : poisonDamage(player.poison ?? 0);
+  const burn = mine.result === "miss" ? 0 : poisonDamage(player.poison ?? 0, rng);
   if (burn > 0 && left > 0) {
     log.push(`Poison burns the ${m.name} for ${burn}.`);
     left = Math.max(0, left - burn);

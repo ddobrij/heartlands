@@ -49,7 +49,7 @@ export const SPECIAL = {
   accuracyCrit: 0.25,
   /** Ripper: each point makes every monster drop this many % more likely. */
   ripperPercent: 1,
-  /** Poison works like alchemy poison: each landed blow burns for poison / 5. */
+  /** Poison works like alchemy poison: each landed blow burns for 1 up to the whole sum of poison. */
   /** Block: chance (%) to stop an enemy blow completely; never above blockMax. */
   blockMax: 40,
   /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. */
@@ -62,7 +62,7 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   knowledge: `+${SPECIAL.knowledgeMagic}% spell strength per point`,
   accuracy: `your blows land ${SPECIAL.accuracyHit}% more often, foes dodge ${SPECIAL.accuracyMiss}% less and you crit ${SPECIAL.accuracyCrit}% more per point`,
   ripper: `monsters drop loot ${SPECIAL.ripperPercent}% more often per point`,
-  poison: "each landed blow burns the foe, like poisoned weapons",
+  poison: "each landed blow burns the foe for 1 up to all your poison, through any armour",
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
   xp: "more experience (%) from monsters; everything worn adds up, auras come on top",

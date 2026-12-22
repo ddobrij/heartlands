@@ -665,6 +665,11 @@ export const UI_ICON = {
   tavern: "beer-stein",
   ignore: "death-skull",
   ratings: "laurel-crown",
+  armour: "breastplate",
+  aim: "arrow-cluster",
+  experience: "sparkles",
+  goods: "shop",
+  signIn: "gate",
 } as const;
 
 export type UiIcon = keyof typeof UI_ICON;

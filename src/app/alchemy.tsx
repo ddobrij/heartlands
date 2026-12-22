@@ -10,7 +10,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { STAT_LABEL } from "@/content/jewels";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
 import { brewChance, brewResult, elixirName, isIngredient, vialChance } from "@/server/game/alchemy";
-import { isGearKind, oilStrength, poisonChance, poisonDamage, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
+import { isGearKind, oilStrength, poisonChance, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
 import { buildingName, cityOf } from "@/server/game/world";
 import type { Props } from "./city";
 import { Chance } from "./forge";
@@ -228,7 +228,7 @@ function Poison({ c, busy, act, here, setAt }: Room) {
     <section className="flex flex-col gap-3">
       <Heading
         title="Poison a weapon"
-        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for strength / ${POISONING.damageDivisor}, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed.`}
+        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for 1 up to the poison's whole strength, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed.`}
       />
       {things.length === 0 && <Empty>No poisons. Hemlock, henbane and death cap grow in the wild; pufferfish swim in the river.</Empty>}
       {things.length > 0 && !piece && (
@@ -256,7 +256,7 @@ function Poison({ c, busy, act, here, setAt }: Room) {
             {count > 0 && (
               <Part>
                 <Outcome icon={GEAR_ICON[piece.kind]} tint="text-lime-500" name={piece.name}>
-                  <span>{`+${poisonDamage(strength)} damage per blow`}</span>
+                  <span>{`+1 to ${strength} damage per blow`}</span>
                   <span className="text-zinc-500"> · </span>
                   <span className="text-zinc-400">
                     <span>level</span> {piece.level} → {piece.level + poisonLevel(strength)}
