@@ -2,9 +2,9 @@
 // Our own names and numbers. Change balance here.
 
 export const DRINKS = {
-  ale: { name: "Mug of Ale", price: 2, restores: "hp", amount: 30, line: "You drink the ale. Warmth spreads through you." },
-  tea: { name: "Strong Tea", price: 2, restores: "stamina", amount: 20, line: "Bitter and hot. Your legs feel lighter." },
-  brew: { name: "Herbal Brew", price: 3, restores: "mana", amount: 20, line: "It smells of mint and moss. Your mind clears." },
+  ale: { name: "Mug of Ale", price: 10, restores: "hp", amount: 30, line: "You drink the ale. Warmth spreads through you." },
+  tea: { name: "Strong Tea", price: 10, restores: "stamina", amount: 20, line: "Bitter and hot. Your legs feel lighter." },
+  brew: { name: "Herbal Brew", price: 10, restores: "mana", amount: 20, line: "It smells of mint and moss. Your mind clears." },
 } as const;
 export type DrinkKey = keyof typeof DRINKS;
 
