@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { KIND_LABEL, itemKind, type ItemKind } from "@/content/item-kinds";
+import { Tab } from "./ui";
 
 export type KindChoice = "all" | ItemKind;
 
@@ -54,14 +55,9 @@ export function KindChips({
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
       {choices.map(([k, label]) => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => onChange(k)}
-          className={k === value || (value !== "all" && !present.has(value) && k === "all") ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
-        >
+        <Tab key={k} on={k === value || (value !== "all" && !present.has(value) && k === "all")} onClick={() => onChange(k)}>
           {label} <span className="text-zinc-500">{count(k)}</span>
-        </button>
+        </Tab>
       ))}
     </div>
   );

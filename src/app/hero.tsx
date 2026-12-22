@@ -21,7 +21,7 @@ import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
 import { THEMES, currentTheme, setTheme, type Theme } from "./theme";
 import { getJson, postJson } from "./lib/api";
-import { Act, Btn, ClanTag, Divider, Menu } from "./ui";
+import { Act, Btn, ClanTag, Divider, Menu, Tab } from "./ui";
 
 export type HeroPage = "menu" | "stats" | "calc" | "hit" | "quests" | "xp" | "lots" | "display" | "logins";
 
@@ -254,14 +254,9 @@ function XpTable({ level }: { level: number }) {
   const nav = (
     <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
       {Array.from({ length: pages }, (_, i) => (
-        <button
-          key={i}
-          type="button"
-          onClick={() => setPage(i)}
-          className={i === page ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
-        >
+        <Tab key={i} on={i === page} onClick={() => setPage(i)}>
           {`${i * XP_PAGE + 1}–${Math.min(MAX_LEVEL, (i + 1) * XP_PAGE)}`}
-        </button>
+        </Tab>
       ))}
     </p>
   );

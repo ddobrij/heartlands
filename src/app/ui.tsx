@@ -82,6 +82,15 @@ export function Act({
   );
 }
 
+/** One word in a row of tabs; the chosen one is underlined in the theme's accent (links.css). */
+export function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on} className="act act-tab">
+      {children}
+    </button>
+  );
+}
+
 /** A menu: one link per line, with comfortable spacing for thumbs. */
 export function Menu({ children }: { children: ReactNode }) {
   return <nav className="act-menu flex flex-col gap-2.5">{children}</nav>;

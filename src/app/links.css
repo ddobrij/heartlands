@@ -136,6 +136,30 @@
   .act-menu > .act:not(.act-back):not(:disabled):hover { background-color: var(--act-wash); }
 }
 
+/* A row of tabs: plain words, the chosen one brighter with a soft line under it. */
+.act-tab {
+  position: relative;
+  padding: 0.2rem 0.1rem 0.35rem;
+  color: color-mix(in oklab, var(--act-ink), transparent 18%);
+}
+.act-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0.1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--act-mark), color-mix(in oklab, var(--act-mark), transparent 65%));
+  opacity: 0;
+  transform: scaleX(0.4);
+  transform-origin: left;
+  transition: opacity 150ms ease, transform 200ms ease;
+}
+.act-tab[aria-pressed="true"] { color: var(--act-hot); }
+.act-tab[aria-pressed="true"]::after { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .act-tab[aria-pressed="false"]:hover::after { opacity: 0.35; transform: none; }
+}
+
 /* "Back" and "To the game": two quiet chips. */
 .act-back {
   align-self: flex-start;
@@ -161,5 +185,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .act, .act-mark { transition: none; }
+  .act, .act-mark, .act-tab::after { transition: none; }
 }

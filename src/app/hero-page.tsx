@@ -8,7 +8,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { getJson, postJson } from "./lib/api";
 import { ParcelForm } from "./city";
 import { Field } from "./talk";
-import { Act, Btn, ClanTag, Divider, Menu, Section, Smileys } from "./ui";
+import { Act, Btn, ClanTag, Divider, Menu, Section, Smileys, Tab } from "./ui";
 
 type Hero = {
   name: string;
@@ -228,9 +228,9 @@ export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
   if (q.isPending) return <p className="text-zinc-500">Loading…</p>;
   if (q.isError) return <p className="text-red-400">{q.error.message}</p>;
   const tabBtn = (k: typeof tab, label: string) => (
-    <button type="button" onClick={() => setTab(k)} className={k === tab ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}>
+    <Tab on={k === tab} onClick={() => setTab(k)}>
       {label}
-    </button>
+    </Tab>
   );
   const rows = q.data.crafts.find((x) => x.skill === craft)?.top ?? [];
   return (
@@ -245,14 +245,9 @@ export function RatingsPage({ onOpen }: { onOpen: (name: string) => void }) {
         <>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
             {(Object.entries(tab === "crafts" ? CRAFT_LABEL : SKILL_LABEL) as [RatedSkill, string][]).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setCraft(k)}
-                className={k === craft ? "font-bold text-amber-300 underline" : "text-sky-400 hover:underline"}
-              >
+              <Tab key={k} on={k === craft} onClick={() => setCraft(k)}>
                 {label}
-              </button>
+              </Tab>
             ))}
           </p>
           {rows.map((r, i) => (

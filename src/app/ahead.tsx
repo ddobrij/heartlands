@@ -11,10 +11,10 @@ import { CITIES } from "@/content/world";
 import { CASTLES } from "@/content/castles";
 import { formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
-import { ClanTag } from "./ui";
+import { ClanTag, Tab } from "./ui";
 
-type Tab = "roadmap" | "places" | "classes" | "bosses" | "top";
-const TABS: [Tab, string][] = [
+type AheadTab = "roadmap" | "places" | "classes" | "bosses" | "top";
+const TABS: [AheadTab, string][] = [
   ["roadmap", "Roadmap"],
   ["places", "Places"],
   ["classes", "Classes"],
@@ -23,20 +23,15 @@ const TABS: [Tab, string][] = [
 ];
 
 export function Ahead({ back }: { back: ReactNode }) {
-  const [tab, setTab] = useState<Tab>("roadmap");
+  const [tab, setTab] = useState<AheadTab>("roadmap");
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">What&apos;s ahead</h2>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={key === tab ? "font-bold text-amber-300" : "text-sky-400 hover:underline"}
-          >
+          <Tab key={key} on={key === tab} onClick={() => setTab(key)}>
             {label}
-          </button>
+          </Tab>
         ))}
       </div>
       {tab === "roadmap" && <Roadmap />}
