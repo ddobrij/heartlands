@@ -86,6 +86,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           Keep enough agility: the more strength outweighs agility, the more often your blows go wide. Hit chance goes by agility&apos;s share of strength +
           agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility).
         </P>
+        <P>Each point of Accuracy from things you wear adds {SPECIAL.accuracyHit}% to your hit chance, up to {COMBAT.hitMax}% in all.</P>
         <P>Energy: spell power. Every {SPELL_RULES.energyDivisor} Energy makes your spells hit and heal one time stronger (×2 at {SPELL_RULES.energyDivisor}, ×3 at {SPELL_RULES.energyDivisor * 2}). Each point adds 5.</P>
         <P>
           Knowledge: also spell power. Each point of Knowledge from things you wear (chrysolite gems, Owl rings and amulets, runes, class gear) adds{" "}

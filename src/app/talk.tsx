@@ -9,6 +9,7 @@ import { FORUM_SECTIONS, PLAYER_SECTIONS, TALK_LIMITS, type ForumSection } from 
 import { GATHERING, MINES, SKILLS } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
 import { GEAR, GEAR_KINDS, SMITHING } from "@/content/smithing";
+import { SPECIAL } from "@/content/jewels";
 import { CITY_MONSTERS, COMBAT, MONSTERS, WILD_ZONES, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { COMPANION } from "@/content/taming";
 import { LOOT, cityLootChance } from "@/content/loot";
@@ -967,6 +968,7 @@ function Book({ book }: { book: BookKey }) {
             Before that, your own blow can go wide: the more your strength outweighs your agility, the more often. Your hit chance goes by agility&apos;s
             share of strength + agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility). Class bonuses count: strength and agility are taken with gear and class.
           </P>
+          <P>Each point of Accuracy from things you wear adds {SPECIAL.accuracyHit}% to your hit chance, up to {COMBAT.hitMax}% in all.</P>
           <P>One blow never takes more than 60% of your full health. A bow with arrows adds +10% chance of a critical hit. A tamed pet fights beside you, even against the Horned Champion.</P>
           <P>
             In a fight the menu goes top to bottom: Attack, the spell box (choose a spell or strike, then Cast), Tame, Run away. See «Spells and

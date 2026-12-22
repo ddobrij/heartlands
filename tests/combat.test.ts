@@ -190,6 +190,14 @@ describe("a hero's hit chance (strength against agility)", () => {
     expect(Math.round(hitChance(1182, 1014))).toBe(97); // 46% agility
   });
 
+  it("accuracy adds 0.5% per point, never above 99%", async () => {
+    const { hitChance } = await import("@/server/game/combat");
+    expect(hitChance(67, 33, 10)).toBeCloseTo(95);
+    expect(hitChance(1755, 1012, 11)).toBeCloseTo(hitChance(1755, 1012) + 5.5);
+    expect(hitChance(67, 33, 100)).toBe(99);
+    expect(hitChance(1000, 0, 0)).toBe(40);
+  });
+
   it("comes before the foe's dodge; monsters have none", async () => {
     const { missChance } = await import("@/server/game/combat");
     const foe = { strength: 100, attack: 100, agility: 100, defense: 100 };

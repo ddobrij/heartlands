@@ -1,30 +1,22 @@
 "use client";
 
-// The Alchemist's Lab (brew elixirs from herbs and fish) and the first-aid kit.
+// The Alchemist's Lab (brew elixirs from herbs and fish, temper gear with nut oil, poison weapons;
+// its look is in workshop.tsx) and the first-aid kit.
 
-import { useState } from "react";
-import { ALCHEMY } from "@/content/alchemy";
+import { useState, type ReactNode } from "react";
+import { ALCHEMY, ELIXIR_LABEL } from "@/content/alchemy";
+import { GEAR_ICON } from "@/content/icons";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
-import {
-  brewChance,
-  brewResult,
-  vialChance,
-  elixirName,
-  isIngredient,
-} from "@/server/game/alchemy";
-import type { Props } from "./city";
-import { Act, AmountPicker, Btn, Divider, GearChooser, WornHint } from "./ui";
+import { STAT_LABEL } from "@/content/jewels";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
+import { brewChance, brewResult, elixirName, isIngredient, vialChance } from "@/server/game/alchemy";
+import { isGearKind, oilStrength, poisonChance, poisonDamage, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
+import { buildingName, cityOf } from "@/server/game/world";
+import type { Props } from "./city";
+import { Chance } from "./forge";
 import { skillNow, skillText } from "./lib/skills";
-import {
-  isGearKind,
-  oilStrength,
-  poisonChance,
-  poisonDamage,
-  poisonLevel,
-  temperChance,
-  temperGain,
-} from "@/server/game/smithing";
+import { Btn, WornHint } from "./ui";
+import { Bench, Do, Empty, Heading, InHand, Materials, Outcome, Part, Rack, Tabs, Tray, Workshop, useAnswer, useLaid } from "./workshop";
 
 const KIND_COLOR: Record<string, string> = {
   life: "text-rose-400",
@@ -35,167 +27,262 @@ const KIND_COLOR: Record<string, string> = {
   poison: "text-lime-500",
 };
 
+type Tab = "brew" | "temper" | "poison";
+const TABS: [Tab, string, string][] = [
+  ["brew", "cauldron", "Elixirs"],
+  ["temper", "acorn", "Tempering"],
+  ["poison", "poison-bottle", "Poison"],
+];
+
+type Room = Pick<Props, "c" | "busy" | "act"> & { here: (at: string) => ReactNode; setAt: (at: string | null) => void };
+
+const defOf = (key: string) => ITEMS[key as ItemKey] as ItemDef;
+const herbOf = (key: string) => defOf(key).herb!;
+
 export function Alchemist({ c, busy, act, messages }: Props) {
-  const [chosen, setChosen] = useState<Partial<Record<ItemKey, number>>>({});
-  const ingredients = c.items
-    .filter((i) => isIngredient(i.key))
-    .map((i) => ({
-      ...i,
-      key: i.key as ItemKey,
-      herb: (ITEMS[i.key as ItemKey] as ItemDef).herb!,
-    }));
-  const count = Object.values(chosen).reduce((a, b) => a + (b ?? 0), 0);
-  const { stats, poison } = brewResult(chosen);
+  const [tab, setTab] = useState<Tab>("brew");
+  const { setAt, here } = useAnswer(busy, messages);
+  const room: Room = { c, busy, act, here, setAt };
+  return (
+    <Workshop
+      master="alchemy"
+      name={buildingName("alchemist", cityOf(c))}
+      words="Something green turns slowly in the cauldron. Glass clinks, steam beads on the shelves, and the alchemist counts drops under the breath."
+      skills={[["Alchemy", skillText(c, "alchemy")]]}
+    >
+      <Tabs
+        tabs={TABS}
+        tab={tab}
+        onTab={(next) => {
+          setTab(next);
+          setAt(null);
+        }}
+      />
+      {tab === "brew" && <Brew {...room} />}
+      {tab === "temper" && <Temper {...room} />}
+      {tab === "poison" && <Poison {...room} />}
+    </Workshop>
+  );
+}
+
+/** Herbs and fish in one pot: an elixir, a poison vial, or a bang. */
+function Brew({ c, busy, act, here, setAt }: Room) {
+  const things = c.items.filter((i) => isIngredient(i.key));
+  const pot = useLaid(things, ALCHEMY.maxIngredients);
+  const { laid, count } = pot;
+  const { stats, poison } = brewResult(laid);
   const vial = Math.min(ALCHEMY.vialMaxPoison, poison);
-  const change = (key: ItemKey, delta: number, have: number) =>
-    setChosen((prev) => {
-      if (delta > 0 && count >= ALCHEMY.maxIngredients) return prev;
-      return {
-        ...prev,
-        [key]: Math.max(0, Math.min(have, (prev[key] ?? 0) + delta)),
-      };
-    });
+  const onlyPoison = poison > 0 && Object.values(stats).every((v) => v === 0);
+  const skill = skillNow(c, "alchemy");
 
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Alchemist&apos;s Lab</h2>
-      <p className="text-zinc-500">
-        Your Alchemy: {skillText(c, "alchemy")}. Each herb gives its power ×{" "}
-        {ALCHEMY.brewFactor} to the elixir. More herbs make a stronger elixir
-        but a harder brew. Never mix poison with other herbs: the pot explodes!
-        Only poisonous herbs together make a poison vial (their poison adds up,
-        at most {ALCHEMY.vialMaxPoison}): throw it at a monster in a fight.
-      </p>
-      {ingredients.length === 0 && (
-        <p className="text-zinc-500">
-          No herbs or fish in your bag. Gather herbs on meadows and fish in the
-          Brightwater.
-        </p>
-      )}
-      <AmountPicker
-        options={ingredients.map((i) => ({
-          key: i.key,
-          label: `${i.name} (${i.herb.kind} ${i.herb.power > 0 ? `+${i.herb.power}` : i.herb.power}, ×${i.quantity})`,
-          max: i.quantity,
-          className: KIND_COLOR[i.herb.kind],
-        }))}
-        chosen={chosen as Record<string, number>}
-        onChange={(key, n) => change(key as ItemKey, n - (chosen[key as ItemKey] ?? 0), ingredients.find((i) => i.key === key)?.quantity ?? 0)}
+    <section className="flex flex-col gap-3">
+      <Heading
+        title="Brew an elixir"
+        note={`Each herb gives its power × ${ALCHEMY.brewFactor}. More herbs make a stronger elixir but a harder brew.`}
       />
-      {count > 0 &&
-        (poison > 0 && Object.values(stats).every((v) => v === 0) ? (
-          <p className="text-lime-400">
-            {count} {count === 1 ? "ingredient" : "ingredients"} →{" "}
-            {elixirName({ ...stats, poison: vial })}. Success {vialChance(skillNow(c, "alchemy"), vial)}%.
-          </p>
-        ) : poison > 0 ? (
-          <p className="text-lime-400">
-            ☠ There is poison in the pot. It will explode and hurt you!
-          </p>
-        ) : (
-          <p className="text-zinc-300">
-            {count} {count === 1 ? "ingredient" : "ingredients"} →{" "}
-            {elixirName(stats)}. Success {brewChance(skillNow(c, "alchemy"), count)}%.
-          </p>
-        ))}
-      <Btn
-        onClick={async () => {
-          if (await act("/api/alchemy", { herbs: chosen })) setChosen({});
-        }}
-        disabled={busy || count === 0}
-        tone="gold"
-        className="w-full py-3"
-      >
-        🧪 Brew
-      </Btn>
-      {messages}
-      <Temper c={c} busy={busy} act={act} />
-      <Poison c={c} busy={busy} act={act} />
-    </div>
+      {things.length === 0 ? (
+        <Empty>No herbs or fish in your bag. Gather herbs on meadows and fish in the Brightwater.</Empty>
+      ) : (
+        <Tray
+          things={things}
+          taken={laid}
+          onTap={pot.add}
+          note={(k) => {
+            const { kind, power } = herbOf(k);
+            return kind === "poison" ? `Poison ${Math.abs(power)}` : `${ELIXIR_LABEL[kind]} +${power}`;
+          }}
+          tint={(k) => KIND_COLOR[herbOf(k).kind]}
+        />
+      )}
+      {things.length === 0 && here("brew")}
+      {things.length > 0 && (
+        <Bench awake={count > 0}>
+          <Materials title="In the cauldron" hint="Only water for now. Tap a herb above." limit={ALCHEMY.maxIngredients} laid={laid} names={pot.names} have={pot.have} onChange={pot.put} onClear={pot.clear} />
+          {count > 0 && (
+            <Part>
+              {onlyPoison ? (
+                <>
+                  <Outcome icon="poison-bottle" tint="text-lime-500" name={elixirName({ ...stats, poison: vial })}>
+                    <span>Throw it at a monster in a fight.</span>
+                  </Outcome>
+                  <Chance pct={vialChance(skill, vial)} />
+                </>
+              ) : poison > 0 ? (
+                <p className="font-bold text-rose-300">☠ There is poison in the pot. It will explode and hurt you!</p>
+              ) : (
+                <>
+                  <Outcome icon="round-potion" tint="text-pink-300" name={elixirName(stats)} />
+                  <Chance pct={brewChance(skill, count)} />
+                </>
+              )}
+              <Do
+                disabled={busy}
+                onClick={async () => {
+                  setAt("brew");
+                  if (await act("/api/alchemy", { herbs: laid })) pot.clear();
+                }}
+              >
+                Brew
+              </Do>
+            </Part>
+          )}
+          {here("brew")}
+        </Bench>
+      )}
+      <p className="text-xs text-zinc-500">
+        {`Never mix poison with other herbs: the pot explodes! Only poisonous herbs together make a poison vial: their poison adds up, at most ${ALCHEMY.vialMaxPoison}.`}
+      </p>
+    </section>
   );
 }
 
 /** Tempering gear with nut oil: more power, same level. */
-function Temper({ c, busy, act }: Omit<Props, "messages">) {
+function Temper({ c, busy, act, here, setAt }: Room) {
   const [gearId, setGearId] = useState<string | null>(null);
-  const [nuts, setNuts] = useState<Record<string, number>>({});
-  const owned = c.items.filter(
-    (i) => (ITEMS[i.key as ItemKey] as ItemDef)?.nut,
-  );
-  const pieces = c.gear.filter(
-    (g) => !g.listed && !g.equipped && g.tempered < IMPROVE.maxTempers && isGearKind(g.kind),
-  );
+  const things = c.items.filter((i) => defOf(i.key)?.nut);
+  const press = useLaid(things, IMPROVE.maxNuts);
+  const { laid, count } = press;
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && g.tempered < IMPROVE.maxTempers && isGearKind(g.kind));
   const piece = pieces.find((g) => g.id === gearId) ?? null;
-  const count = Object.values(nuts).reduce((a, b) => a + b, 0);
-  const sum = owned.reduce(
-    (t, i) =>
-      t + (nuts[i.key] ?? 0) * ((ITEMS[i.key as ItemKey] as ItemDef).nut ?? 0),
-    0,
-  );
-  const oil = oilStrength(sum);
+  const nutOf = (key: string) => defOf(key).nut ?? 0;
+  const oil = oilStrength(Object.entries(laid).reduce((sum, [key, n]) => sum + n * nutOf(key), 0));
+  const kind = piece?.kind as GearKind;
 
   return (
-    <>
-      <Divider />
-      <p className="font-bold">Temper gear with oil</p>
-      <p className="text-xs text-zinc-500">
-        Press nuts into oil and rub it into a piece: its power grows but its
-        level stays the same. Up to {IMPROVE.maxTempers} times. Tempered pieces
-        cannot be signed. A failure burns only the nuts.
-      </p>
-      {owned.length === 0 && (
-        <p className="text-zinc-500">
-          No nuts. Hazelnuts, walnuts and cedar nuts grow only in the Nut Grove [280S / 275E], the farthest grove of all.
-        </p>
-      )}
-      {owned.length > 0 && !piece && <WornHint />}
-      {owned.length > 0 &&
-        !piece &&
-        <GearChooser
-          pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · power ${g.power}, tempered ${g.tempered}/${IMPROVE.maxTempers}` }))}
-          label="Choose"
-          onPick={setGearId}
-        />}
-      {piece && (
+    <section className="flex flex-col gap-3">
+      <Heading
+        title="Temper gear with oil"
+        note={`Press nuts into oil and rub it into a piece: its power grows but its level stays the same. Up to ${IMPROVE.maxTempers} times. Tempered pieces cannot be signed. A failure burns only the nuts.`}
+      />
+      {things.length === 0 && <Empty>No nuts. Hazelnuts, walnuts and cedar nuts grow only in the Nut Grove [280S / 275E], the farthest grove of all.</Empty>}
+      {things.length > 0 && !piece && (
         <>
-          <p>
-            Temper: <span className="font-bold">{piece.name}</span>{" "}
-            <Act onClick={() => setGearId(null)}>change</Act>
-          </p>
-          <AmountPicker
-            options={owned.map((i) => ({ key: i.key, label: `${i.name} (oil ${(ITEMS[i.key as ItemKey] as ItemDef).nut}, ×${i.quantity})`, max: i.quantity }))}
-            chosen={nuts}
-            onChange={(key, n) => setNuts((p) => (n > (p[key] ?? 0) && count >= IMPROVE.maxNuts ? p : { ...p, [key]: n }))}
-          />
-          {count > 0 && (
-            <p className="text-zinc-300">
-              Oil strength {oil} → power {piece.power} →{" "}
-              {piece.power + temperGain(piece.kind as GearKind, oil)}. Success{" "}
-              {temperChance(
-                c.skills[GEAR[piece.kind as GearKind].craft],
-                c.skills.alchemy,
-                piece.power,
-                oil,
-              )}
-              %.
-            </p>
+          <WornHint />
+          {pieces.length === 0 ? (
+            <Empty>No gear to temper.</Empty>
+          ) : (
+            <Rack
+              pieces={pieces.map((g) => ({ id: g.id, kind: g.kind, name: g.name, notes: [`power ${g.power}`, `tempered ${g.tempered}/${IMPROVE.maxTempers}`] }))}
+              onPick={(id) => {
+                setGearId(id);
+                setAt(null);
+              }}
+            />
           )}
-          <Act
-            onClick={async () => {
-              if (
-                await act("/api/gear", { action: "temper", id: piece.id, nuts })
-              ) {
-                setNuts({});
-                setGearId(null);
-              }
-            }}
-            disabled={busy || count === 0}
-          >
-            » Temper
-          </Act>
         </>
       )}
-    </>
+      {things.length > 0 && piece && (
+        <>
+          <InHand name={piece.name} level={piece.level} note={`tempered ${piece.tempered}/${IMPROVE.maxTempers}`} onChange={() => setGearId(null)} />
+          <Tray things={things} taken={laid} onTap={press.add} note={(k) => `oil ${nutOf(k)}`} />
+          <Bench awake={count > 0}>
+            <Materials title="Under the press" hint="The press is dry. Tap a nut above." limit={IMPROVE.maxNuts} laid={laid} names={press.names} have={press.have} onChange={press.put} onClear={press.clear} />
+            {count > 0 && (
+              <Part>
+                <Outcome icon={GEAR_ICON[kind]} name={piece.name}>
+                  <span>{STAT_LABEL[GEAR[kind].stat]}</span> {piece.power} → <b>{piece.power + temperGain(kind, oil)}</b>
+                  <span className="text-zinc-500"> · </span>
+                  <span className="text-zinc-400">
+                    <span>Oil strength</span> {oil}
+                  </span>
+                </Outcome>
+                <Chance pct={temperChance(c.skills[GEAR[kind].craft], c.skills.alchemy, piece.power, oil)} />
+                <Do
+                  disabled={busy}
+                  onClick={async () => {
+                    setAt("temper");
+                    if (await act("/api/gear", { action: "temper", id: piece.id, nuts: laid })) {
+                      press.clear();
+                      setGearId(null);
+                    }
+                  }}
+                >
+                  Temper
+                </Do>
+              </Part>
+            )}
+          </Bench>
+        </>
+      )}
+      {here("temper")}
+    </section>
+  );
+}
+
+/** Poisoning weapons and gloves: each landed blow burns the foe. */
+function Poison({ c, busy, act, here, setAt }: Room) {
+  const [gearId, setGearId] = useState<string | null>(null);
+  const things = c.items.filter((i) => defOf(i.key)?.herb?.kind === "poison");
+  const bowl = useLaid(things, POISONING.maxHerbs);
+  const { laid, count } = bowl;
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.poison && POISONING.kinds.includes(g.kind as GearKind));
+  const piece = pieces.find((g) => g.id === gearId) ?? null;
+  const poisonOf = (key: string) => Math.abs(herbOf(key).power);
+  const strength = Math.min(
+    POISONING.maxStrength,
+    Object.entries(laid).reduce((sum, [key, n]) => sum + n * poisonOf(key), 0),
+  );
+
+  return (
+    <section className="flex flex-col gap-3">
+      <Heading
+        title="Poison a weapon"
+        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for strength / ${POISONING.damageDivisor}, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed.`}
+      />
+      {things.length === 0 && <Empty>No poisons. Hemlock, henbane and death cap grow in the wild; pufferfish swim in the river.</Empty>}
+      {things.length > 0 && !piece && (
+        <>
+          <WornHint />
+          {pieces.length === 0 ? (
+            <Empty>No clean weapons or gloves.</Empty>
+          ) : (
+            <Rack
+              pieces={pieces.map((g) => ({ id: g.id, kind: g.kind, name: g.name, notes: [`power ${g.power}`, `level ${g.level}`] }))}
+              onPick={(id) => {
+                setGearId(id);
+                setAt(null);
+              }}
+            />
+          )}
+        </>
+      )}
+      {things.length > 0 && piece && (
+        <>
+          <InHand name={piece.name} level={piece.level} onChange={() => setGearId(null)} />
+          <Tray things={things} taken={laid} onTap={bowl.add} note={(k) => `Poison ${poisonOf(k)}`} tint={() => KIND_COLOR.poison} />
+          <Bench awake={count > 0}>
+            <Materials title="In the mortar" hint="The mortar is clean. Tap a poison above." limit={POISONING.maxHerbs} laid={laid} names={bowl.names} have={bowl.have} onChange={bowl.put} onClear={bowl.clear} />
+            {count > 0 && (
+              <Part>
+                <Outcome icon={GEAR_ICON[piece.kind]} tint="text-lime-500" name={piece.name}>
+                  <span>{`+${poisonDamage(strength)} damage per blow`}</span>
+                  <span className="text-zinc-500"> · </span>
+                  <span className="text-zinc-400">
+                    <span>level</span> {piece.level} → {piece.level + poisonLevel(strength)}
+                  </span>
+                  <span className="block text-xs text-zinc-400">{`Poison strength: ${strength}`}</span>
+                </Outcome>
+                <Chance pct={poisonChance(c.skills.alchemy, strength)} />
+                <Do
+                  disabled={busy}
+                  onClick={async () => {
+                    setAt("poison");
+                    if (await act("/api/gear", { action: "poison", id: piece.id, herbs: laid })) {
+                      bowl.clear();
+                      setGearId(null);
+                    }
+                  }}
+                >
+                  Apply poison
+                </Do>
+              </Part>
+            )}
+          </Bench>
+        </>
+      )}
+      {here("poison")}
+    </section>
   );
 }
 
@@ -230,98 +317,5 @@ export function Kit({ c, busy, act, inFight = false }: Omit<Props, "messages"> &
         </Btn>
       </div>
     </div>
-  );
-}
-
-/** Poisoning weapons and gloves: each landed blow burns the foe. */
-function Poison({ c, busy, act }: Omit<Props, "messages">) {
-  const [gearId, setGearId] = useState<string | null>(null);
-  const [herbs, setHerbs] = useState<Record<string, number>>({});
-  const owned = c.items.filter(
-    (i) => (ITEMS[i.key as ItemKey] as ItemDef)?.herb?.kind === "poison",
-  );
-  const pieces = c.gear.filter(
-    (g) =>
-      !g.listed && !g.equipped && !g.poison && POISONING.kinds.includes(g.kind as GearKind),
-  );
-  const piece = pieces.find((g) => g.id === gearId) ?? null;
-  const count = Object.values(herbs).reduce((a, b) => a + b, 0);
-  const raw = owned.reduce(
-    (t, i) =>
-      t +
-      (herbs[i.key] ?? 0) *
-        Math.abs((ITEMS[i.key as ItemKey] as ItemDef).herb!.power),
-    0,
-  );
-  const strength = Math.min(POISONING.maxStrength, raw);
-
-  return (
-    <>
-      <Divider />
-      <p className="font-bold">Poison a weapon</p>
-      <p className="text-xs text-zinc-500">
-        Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every
-        blow that lands burns the foe for strength / {POISONING.damageDivisor},
-        through any armour. The piece&apos;s level grows by strength /{" "}
-        {POISONING.levelDivisor}. Stronger poison is harder to apply; a failure
-        loses the herbs. Poisoned pieces cannot be signed.
-      </p>
-      {owned.length === 0 && (
-        <p className="text-zinc-500">
-          No poisons. Hemlock, henbane and death cap grow in the wild;
-          pufferfish swim in the river.
-        </p>
-      )}
-      {owned.length > 0 && !piece && <WornHint />}
-      {owned.length > 0 &&
-        !piece &&
-        (pieces.length === 0 ? (
-          <p className="text-zinc-500">No clean weapons or gloves.</p>
-        ) : (
-          <GearChooser pieces={pieces.map((g) => ({ id: g.id, text: `${g.name} · level ${g.level}` }))} label="Choose" onPick={setGearId} />
-        ))}
-      {piece && (
-        <>
-          <p>
-            Poison: <span className="font-bold">{piece.name}</span>{" "}
-            <Act onClick={() => setGearId(null)}>change</Act>
-          </p>
-          <AmountPicker
-            options={owned.map((i) => ({
-              key: i.key,
-              label: `${i.name} (poison ${Math.abs((ITEMS[i.key as ItemKey] as ItemDef).herb!.power)}, ×${i.quantity})`,
-              max: i.quantity,
-              className: "text-lime-400",
-            }))}
-            chosen={herbs}
-            onChange={(key, n) => setHerbs((p) => (n > (p[key] ?? 0) && count >= POISONING.maxHerbs ? p : { ...p, [key]: n }))}
-          />
-          {count > 0 && (
-            <p className="text-zinc-300">
-              Strength {strength} → +{poisonDamage(strength)} damage per blow,
-              level {piece.level} → {piece.level + poisonLevel(strength)}.
-              Success {poisonChance(c.skills.alchemy, strength)}%.
-            </p>
-          )}
-          <Act
-            onClick={async () => {
-              if (
-                await act("/api/gear", {
-                  action: "poison",
-                  id: piece.id,
-                  herbs,
-                })
-              ) {
-                setHerbs({});
-                setGearId(null);
-              }
-            }}
-            disabled={busy || count === 0}
-          >
-            » Apply poison
-          </Act>
-        </>
-      )}
-    </>
   );
 }

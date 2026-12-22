@@ -16,6 +16,7 @@ import { formatCoords } from "@/server/game/world";
 import { ITEMS } from "@/content/items";
 import { TRADERS, TRADER_GROUPS, type TraderGroup } from "@/content/quests";
 import type { CharacterView } from "@/server/game/character-view";
+import { SPECIAL } from "@/content/jewels";
 import { blowOdds, hitChance } from "@/server/game/combat";
 import { MAX_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { LANGUAGES, currentLang, setLang, type Lang } from "./translator";
@@ -102,7 +103,8 @@ function AttackCalc({ c }: { c: CharacterView }) {
     { strength: c.strength + c.gearBonus.strength, attack: c.attack + c.gearBonus.attack, agility: c.agility + c.gearBonus.agility, defense: c.defense + c.gearBonus.defense },
     c.classBonus,
   );
-  const me = { ...raw, hit: hitChance(raw.strength, raw.agility) };
+  const accuracy = c.gearBonus.accuracy;
+  const me = { ...raw, accuracy, hit: hitChance(raw.strength, raw.agility, accuracy) };
   const m = MONSTERS[key];
   const mine = blowOdds(me, m);
   const theirs = blowOdds(m, me);
@@ -140,7 +142,7 @@ function AttackCalc({ c }: { c: CharacterView }) {
   );
 }
 
-/** Try strength and agility: the hero's own chance to hit, before the foe dodges. */
+/** Try strength, agility and accuracy: the hero's own chance to hit, before the foe dodges. */
 function HitCalc({ c }: { c: CharacterView }) {
   const mine = withClass(
     { strength: c.strength + c.gearBonus.strength, attack: c.attack + c.gearBonus.attack, agility: c.agility + c.gearBonus.agility, defense: c.defense + c.gearBonus.defense },
@@ -148,8 +150,9 @@ function HitCalc({ c }: { c: CharacterView }) {
   );
   const [strength, setStrength] = useState(String(mine.strength));
   const [agility, setAgility] = useState(String(mine.agility));
+  const [accuracy, setAccuracy] = useState(String(c.gearBonus.accuracy));
   const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
-  const pct = Math.round(hitChance(num(strength), num(agility)));
+  const pct = Math.round(hitChance(num(strength), num(agility), num(accuracy)));
   const field = (label: string, value: string, set: (v: string) => void) => (
     <label className="flex items-center gap-2">
       <span className="w-20">{label}</span>
@@ -168,11 +171,13 @@ function HitCalc({ c }: { c: CharacterView }) {
       <h2 className="font-bold">Hit chance calculator</h2>
       {field("Strength", strength, setStrength)}
       {field("Agility", agility, setAgility)}
+      {field("Accuracy", accuracy, setAccuracy)}
       <p className={pct >= 80 ? "text-emerald-300" : pct >= 60 ? "text-amber-200" : "text-rose-300"}>Your hit chance: {pct}%</p>
       <Act
         onClick={() => {
           setStrength(String(mine.strength));
           setAgility(String(mine.agility));
+          setAccuracy(String(c.gearBonus.accuracy));
         }}
       >
         » Use my stats
@@ -180,6 +185,9 @@ function HitCalc({ c }: { c: CharacterView }) {
       <p className="text-xs text-zinc-500">
         Your own strength and agility with gear and class are filled in; change them to try another build. Hit chance goes by
         agility&apos;s share of strength + agility: {COMBAT.hitFloor}% with no agility, {COMBAT.hitMid}% at {COMBAT.hitMidShare}% agility, {COMBAT.hitMax}% from {COMBAT.hitMaxShare}% (equal strength and agility). After that the foe may still dodge.
+      </p>
+      <p className="text-xs text-zinc-500">
+        Each point of Accuracy from things you wear adds {SPECIAL.accuracyHit}% to your hit chance, up to {COMBAT.hitMax}% in all.
       </p>
     </div>
   );

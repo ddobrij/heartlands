@@ -4,8 +4,7 @@
 // rings and amulets melted or taken apart, runes carved, and a gem or a signature put into gear.
 // Everywhere the same way: tap a thing, choose how many with − / + or by typing, press the button.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { itemIcon } from "@/content/icons";
+import { useState, type ReactNode } from "react";
 import { itemKind } from "@/content/item-kinds";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES, STAT_LABEL, recipeId, type Recipe } from "@/content/jewels";
@@ -18,7 +17,6 @@ import {
   breakdownOf,
   canSet,
   combineChance,
-  gemOf,
   isEnhanced,
   madeFrom,
   mayBecome,
@@ -32,10 +30,10 @@ import { canSign, carveChance, runesFor, sigFor, signChance, signatureBonus } fr
 import { buildingName, cityOf } from "@/server/game/world";
 import type { Props } from "./city";
 import { ChanceBar } from "./forge";
-import { GearChooser, Icon, WornHint } from "./ui";
+import { GearChooser, WornHint } from "./ui";
+import { Bench, Do, Empty, Heading, InHand, Pic, Small, Stepper, Tabs, Tray, Workshop, useAnswer, type Laid } from "./workshop";
 
 type Tab = "gems" | "artifacts" | "recipes" | "runes" | "enhance";
-type Laid = Record<string, number>;
 
 const TABS: [Tab, string, string][] = [
   ["gems", "cut-diamond", "Gems"],
@@ -55,20 +53,13 @@ const USEFUL = new Set(TABLE_WORK.flatMap((r) => Object.keys(r.parts)));
 
 export function Jeweller({ c, busy, act, messages }: Props) {
   const [tab, setTab] = useState<Tab>("gems");
-  const [at, setAt] = useState<string | null>(null);
+  const { setAt, here } = useAnswer(busy, messages);
   /** What lies on the table; it stays there while you look at the other tabs. */
   const [laid, setLaid] = useState<Laid>({});
   const run: Run = (where, body) => {
     setAt(where);
     return act("/api/jeweller", body);
   };
-  // While a new try is on its way the last answer is hidden: it was about something else.
-  const here = (where: string) =>
-    at === where && !busy ? (
-      <div role="status" className="flex flex-col gap-1 border-l-2 border-amber-600/60 pl-2 text-sm">
-        {messages}
-      </div>
-    ) : null;
   const go = (next: Tab) => {
     setTab(next);
     setAt(null);
@@ -76,43 +67,16 @@ export function Jeweller({ c, busy, act, messages }: Props) {
   const room: Room = { c, busy, run, here };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* The workshop: lamplight falling on dark velvet, a gold thread along the edge. */}
-      <header
-        className="relative overflow-hidden rounded-xl border border-violet-800/60 bg-violet-950/40"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 75% 120% at 82% -25%, color-mix(in oklab, var(--color-amber-400) 24%, transparent), transparent 70%)",
-        }}
-      >
-        <div aria-hidden className="h-px bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
-        <div className="flex flex-col gap-2 p-3.5">
-          <h2 className="text-lg font-bold text-amber-200">{buildingName("jeweller", cityOf(c))}</h2>
-          <p className="text-sm text-zinc-300 italic">One lamp burns over the velvet. Gold dust on the scales, a loupe on a cord, and not a word while the hand is at work.</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-violet-800/50 pt-2 text-sm">
-            <Skill label="Jewelcraft" value={c.skills.jewelcraft} />
-            <Skill label="Enchanting" value={c.skills.enchanting} />
-          </div>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-5 border-b border-violet-900/70" role="tablist">
-        {TABS.map(([key, icon, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => go(key)}
-            className={`-mb-px flex min-w-0 flex-col items-center gap-1 border-b-2 px-0.5 pt-1.5 pb-2 text-center text-[11px] leading-tight transition-colors ${
-              tab === key ? "border-amber-400 font-bold text-amber-200" : "border-transparent text-zinc-400 hover:text-violet-200"
-            }`}
-          >
-            <Icon name={icon} size="1.5rem" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+    <Workshop
+      master="jeweller"
+      name={buildingName("jeweller", cityOf(c))}
+      words="One lamp burns over the velvet. Gold dust on the scales, a loupe on a cord, and not a word while the hand is at work."
+      skills={[
+        ["Jewelcraft", c.skills.jewelcraft],
+        ["Enchanting", c.skills.enchanting],
+      ]}
+    >
+      <Tabs tabs={TABS} tab={tab} onTab={go} />
 
       {tab === "gems" && <Table {...room} laid={laid} setLaid={setLaid} />}
       {tab === "recipes" && (
@@ -127,161 +91,9 @@ export function Jeweller({ c, busy, act, messages }: Props) {
       {tab === "artifacts" && <Artifacts {...room} />}
       {tab === "runes" && <Runes {...room} />}
       {tab === "enhance" && <Enhance {...room} />}
-    </div>
+    </Workshop>
   );
 }
-
-function Skill({ label, value }: { label: string; value: number }) {
-  return (
-    <span className="flex items-baseline gap-1.5">
-      <span className="text-zinc-400">{label}</span>
-      <span className="font-bold text-amber-200 tabular-nums">{value}</span>
-    </span>
-  );
-}
-
-function Heading({ title, note }: { title: string; note?: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <h3 className="flex items-center gap-2 font-bold text-violet-200">
-        <span>{title}</span>
-        <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-amber-600/60 to-transparent" />
-      </h3>
-      {note && <p className="text-xs text-zinc-400">{note}</p>}
-    </div>
-  );
-}
-
-/** A thing's picture; the bigger the gem, the bigger it is drawn. */
-function Pic({ k, base = 1.5 }: { k: string; base?: number }) {
-  const { name, tint } = itemIcon(k);
-  const size = gemOf(k)?.size;
-  return <Icon name={name} className={tint} size={`${size === undefined ? base : base * (0.75 + size * 0.17)}rem`} />;
-}
-
-/** The velvet tray: everything you may take, three in a row. A gold number shows how many are taken. */
-function Tray({ things, taken, onTap, note }: { things: { key: string; name: string; quantity: number }[]; taken: Laid; onTap: (key: string) => void; note?: (key: string) => string }) {
-  return (
-    <div className="max-h-66 overflow-y-auto rounded-xl border border-violet-900/60 bg-violet-950/25 p-2">
-      <div className="grid grid-cols-3 gap-2">
-        {things.map((t) => {
-          const n = taken[t.key] ?? 0;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              aria-pressed={n > 0}
-              onClick={() => onTap(t.key)}
-              className={`relative flex min-w-0 flex-col items-center gap-1 rounded-lg border px-1 pt-2.5 pb-1.5 text-center transition active:scale-[0.97] ${
-                n > 0 ? "border-amber-400 bg-amber-950/50" : "border-violet-900/60 bg-zinc-950/40 hover:border-violet-500"
-              }`}
-            >
-              <span className="flex h-9 items-center">
-                <Pic k={t.key} base={1.7} />
-              </span>
-              <span className="flex min-h-7 items-center text-xs leading-tight font-bold text-zinc-100">{t.name}</span>
-              {note && <span className="text-[11px] leading-tight text-zinc-400">{note(t.key)}</span>}
-              <span className="text-xs text-zinc-400 tabular-nums">×{t.quantity}</span>
-              {n > 0 && (
-                <span className="absolute top-1 right-1 min-w-5 rounded-full bg-amber-400 px-1 text-center text-xs font-bold tabular-nums" style={{ color: "#1c1200" }}>
-                  {n}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** − [how many] + and Max: tap or type the number. */
-function Stepper({ value, min = 0, max, onChange }: { value: number; min?: number; max: number; onChange: (n: number) => void }) {
-  /** What is being typed (null when not typing): lets the box be empty for a moment. */
-  const [draft, setDraft] = useState<string | null>(null);
-  const round =
-    "size-10 shrink-0 rounded-full border border-violet-600 bg-violet-950/70 text-lg font-bold text-violet-100 active:scale-95 disabled:opacity-30";
-  const set = (n: number) => {
-    setDraft(null);
-    onChange(Math.max(min, Math.min(max, n)));
-  };
-  return (
-    <span className="flex items-center gap-1.5">
-      <button type="button" aria-label="Less" className={round} disabled={value <= min} onClick={() => set(value - 1)}>
-        −
-      </button>
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label="Amount"
-        value={draft ?? String(value)}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-          if (digits === "") return setDraft("");
-          const n = Math.max(min, Math.min(max, Number(digits)));
-          setDraft(String(n));
-          onChange(n);
-        }}
-        onBlur={() => setDraft(null)}
-        className="h-10 w-13 rounded-lg border border-violet-800 bg-zinc-950 px-1 text-center text-base font-bold text-zinc-100 tabular-nums focus:border-amber-400 focus:outline-none"
-      />
-      <button type="button" aria-label="More" className={round} disabled={value >= max} onClick={() => set(value + 1)}>
-        +
-      </button>
-      <button type="button" className="h-10 px-1.5 text-sm text-violet-300 disabled:opacity-30" disabled={value >= max} onClick={() => set(max)}>
-        Max
-      </button>
-    </span>
-  );
-}
-
-/** The one main button of a panel. */
-function Do({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="min-h-12 w-full rounded-lg border border-amber-500 bg-amber-950 px-3 py-2 text-base font-bold text-amber-200 transition active:scale-[0.99] disabled:border-zinc-700 disabled:bg-zinc-900 disabled:text-zinc-500"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** A smaller button at the end of a line. */
-function Small({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="min-h-10 shrink-0 rounded-lg border border-violet-600 bg-violet-950/70 px-3 text-sm font-bold text-violet-100 hover:border-violet-400 active:scale-95 disabled:opacity-40"
-    >
-      {children}
-    </button>
-  );
-}
-
-/** The work in hand, under the tray. Once something is taken (`awake`), the screen slides down to show it. */
-function Bench({ awake, children }: { awake: boolean; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!awake) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
-  }, [awake]);
-  return (
-    <div ref={box} className="flex scroll-mb-4 flex-col gap-3 rounded-xl border border-amber-700/50 bg-gradient-to-b from-violet-950/50 to-zinc-950/40 p-3">
-      {children}
-    </div>
-  );
-}
-
-const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-violet-900 px-3 py-5 text-center text-sm text-zinc-400">{children}</p>
-);
 
 /** "Life +40" · level 18 */
 function Gives({ k }: { k: string }) {
@@ -712,18 +524,6 @@ function Word({ word, have }: { word: string; have: (k: string) => number }) {
         );
       })}
     </p>
-  );
-}
-
-/** The piece of gear being worked on, with a way to take another. */
-function InHand({ name, level, onChange }: { name: string; level: number; onChange: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-600/60 bg-amber-950/25 px-3 py-2">
-      <p className="min-w-0">
-        <span className="font-bold text-amber-200">{name}</span> <span className="text-sm text-zinc-400">{`level ${level}`}</span>
-      </p>
-      <Small onClick={onChange}>Another piece</Small>
-    </div>
   );
 }
 

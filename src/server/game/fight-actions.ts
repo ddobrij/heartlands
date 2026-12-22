@@ -195,8 +195,8 @@ export function armed(character: Character, hp: number, arrows = 0) {
   const def = 1 + (aura.defense ?? 0) / 100;
   return {
     ...fighter,
-    // Hit chance from strength and agility with gear and class, before auras and forms.
-    hit: hitChance(fighter.strength, fighter.agility),
+    // Hit chance from strength, agility and accuracy with gear and class, before auras and forms.
+    hit: hitChance(fighter.strength, fighter.agility, bonus.accuracy),
     attack: Math.round(fighter.attack * atk),
     strength: Math.round(fighter.strength * atk),
     defense: Math.round(fighter.defense * def),

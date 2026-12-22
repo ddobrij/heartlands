@@ -314,16 +314,13 @@ export function GameScreen({
             c={c}
             busy={busy}
             onForge={(kind, metals) => act("/api/forge", { kind, metals })}
-            onRepair={(id, metals) =>
-              act("/api/gear", { action: "repair", id, metals })
-            }
+            messages={messages}
             onUpgrade={(id, metals) =>
               act("/api/gear", { action: "upgrade", id, metals })
             }
             onSmelt={() => act("/api/forge", { action: "smelt" })}
             craft={workshopCraft(c)}
           />
-          {messages}
           <Divider />
           {workshopBack}
         </>

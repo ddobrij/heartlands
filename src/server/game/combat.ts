@@ -38,13 +38,17 @@ export type Fighter = {
 /**
  * A hero's own hit chance (%), from agility's share (%) of strength + agility: the more strength
  * outweighs agility, the more blows go wide. hitFloor with no agility, hitMid at hitMidShare%, hitMax from hitMaxShare%.
+ * Accuracy adds accuracyHit% per point on top, never above hitMax.
  */
-export function hitChance(strength: number, agility: number) {
+export function hitChance(strength: number, agility: number, accuracy = 0) {
   const a = Math.max(0, agility);
   const share = (100 * a) / Math.max(1, Math.max(0, strength) + a);
   const { hitFloor, hitMid, hitMidShare, hitMax, hitMaxShare } = COMBAT;
-  if (share <= hitMidShare) return hitFloor + ((hitMid - hitFloor) * share) / hitMidShare;
-  return Math.min(hitMax, hitMid + ((hitMax - hitMid) * (share - hitMidShare)) / (hitMaxShare - hitMidShare));
+  const own =
+    share <= hitMidShare
+      ? hitFloor + ((hitMid - hitFloor) * share) / hitMidShare
+      : hitMid + ((hitMax - hitMid) * (share - hitMidShare)) / (hitMaxShare - hitMidShare);
+  return Math.min(hitMax, own + Math.max(0, accuracy) * SPECIAL.accuracyHit);
 }
 
 /** Chance (%) that a blow of `att` misses: the hero's own hit chance first, then `def` dodges. */

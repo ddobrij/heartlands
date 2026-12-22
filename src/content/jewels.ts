@@ -43,7 +43,8 @@ export const STAT_LABEL: Record<BonusStat, string> = {
 export const SPECIAL = {
   /** Each Knowledge point adds this many % to magic, so spells hit and heal harder. */
   knowledgeMagic: 0.5,
-  /** Each Accuracy point: your foe's dodge (miss) chance −accuracyMiss %, your critical chance +accuracyCrit %. */
+  /** Each Accuracy point: your own hit chance +accuracyHit % (never above COMBAT.hitMax), your foe's dodge chance −accuracyMiss %, your critical chance +accuracyCrit %. */
+  accuracyHit: 0.5,
   accuracyMiss: 0.5,
   accuracyCrit: 0.25,
   /** Ripper: each point makes every monster drop this many % more likely. */
@@ -59,7 +60,7 @@ export const SPECIAL = {
 
 export const SPECIAL_HELP: Record<SpecialStat, string> = {
   knowledge: `+${SPECIAL.knowledgeMagic}% spell strength per point`,
-  accuracy: `foes dodge ${SPECIAL.accuracyMiss}% less and you crit ${SPECIAL.accuracyCrit}% more per point`,
+  accuracy: `your blows land ${SPECIAL.accuracyHit}% more often, foes dodge ${SPECIAL.accuracyMiss}% less and you crit ${SPECIAL.accuracyCrit}% more per point`,
   ripper: `monsters drop loot ${SPECIAL.ripperPercent}% more often per point`,
   poison: "each landed blow burns the foe, like poisoned weapons",
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
