@@ -8,7 +8,7 @@ import { KindChips, useKindFilter } from "./kind-filter";
 import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { CITY, DRINKS, type DrinkKey } from "@/content/city";
+import { CITY } from "@/content/city";
 import type { ItemKey } from "@/content/items";
 import type { BuildingKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
@@ -32,6 +32,7 @@ import { HomeRoads } from "./house";
 import { CastleRoads } from "./castle";
 import { Storage } from "./storage";
 import { Field, when } from "./talk";
+import { Tavern } from "./tavern";
 import { Act, AmountPicker, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
@@ -265,7 +266,7 @@ export function WornNote({ c }: { c: CharacterView }) {
   return <p className="text-xs text-zinc-600">Worn gear is not in the list: take it off first.</p>;
 }
 
-// ---------- Tavern ----------
+// ---------- Chat ----------
 
 export type ChatData = {
   room: string;
@@ -281,44 +282,8 @@ export type ChatData = {
   }[];
 };
 
-function Tavern({ c, busy, act, messages }: Props) {
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">{buildingName("tavern", cityOf(c))}</h2>
-      <p className="text-zinc-500">The bar. You have {c.gold} gold.</p>
-      <Menu>
-        {(Object.keys(DRINKS) as DrinkKey[]).map((k) => (
-          <Act
-            key={k}
-            onClick={() => act("/api/tavern", { drink: k })}
-            disabled={busy || c.gold < DRINKS[k].price}
-          >
-            » {DRINKS[k].name}{" "}
-            <span className="text-zinc-500">
-              +{DRINKS[k].amount}{" "}
-              {DRINKS[k].restores === "hp" ? "health" : DRINKS[k].restores},{" "}
-              {DRINKS[k].price} gold
-            </span>
-          </Act>
-        ))}
-      </Menu>
-      {messages}
-      <Divider />
-      <ChatRoom room="tavern" busy={busy} act={act} />
-    </div>
-  );
-}
-
-/** A chat room: the tavern chat (spoken in the tavern) or the Bathhouse (from anywhere). */
-export function ChatRoom({
-  room,
-  busy,
-  act,
-}: {
-  room: "tavern" | "bath" | "clan";
-  busy: boolean;
-  act: Props["act"];
-}) {
+/** What is said in a room, and the line being typed to it. */
+export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
   const queryClient = useQueryClient();
   const chat = useQuery({
     queryKey: ["chat", room],
@@ -333,6 +298,20 @@ export function ChatRoom({
       queryClient.invalidateQueries({ queryKey: ["chat", room] });
     }
   }
+  return { chat, text, setText, say };
+}
+
+/** A chat room: the tavern chat (spoken in the tavern) or the Bathhouse (from anywhere). */
+export function ChatRoom({
+  room,
+  busy,
+  act,
+}: {
+  room: "tavern" | "bath" | "clan";
+  busy: boolean;
+  act: Props["act"];
+}) {
+  const { chat, text, setText, say } = useChat(room, act);
 
   return (
     <div className="flex flex-col gap-3">
