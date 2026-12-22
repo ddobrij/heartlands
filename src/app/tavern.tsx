@@ -2,11 +2,12 @@
 
 // The tavern: three drinks on the bar, and the talk at the tables.
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CITY, DRINKS, type DrinkKey } from "@/content/city";
 import type { CharacterView } from "@/server/game/character-view";
 import { buildingName, cityOf } from "@/server/game/world";
 import { useChat, type ChatData, type Props } from "./city";
+import { markChatSeen } from "./chat-seen";
 import { when } from "./talk";
 import { Cup } from "./tavern-art";
 import { ClanTag, Icon, Smileys } from "./ui";
@@ -59,14 +60,28 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
   const { chat, text, setText, say } = useChat("tavern", act);
   /** An answer shows only after something was said here. */
   const [said, setSaid] = useState(false);
+  /** The line being answered. */
+  const [reply, setReply] = useState<ChatData["messages"][number] | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const newest = chat.data?.messages[0]?.at;
+  // Reading the talk puts out the yellow mark in Info.
+  useEffect(() => {
+    if (newest) markChatSeen("tavern", c.name, new Date(newest).getTime());
+  }, [c.name, newest]);
   const mute = !here && chat.data?.canSpeak === false;
 
-  const speak = (e: FormEvent) => {
+  const answer = (m: ChatData["messages"][number]) => {
+    setReply(m);
+    input.current?.focus({ preventScroll: true });
+    input.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  const speak = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !text.trim()) return;
     setSaid(true);
     onSay?.();
-    void say();
+    if (await say(reply?.id)) setReply(null);
   };
 
   return (
@@ -76,8 +91,25 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
         <p className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5 text-sm text-zinc-400">You can read from here. To speak, come to The Copper Kettle [1N / 2E].</p>
       ) : (
         <form onSubmit={speak} className="flex flex-col gap-2 rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5">
+          {reply && (
+            <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
+              <p className="min-w-0 flex-1 truncate">
+                <span className="text-zinc-400">Reply to</span>{" "}
+                <span data-notr className="font-bold text-sky-400">
+                  {reply.name}
+                </span>
+                <span data-notr className="text-zinc-400">
+                  : {reply.text}
+                </span>
+              </p>
+              <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
+                ✕
+              </button>
+            </div>
+          )}
           <div className="flex gap-2">
             <input
+              ref={input}
               value={text}
               maxLength={CITY.chatLength}
               placeholder="Say something"
@@ -117,14 +149,26 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
                   <span className="text-zinc-500">[{level}]</span>
                 </p>
                 {group.map((m) => (
-                  <p
+                  <div
                     key={m.id}
                     className={`max-w-full rounded-xl border px-3 py-1.5 break-words ${
-                      mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/60" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/60"
+                      mine
+                        ? "rounded-tr-sm border-amber-700/60 bg-amber-950/60"
+                        : `rounded-tl-sm bg-zinc-900/60 ${m.replyTo?.name === c.name ? "border-yellow-400/80" : "border-zinc-700/70"}`
                     }`}
                   >
+                    {m.replyTo && (
+                      <p data-notr className="mb-1 truncate border-l-2 border-amber-500 pl-2 text-xs text-zinc-400">
+                        <span className={`font-bold ${m.replyTo.name === c.name ? "text-amber-300" : "text-sky-400"}`}>{m.replyTo.name}</span>: {m.replyTo.text}
+                      </p>
+                    )}
                     <span className="text-zinc-200">{m.text}</span> <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                  </p>
+                    {!mine && !mute && (
+                      <button type="button" onClick={() => answer(m)} className="ml-2 py-1 text-xs whitespace-nowrap text-amber-400 hover:text-amber-200">
+                        Reply
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>

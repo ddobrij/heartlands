@@ -146,6 +146,7 @@ export function characterView(
   clanRequests = 0,
   forumPosts: { at: number; topicId: string; section: string }[] = [],
   clanTalk: number[] = [],
+  tavernReplies: number[] = [],
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
@@ -228,6 +229,8 @@ export function characterView(
     forumPosts,
     /** When clanmates spoke in the clan chat lately, newest first (empty without a clan). */
     clanTalk,
+    /** When others answered this hero in the tavern chat lately, newest first. */
+    tavernReplies,
     /** Heroes asking to join your clan (only for its leader and deputies). */
     clanRequests,
     skills: {

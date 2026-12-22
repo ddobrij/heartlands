@@ -1,7 +1,7 @@
 "use client";
 
 import { useForumSeen } from "./forum-seen";
-import { useClanFresh } from "./clan-seen";
+import { useChatFresh } from "./chat-seen";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -748,7 +748,7 @@ function CrierLine({ minutes }: { minutes: number }) {
 function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMail: () => void; onClanChat: () => void; onForum: (t: { id: string; section: string }) => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
-  const clanFresh = useClanFresh(c.name, c.clanTalk);
+  const clanFresh = useChatFresh("clan", c.name, c.clanTalk);
   const seen = useForumSeen();
   // Before the first visit on this device, only the day before the newest post counts as new.
   const since = seen || (c.forumPosts[0]?.at ?? 0) - 86_400_000;

@@ -484,8 +484,13 @@ model ChatMessage {
   text      String
   /// "tavern" (spoken in the tavern), "bath" (the Bathhouse, from anywhere), "clan:<id>" or "house:<id>" (inside that house).
   room      String    @default("tavern")
+  /// The line this one answers (only in the tavern).
+  replyToId String?
+  replyTo   ChatMessage?  @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ChatMessage[] @relation("replies")
   createdAt DateTime  @default(now())
 
+  @@index([replyToId])
   @@index([createdAt])
   @@index([room, createdAt])
   @@index([authorId, createdAt])

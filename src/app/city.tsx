@@ -20,7 +20,7 @@ import {
   type CityKey,
 } from "@/content/world";
 import { getJson } from "./lib/api";
-import { markClanSeen } from "./clan-seen";
+import { markChatSeen } from "./chat-seen";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { Alchemist } from "./alchemy";
 import { Jeweller } from "./jeweller";
@@ -204,6 +204,8 @@ export type ChatData = {
     tag?: string | null;
     text: string;
     at: string;
+    /** The line it answers (tavern only). */
+    replyTo?: { name: string; text: string } | null;
   }[];
 };
 
@@ -217,11 +219,14 @@ export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
   });
   const [text, setText] = useState("");
 
-  async function say() {
-    if (await act("/api/chat", { text, room })) {
+  /** Says the line; replyTo: the id of the line it answers. */
+  async function say(replyTo?: string) {
+    const ok = await act("/api/chat", { text, room, replyTo });
+    if (ok) {
       setText("");
       queryClient.invalidateQueries({ queryKey: ["chat", room] });
     }
+    return ok;
   }
   return { chat, text, setText, say };
 }
@@ -242,7 +247,7 @@ export function ChatRoom({
   const { chat, text, setText, say } = useChat(room, act);
   const newest = chat.data?.messages[0]?.at;
   useEffect(() => {
-    if (room === "clan" && hero && newest) markClanSeen(hero, new Date(newest).getTime());
+    if (room === "clan" && hero && newest) markChatSeen("clan", hero, new Date(newest).getTime());
   }, [room, hero, newest]);
 
   return (
@@ -260,7 +265,7 @@ export function ChatRoom({
         <Smileys
           onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))}
         />
-        <Act onClick={say} disabled={busy || !text.trim()}>
+        <Act onClick={() => void say()} disabled={busy || !text.trim()}>
           » Say
         </Act>
       </div>

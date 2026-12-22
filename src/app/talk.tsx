@@ -30,7 +30,7 @@ import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
 import { markForumSeen } from "./forum-seen";
-import { useClanFresh } from "./clan-seen";
+import { useChatFresh } from "./chat-seen";
 
 type Page =
   | { kind: "menu" }
@@ -55,7 +55,9 @@ type Page =
 
 export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | "clanchat" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
-  const clanFresh = useClanFresh(props.c.name, props.c.clanTalk);
+  const clanFresh = useChatFresh("clan", props.c.name, props.c.clanTalk);
+  /** Unread answers to this hero in the tavern: the link glows yellow. */
+  const answers = useChatFresh("tavern", props.c.name, props.c.tavernReplies);
   const [page, setPage] = useState<Page>(
     start === "mail" || start === "clanchat" ? { kind: start } : start ? { kind: "topic", id: start.topic, section: start.section as ForumSection } : { kind: "menu" },
   );
@@ -84,7 +86,8 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
           </Menu>
           <Menu>
             <Act onClick={() => setPage({ kind: "chat" })}>
-              » Tavern chat <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>
+              » <span className={answers > 0 ? "font-bold text-yellow-300" : undefined}>Tavern chat</span>{" "}
+              {answers > 0 ? <span className="font-bold text-yellow-300">(answered you: {answers})</span> : <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>}
             </Act>
             <Act onClick={() => setPage({ kind: "clan" })}>
               » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}

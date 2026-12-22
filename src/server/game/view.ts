@@ -75,6 +75,15 @@ export async function loadView(characterId: string, now = new Date()) {
         })
       ).map((m) => m.createdAt.getTime())
     : [];
+  // Who answered this hero in the tavern chat lately (the browser counts what it has not read yet).
+  const tavernReplies = (
+    await db.chatMessage.findMany({
+      where: { room: "tavern", replyTo: { authorId: fresh.id }, authorId: { not: fresh.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
+      orderBy: { createdAt: "desc" },
+      take: CITY.chatShown,
+      select: { createdAt: true },
+    })
+  ).map((m) => m.createdAt.getTime());
   const clanRequests =
     fresh.clanId && (fresh.clanRank === "leader" || fresh.clanRank === "officer")
       ? await db.clanRequest.count({ where: { clanId: fresh.clanId, createdAt: { gte: new Date(now.getTime() - CLAN.inviteDays * 86_400_000) } } })
@@ -95,7 +104,7 @@ export async function loadView(characterId: string, now = new Date()) {
   // In a city: is this city's treasure map on the cartographer's counter right now?
   const stall = fresh.inCity ? await db.treasureStall.findUnique({ where: { city: fresh.city } }) : null;
   const treasureMapForSale = !stall || stall.readyAt <= now;
-  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts, clanTalk);
+  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts, clanTalk, tavernReplies);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */
