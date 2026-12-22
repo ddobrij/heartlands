@@ -4538,6 +4538,7 @@ export const ES: Dict = {
   "more experience (%) from monsters; everything worn adds up, auras come on top": "más experiencia (%) de los monstruos; todo lo que llevas se suma, las auras aparte",
   "Stamina +{0}": "Aguante +{0}",
   "Armor of Endless Thirst": "Armadura de la Sed Eterna",
+  "Morion of Endless Thirst": "Morrión de la Sed Eterna",
   "Gauntlets of Endless Thirst": "Guanteletes de la Sed Eterna",
   "Gnome's Pickaxe": "Pico del Gnomo",
   "Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines.": "Las herramientas raras caen igual. Pico del Gnomo (arma, nivel 50, ataque +11): equipado, Minería +11 y Excavación +11 en las minas.",
