@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
+import { crierText, requestLang } from "./crier-text";
 import { loadAction } from "./load";
 import { mailBlocked } from "./social-actions";
 import { cleanText, isForumSection, waitSeconds } from "./talk";
@@ -19,7 +20,8 @@ const who = { select: { name: true, level: true } } as const;
 // ---------- Mail ----------
 
 /** GET /api/mail — inbox and sent (newest first). Opening it marks the inbox read. */
-export async function getMail() {
+export async function getMail(request: Request) {
+  const lang = requestLang(request);
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
   const [inbox, sent] = await Promise.all([
@@ -35,7 +37,7 @@ export async function getMail() {
         id: m.id,
         name: m.from.name,
         level: m.from.level,
-        text: m.text,
+        text: crierText(m.fromId, m.text, lang),
         parcel: m.parcel,
         gold: m.parcelGold,
         waiting: holds && !m.claimedAt,
@@ -140,6 +142,7 @@ export async function deleteMail(request: Request) {
 export async function getForum(request: Request) {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
+  const lang = requestLang(request);
   const url = new URL(request.url);
   const topicId = url.searchParams.get("topic");
   const section = url.searchParams.get("section");
@@ -154,8 +157,8 @@ export async function getForum(request: Request) {
       topic: {
         id: topic.id,
         section: topic.section,
-        title: topic.title,
-        posts: topic.posts.map((p) => ({ id: p.id, name: p.author.name, level: p.author.level, text: p.text, at: p.createdAt })),
+        title: crierText(topic.authorId, topic.title, lang),
+        posts: topic.posts.map((p) => ({ id: p.id, name: p.author.name, level: p.author.level, text: crierText(p.authorId, p.text, lang), at: p.createdAt })),
       },
     });
   }
@@ -169,7 +172,7 @@ export async function getForum(request: Request) {
       include: { author: who, _count: { select: { posts: true } } },
     });
     return Response.json({
-      topics: topics.map((t) => ({ id: t.id, title: t.title, name: t.author.name, posts: t._count.posts, lastPostAt: t.lastPostAt })),
+      topics: topics.map((t) => ({ id: t.id, title: crierText(t.authorId, t.title, lang), name: t.author.name, posts: t._count.posts, lastPostAt: t.lastPostAt })),
     });
   }
 

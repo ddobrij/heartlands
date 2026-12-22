@@ -28,8 +28,14 @@ export function currentLang(): Lang {
   return v && v in LANGUAGES ? (v as Lang) : systemLang();
 }
 
+/** The server answers with the Town Crier's news in this language (src/server/game/crier-text.ts). */
+function tellServer(lang: Lang) {
+  document.cookie = `${KEY}=${lang}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function setLang(lang: Lang) {
   window.localStorage.setItem(KEY, lang);
+  tellServer(lang);
   window.location.reload();
 }
 
@@ -65,6 +71,7 @@ export function Translator() {
   useEffect(() => {
     const lang = currentLang();
     document.documentElement.lang = lang;
+    tellServer(lang);
     if (lang === "en") return;
     let stop = false;
     let observer: MutationObserver | null = null;
