@@ -8,6 +8,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { buildingName, cityOf } from "@/server/game/world";
 import { useChat, type ChatData, type Props } from "./city";
 import { markChatSeen } from "./chat-seen";
+import { ScrollDown } from "./scroll-down";
 import { when } from "./talk";
 import { Cup } from "./tavern-art";
 import { ClanTag, Icon, Smileys } from "./ui";
@@ -175,6 +176,7 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
           );
         })}
       </div>
+      <ScrollDown both />
     </section>
   );
 }
