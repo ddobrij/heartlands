@@ -96,12 +96,11 @@ async function runTournament(id: string) {
 
 /** The Town Crier reads the results out in the news. */
 async function crierPost(log: Log) {
+  // Nobody fought: no news (owner's word).
+  if (log.length === 0) return;
   const crier = await db.character.findUnique({ where: { id: CRIER.characterId }, select: { id: true } });
   if (!crier) return;
-  const text =
-    log.length === 0
-      ? "Hear ye! Nobody fought in today's tournament at the Proving Grounds: a group needs at least two heroes. Sign up for the next one!"
-      : ["Hear ye, heroes! The tournament at the Proving Grounds is over.", ...log.flatMap((g) => ["", ...g.lines])].join("\n");
+  const text = ["Hear ye, heroes! The tournament at the Proving Grounds is over.", ...log.flatMap((g) => ["", ...g.lines])].join("\n");
   const now = new Date();
   await db.forumTopic.upsert({
     where: { id: CRIER.tournamentTopic },
