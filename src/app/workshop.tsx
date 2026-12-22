@@ -5,7 +5,8 @@
 // many, press the button), and a look of its own for each master. No pictures, only light and stuff:
 // velvet at the Jeweller's, iron and embers at the Forge, steam at the Alchemist's, planks at the
 // Bowyer's, stitched leather at the Tanner's, green baize behind brass bars at the Pawnshop, a striped
-// awning and evening lanterns in Market Row.
+// awning and evening lanterns in Market Row. Wanderer's Rest, the Guild Hall and the Engraver also have
+// a picture over the sign (town-art.tsx).
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GEAR_ICON, itemIcon } from "@/content/icons";
@@ -268,6 +269,97 @@ const LOOKS = {
     fill: "bg-amber-400",
     answer: "border-amber-500/70",
   },
+  // Rough planks and a hearth on a rainy night.
+  shelter: {
+    sign: "rounded-2xl border border-orange-900/70 bg-stone-900/60",
+    light: `radial-gradient(ellipse 80% 100% at 50% 0%, ${thin("orange-500", 24)}, transparent 75%)`,
+    flicker: true,
+    edge: "h-0.5 bg-gradient-to-r from-cyan-700/60 via-orange-400/90 to-orange-800/50",
+    title: "text-orange-200",
+    rule: "border-orange-900/60",
+    tabs: "gap-1.5",
+    tab: "rounded-2xl border",
+    tabOn: "border-orange-400 bg-orange-950/70 font-bold text-orange-200",
+    tabOff: "border-stone-700/80 bg-stone-900/50 text-zinc-400 hover:border-orange-700 hover:text-orange-200",
+    heading: "text-orange-200",
+    thread: "from-orange-500/60",
+    tray: "rounded-2xl border border-stone-700/80 bg-stone-900/50",
+    tile: "rounded-xl border",
+    tileOn: "border-orange-400 bg-orange-950/60",
+    tileOff: "border-stone-700/80 bg-zinc-950/40 hover:border-orange-700",
+    count: "rounded-full bg-orange-400",
+    bench: "rounded-2xl border border-orange-800/60 bg-gradient-to-t from-orange-950/60 to-stone-900/50",
+    main: "rounded-2xl border border-orange-500 bg-orange-950 text-orange-200",
+    small: "rounded-xl border border-stone-600 bg-stone-900 text-stone-200 hover:border-orange-400",
+    round: "rounded-full border border-stone-600 bg-stone-900 text-stone-100",
+    box: "rounded-xl border border-stone-700 focus:border-orange-400",
+    link: "text-orange-300",
+    empty: "rounded-2xl border border-dashed border-stone-700",
+    hand: "rounded-2xl border border-orange-600/60 bg-orange-950/30",
+    strong: "text-orange-200",
+    fill: "bg-orange-400",
+    answer: "border-orange-500/70",
+  },
+  // Blue cloth and gold thread of the guild's banners.
+  guild: {
+    sign: "rounded-lg border border-blue-800/70 bg-blue-950/50",
+    light: `radial-gradient(ellipse 70% 110% at 50% 0%, ${thin("amber-300", 18)}, transparent 72%)`,
+    edge: "h-0.5 bg-gradient-to-r from-amber-600/50 via-amber-300/90 to-amber-600/50",
+    title: "text-amber-200",
+    rule: "border-blue-900/80",
+    tabs: "gap-1.5",
+    tab: "rounded-lg border",
+    tabOn: "border-amber-400 bg-blue-900/50 font-bold text-amber-200",
+    tabOff: "border-blue-900/70 bg-blue-950/30 text-zinc-400 hover:border-blue-600 hover:text-blue-200",
+    heading: "text-blue-200",
+    thread: "from-amber-500/60",
+    tray: "rounded-lg border border-blue-900/70 bg-blue-950/25",
+    tile: "rounded-lg border",
+    tileOn: "border-amber-400 bg-blue-900/40",
+    tileOff: "border-blue-900/60 bg-zinc-950/40 hover:border-blue-500",
+    count: "rounded-full bg-amber-400",
+    bench: "rounded-lg border border-t-4 border-blue-800/70 border-t-amber-500/70 bg-gradient-to-b from-blue-950/70 to-zinc-950/40",
+    main: "rounded-lg border border-amber-500 bg-amber-950 text-amber-200",
+    small: "rounded-lg border border-blue-600 bg-blue-950/70 text-blue-100 hover:border-amber-400",
+    round: "rounded-full border border-blue-600 bg-blue-950/70 text-blue-100",
+    box: "rounded-lg border border-blue-800 focus:border-amber-400",
+    link: "text-blue-300",
+    empty: "rounded-lg border border-dashed border-blue-900",
+    hand: "rounded-lg border border-amber-600/60 bg-amber-950/25",
+    strong: "text-amber-200",
+    fill: "bg-amber-400",
+    answer: "border-amber-500/70",
+  },
+  // Brushed steel under one lamp.
+  engraver: {
+    sign: "rounded-md border border-slate-600/80 bg-slate-900/60",
+    light: `radial-gradient(ellipse 55% 110% at 50% 0%, ${thin("amber-300", 22)}, transparent 72%), repeating-linear-gradient(92deg, transparent 0 3px, ${thin("slate-400", 7)} 3px 4px)`,
+    edge: "h-px bg-gradient-to-r from-slate-600 via-slate-200/90 to-slate-600",
+    title: "text-slate-100",
+    rule: "border-slate-700",
+    tabs: "gap-1.5",
+    tab: "rounded-md border",
+    tabOn: "border-slate-300 bg-slate-800/70 font-bold text-slate-100",
+    tabOff: "border-slate-700 bg-slate-900/40 text-zinc-400 hover:border-slate-500 hover:text-slate-200",
+    heading: "text-slate-200",
+    thread: "from-slate-400/70",
+    tray: "rounded-md border border-slate-700 bg-slate-900/50",
+    tile: "rounded-md border",
+    tileOn: "border-amber-400 bg-slate-800/70",
+    tileOff: "border-slate-700/80 bg-zinc-950/40 hover:border-slate-400",
+    count: "rounded-md bg-amber-400",
+    bench: "rounded-md border border-slate-600 bg-gradient-to-b from-slate-800/60 to-zinc-950/40",
+    main: "rounded-md border-2 border-amber-500 bg-amber-950 text-amber-200",
+    small: "rounded-md border border-slate-500 bg-slate-900 text-slate-100 hover:border-amber-400",
+    round: "rounded-md border border-slate-500 bg-slate-900 text-slate-100",
+    box: "rounded-md border border-slate-600 focus:border-amber-400",
+    link: "text-slate-300",
+    empty: "rounded-md border border-dashed border-slate-700",
+    hand: "rounded-md border border-slate-500 bg-slate-800/50",
+    strong: "text-slate-100",
+    fill: "bg-amber-400",
+    answer: "border-amber-500/70",
+  },
 } satisfies Record<string, Look>;
 
 export type Master = keyof typeof LOOKS;
@@ -276,7 +368,15 @@ const LookOf = createContext<Look>(LOOKS.jeweller);
 const useLook = () => useContext(LookOf);
 
 /** A master's room: the sign with the name, a few words, the skills; everything inside takes its look. */
-export function Workshop({ master, name, words, skills, children }: { master: Master; name: string; words: string; skills: [string, ReactNode][]; children: ReactNode }) {
+export function Workshop({ master, name, words, skills, scene, children }: {
+  master: Master;
+  name: string;
+  words: string;
+  skills: [string, ReactNode][];
+  /** A drawing over the name. */
+  scene?: ReactNode;
+  children: ReactNode;
+}) {
   const look: Look = LOOKS[master];
   return (
     <LookOf.Provider value={look}>
@@ -285,6 +385,7 @@ export function Workshop({ master, name, words, skills, children }: { master: Ma
           <div aria-hidden className={`absolute inset-0 -z-10 ${look.flicker ? "tp-pulse" : ""}`} style={{ backgroundImage: look.light }} />
           {look.seam && <div aria-hidden className={`pointer-events-none absolute inset-1 border border-dashed ${look.seam}`} />}
           {look.awning && <Awning cloth={look.awning} />}
+          {scene}
           <div aria-hidden className={look.edge} />
           <div className="flex flex-col gap-2 p-3.5">
             <h2 className={`text-lg font-bold ${look.title}`}>{name}</h2>
@@ -498,6 +599,31 @@ export function Ware({ icon, tint, name, count, notes, side, open, onTap, childr
       </button>
       {open && <div className={`mx-3 flex flex-col gap-3 border-t py-3 ${look.rule}`}>{children}</div>}
     </div>
+  );
+}
+
+/** A box for a word or a name. */
+export function WordBox({ label, value, max, placeholder, onChange }: { label: string; value: string; max: number; placeholder?: string; onChange: (v: string) => void }) {
+  const look = useLook();
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="flex items-baseline justify-between gap-2 text-sm text-zinc-400">
+        <span>{label}</span>
+        <span className="text-xs tabular-nums">
+          {value.length}/{max}
+        </span>
+      </span>
+      <input
+        type="text"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        maxLength={max}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={`h-11 w-full bg-zinc-950 px-3 text-base font-bold text-zinc-100 placeholder:font-normal placeholder:text-zinc-500 focus:outline-none ${look.box}`}
+      />
+    </label>
   );
 }
 

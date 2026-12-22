@@ -1,8 +1,8 @@
 "use client";
 
 import { HeroNameField } from "./hero-name-field";
-// Clans: your clan (members, ranks, treasury, chat), invitations, the clan rating,
-// and the form to found a clan in the Guild Hall.
+// Clans: your clan (members, ranks, treasury, chat), invitations, the clan rating.
+// A clan is founded in the Guild Hall (guild.tsx).
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -206,7 +206,7 @@ function Input({ value, onChange, placeholder, max, width = "w-40" }: { value: s
   );
 }
 
-function useClan() {
+export function useClan() {
   const queryClient = useQueryClient();
   const data = useQuery({ queryKey: ["clan"], queryFn: () => getJson<ClanData>("/api/clan"), refetchInterval: 60_000 });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["clan"] });
@@ -539,55 +539,6 @@ function OtherClan({
       <Act home={false} onClick={onBack}>
         « Clans
       </Act>
-    </div>
-  );
-}
-
-/** In the Guild Hall: found a clan. */
-export function FoundClan({ c, busy, act }: Omit<Props, "messages">) {
-  const { data, refresh } = useClan();
-  const [name, setName] = useState("");
-  const [tag, setTag] = useState("");
-  if (!data.data) return null;
-  if (data.data.clan) {
-    return (
-      <p className="text-sm text-zinc-500">
-        <span>Your clan:</span> <ClanTag tag={data.data.clan.tag} />
-        <span data-notr>{data.data.clan.name}</span> <span>(see Info → Clan).</span>
-      </p>
-    );
-  }
-  const can = c.level >= CLAN.foundLevel && c.gold >= CLAN.foundPrice;
-  return (
-    <div className="flex flex-col gap-2 rounded border border-emerald-900 p-2">
-      <p className="font-bold text-emerald-300">Found a clan</p>
-      <p className="text-sm text-zinc-500">
-        {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. Any number of heroes; the tag ({CLAN.tagMin}–{CLAN.tagMax} Latin
-        letters or digits) stands before every member&apos;s name.
-      </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Input value={name} onChange={setName} placeholder="clan name" max={CLAN.nameMax} />
-        <Input value={tag} onChange={(v) => setTag(v.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="TAG" max={CLAN.tagMax} width="w-20" />
-        <Btn
-          onClick={async () => {
-            if (await act("/api/clan", { action: "found", name, tag })) {
-              setName("");
-              setTag("");
-            }
-            refresh();
-          }}
-          disabled={busy || !can || name.trim().length < CLAN.nameMin || tag.length < CLAN.tagMin}
-          tone="gold"
-          className="px-3 py-1"
-        >
-          Found
-        </Btn>
-      </div>
-      {!can && (
-        <p className="text-xs text-zinc-500">
-          {c.level < CLAN.foundLevel ? `You need level ${CLAN.foundLevel}.` : `You have ${c.gold.toLocaleString("en")} gold.`}
-        </p>
-      )}
     </div>
   );
 }

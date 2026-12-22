@@ -41,8 +41,8 @@ export function factsOf(l: Goods, c: CharacterView): ReactNode {
 }
 
 /** The full card of the thing; elixirs have none. */
-export function cardOf(l: Goods, c: CharacterView, close: () => void): ReactNode {
-  if (l.gear) return <GearDetails g={l.gear} heroLevel={c.level} onClose={close} where="on the market" />;
+export function cardOf(l: Goods, c: CharacterView, close: () => void, where = "on the market"): ReactNode {
+  if (l.gear) return <GearDetails g={l.gear} heroLevel={c.level} onClose={close} where={where} />;
   const def = l.item ? (ITEMS as Record<string, ItemDef>)[l.item] : undefined;
   if (l.elixir || !l.item || !def) return null;
   return (
@@ -89,9 +89,18 @@ export function ownGoods(c: CharacterView, withElixirs: boolean): Own[] {
 }
 
 /** The seller's own things on a tray, with the kinds above it. */
-export function OwnTray({ goods, picked, taken, onPick }: { goods: Own[]; picked: string | null; /** How many are taken of the picked one. */ taken: number; onPick: (id: string) => void }) {
+export function OwnTray({ goods, picked, taken, onPick, empty = "Nothing to sell.", hero }: {
+  goods: Own[];
+  picked: string | null;
+  /** How many are taken of the picked one. */
+  taken: number;
+  onPick: (id: string) => void;
+  empty?: string;
+  /** The hero's level: with it, gear the hero cannot wear yet has its level in red. */
+  hero?: number;
+}) {
   const filter = useKindFilter();
-  if (goods.length === 0) return <Empty>Nothing to sell.</Empty>;
+  if (goods.length === 0) return <Empty>{empty}</Empty>;
   const byId = new Map(goods.map((g) => [g.id, g]));
   return (
     <>
@@ -100,6 +109,7 @@ export function OwnTray({ goods, picked, taken, onPick }: { goods: Own[]; picked
         things={filter.keep(goods, kindOf).map((g) => ({ key: g.id, name: nameOf(g), quantity: g.quantity }))}
         taken={picked ? { [picked]: taken } : {}}
         onTap={onPick}
+        tint={(id) => (hero !== undefined && (byId.get(id)!.gear?.level ?? 0) > hero ? "text-rose-300" : "text-zinc-400")}
         iconOf={(id) => iconOf(byId.get(id)!)}
         note={(id) => {
           const piece = byId.get(id)!.gear;
@@ -111,14 +121,23 @@ export function OwnTray({ goods, picked, taken, onPick }: { goods: Own[]; picked
 }
 
 /** The chosen thing over the price boxes, with its full card one tap away. */
-export function OwnInHand({ own, c, about, setAbout }: { own: Own; c: CharacterView; about: boolean; setAbout: (on: boolean) => void }) {
+export function OwnInHand({ own, c, about, setAbout, where, count }: {
+  own: Own;
+  c: CharacterView;
+  about: boolean;
+  setAbout: (on: boolean) => void;
+  /** Where the piece lies, for its card. */
+  where?: string;
+  /** How many there are, in words. */
+  count?: string;
+}) {
   const icon = iconOf(own);
-  const card = about && cardOf(own, c, () => setAbout(false));
+  const card = about && cardOf(own, c, () => setAbout(false), where);
   return (
     <>
       <div className="flex items-center justify-between gap-2">
         <Outcome icon={icon.name} tint={icon.tint} name={nameOf(own)}>
-          {!own.gear && <span>{`you have ${own.quantity}`}</span>}
+          {!own.gear && <span>{count ?? `you have ${own.quantity}`}</span>}
         </Outcome>
         {!own.elixir && <Small onClick={() => setAbout(!about)}>What is it?</Small>}
       </div>

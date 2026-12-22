@@ -1,11 +1,9 @@
 "use client";
 
 import { HeroNameField } from "./hero-name-field";
-// Screens of the city buildings: tavern, bank, pawnshop, market, post, shelter.
+// Which screen each city building has; the bank, parcels, chat rooms and teleport are here.
 
-import { GearCard, ItemCard } from "./loot";
 import { KindChips, useKindFilter } from "./kind-filter";
-import { GEAR_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
@@ -24,16 +22,18 @@ import { markChatSeen } from "./chat-seen";
 import { Alchemist } from "./alchemy";
 import { Cartographer } from "./cartographer";
 import { Jeweller } from "./jeweller";
+import { Engraver } from "./engraver";
 import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { CastleRoads } from "./castle";
 import { Market } from "./market";
 import { Pawnshop } from "./pawnshop";
+import { Shelter } from "./shelter";
 import { Storage } from "./storage";
 import { Field, when } from "./talk";
 import { Tavern } from "./tavern";
-import { Act, AmountPicker, Btn, ClanTag, Divider, Input, Menu, Section, Smileys } from "./ui";
+import { Act, AmountPicker, Btn, ClanTag, Input, Menu, Section, Smileys } from "./ui";
 
 type ActFn = (url: string, body?: unknown) => Promise<boolean>;
 export type Props = {
@@ -78,112 +78,6 @@ function Amount({
     />
   );
 }
-
-type GearPiece = CharacterView["bankGear"][number] | CharacterView["gear"][number];
-const gearLine = (g: { name: string; title: string | null; grade: number; level: number }) =>
-  `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade ? ` +${g.grade}` : ""} · level ${g.level}`;
-type Row = { gear: GearPiece; key: string } | { gear?: undefined; key: string; name: string; quantity: number };
-const rowsOf = (stacks: { key: string; name: string; quantity: number }[], gear: GearPiece[] = []): Row[] => [
-  ...gear.map((g) => ({ gear: g, key: `${GEAR_KEY}:${g.id}` })),
-  ...stacks,
-];
-const kindKey = (r: Row) => (r.gear ? GEAR_KEY : r.key);
-
-/** One drop-down of stacks and gear with an amount box, an "all" button and one action button — instead of a long list. */
-export function StackPicker({
-  stacks,
-  gear,
-  action,
-  busy,
-  empty,
-  onDo,
-  onGear,
-  level,
-}: {
-  stacks: { key: string; name: string; quantity: number }[];
-  /** Gear pieces in the same drop-down; onGear gets the piece's id. */
-  gear?: GearPiece[];
-  action: string;
-  busy: boolean;
-  empty: string;
-  onDo: (key: string, quantity: number) => void;
-  onGear?: (id: string) => void;
-  /** The hero's level: with it, an ⓘ button shows the chosen thing's card. */
-  level?: number;
-}) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const [info, setInfo] = useState(false);
-  const [amount, setAmount] = useState("");
-  const filter = useKindFilter();
-  const all = rowsOf(stacks, gear);
-  if (all.length === 0) return <p className="text-zinc-500">{empty}</p>;
-  const rows = filter.keep(all, kindKey);
-  const chosen = rows.find((r) => r.key === picked) ?? rows[0];
-  const n = Number(amount || 1);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <KindChips
-        keys={all.map(kindKey)}
-        value={filter.kind}
-        onChange={(k) => {
-          filter.setKind(k);
-          setAmount("");
-        }}
-      />
-      <div className="flex items-center gap-2">
-        <select
-          value={chosen.key}
-          onChange={(e) => {
-            setPicked(e.target.value);
-            setAmount("");
-          }}
-          aria-label="Choose a thing"
-          className="min-w-0 flex-1 rounded border border-sky-800 bg-zinc-900 px-2 py-2 text-sky-300"
-        >
-          {rows.map((r) => (
-            <option key={r.key} value={r.key}>
-              {r.gear ? gearLine(r.gear) : `${r.name} ×${r.quantity}`}
-            </option>
-          ))}
-        </select>
-        {level !== undefined && (
-          <button type="button" onClick={() => setInfo((v) => !v)} title="What is it?" className="rounded border border-sky-800 px-2 py-1.5 text-sky-300">
-            ⓘ
-          </button>
-        )}
-      </div>
-      {level !== undefined && info && (chosen.gear ? <GearCard g={chosen.gear} level={level} /> : <ItemCard itemKey={chosen.key} level={level} />)}
-      <div className="flex items-center gap-2">
-        {chosen.gear ? (
-          <Btn onClick={() => chosen.gear && onGear?.(chosen.gear.id)} disabled={busy || !onGear} tone="go" className="flex-1">
-            {action}
-          </Btn>
-        ) : (
-          <>
-            <Amount value={amount} onChange={setAmount} placeholder="1" />
-            <Btn onClick={() => setAmount(String(chosen.quantity))} disabled={busy} className="px-2.5 py-1.5 text-sm">
-              all
-            </Btn>
-            <Btn
-              onClick={() => {
-                onDo(chosen.key, n);
-                setAmount("");
-              }}
-              disabled={busy || n < 1 || n > chosen.quantity}
-              tone="go"
-              className="flex-1"
-            >
-              {action}
-            </Btn>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Gear in the bag that can be put away: not worn, not on the market. */
-export const looseGear = (c: CharacterView) => c.gear.filter((g) => !g.equipped && !g.listed);
 
 /** A quiet note when worn gear is left out of a "put away" list. */
 export function WornNote({ c }: { c: CharacterView }) {
@@ -456,72 +350,10 @@ export function ElixirMover({
   );
 }
 
-// ---------- Engraver ----------
+// ---------- Parcels ----------
 
-/** Names a piece of gear: once per piece, for CITY.nameGold. */
-function Engraver({ c, busy, act, messages }: Props) {
-  const free = c.gear.filter((g) => !g.title && !g.listed);
-  const named = c.gear.filter((g) => g.title);
-  const [id, setId] = useState("");
-  const [title, setTitle] = useState("");
-  const pick = free.find((g) => g.id === id) ?? free[0];
-  const ok = /^[A-Za-z0-9][A-Za-z0-9 '\-]{1,23}$/.test(title.trim());
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Engraver&apos;s Workshop</h2>
-      <p className="text-sm text-zinc-400">
-        The engraver cuts a name into your gear for {CITY.nameGold.toLocaleString("en")} gold. A piece gets a name only once, and the name stays
-        through upgrades. Parcels and gold now go out from Info.
-      </p>
-      {free.length === 0 ? (
-        <p className="text-zinc-500">No gear without a name in your bag.</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <select
-            value={pick?.id ?? ""}
-            onChange={(e) => setId(e.target.value)}
-            className="rounded border border-zinc-700 bg-zinc-900 px-2 py-2"
-          >
-            {free.map((g) => (
-              <option key={g.id} value={g.id}>
-                {`${g.name}${g.grade ? ` +${g.grade}` : ""} · level ${g.level}`}
-              </option>
-            ))}
-          </select>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={24}
-            placeholder="A name: 2–24 English letters"
-            className="rounded border border-zinc-700 bg-zinc-900 px-2 py-2"
-          />
-          <Btn
-            onClick={async () => {
-              if (pick && (await act("/api/gear", { action: "rename", id: pick.id, title: title.trim() }))) setTitle("");
-            }}
-            disabled={busy || !pick || !ok || c.gold < CITY.nameGold}
-            tone="gold"
-            className="py-2"
-          >
-            {`Cut the name (${CITY.nameGold.toLocaleString("en")} gold)`}
-          </Btn>
-        </div>
-      )}
-      {messages}
-      {named.length > 0 && (
-        <p className="text-sm text-zinc-500">
-          Named:{" "}
-          {named.map((g, i) => (
-            <span key={g.id}>
-              {i > 0 && ", "}
-              <span className="text-amber-200">«{g.title}»</span> {g.name}
-            </span>
-          ))}
-        </p>
-      )}
-    </div>
-  );
-}
+const gearLine = (g: { name: string; title: string | null; grade: number; level: number }) =>
+  `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade ? ` +${g.grade}` : ""} · level ${g.level}`;
 
 /** Send gold and things to another hero; goldOnly hides the things (gold transfer). */
 export function ParcelForm({
@@ -682,71 +514,6 @@ export function ParcelForm({
         </Btn>
       </div>
       {messages}
-    </div>
-  );
-}
-
-// ---------- Shelter ----------
-
-type ChestData = {
-  items: { key: string; name: string; quantity: number }[];
-  gear: CharacterView["bankGear"][number][];
-};
-
-function Shelter({ c, busy, act, messages }: Props) {
-  const queryClient = useQueryClient();
-  const chest = useQuery({
-    queryKey: ["chest"],
-    queryFn: () => getJson<ChestData>("/api/shelter"),
-  });
-  const doAct = async (body: unknown) => {
-    if (await act("/api/shelter", body))
-      queryClient.invalidateQueries({ queryKey: ["chest"] });
-  };
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Wanderer&apos;s Rest</h2>
-      <Menu>
-        <Act
-          onClick={() => doAct({ action: "rest" })}
-          disabled={busy || c.level > CITY.shelterRestMaxLevel}
-        >
-          » Nap on the free bench
-          <span className="text-zinc-500">
-            {" "}
-            (newcomers up to level {CITY.shelterRestMaxLevel})
-          </span>
-        </Act>
-      </Menu>
-      {messages}
-      <Divider />
-      <h2 className="font-bold">Shared chest</h2>
-      <p className="text-zinc-500">Veterans leave things here for newcomers. Take what you need.</p>
-      {chest.data && (
-        <StackPicker
-          level={c.level}
-          stacks={chest.data.items}
-          gear={[...chest.data.gear].sort((a, b) => a.level - b.level)}
-          action="Take"
-          busy={busy}
-          empty="The chest is empty."
-          onDo={(item, quantity) => doAct({ action: "take", item, quantity })}
-          onGear={(gearId) => doAct({ action: "take_gear", gearId })}
-        />
-      )}
-      <Divider />
-      <p className="text-zinc-500">Leave something from your bag:</p>
-      <StackPicker
-        level={c.level}
-        stacks={c.items}
-        gear={looseGear(c)}
-        action="Leave"
-        busy={busy}
-        empty="Your bag is empty."
-        onDo={(item, quantity) => doAct({ action: "put", item, quantity })}
-        onGear={(gearId) => doAct({ action: "put_gear", gearId })}
-      />
-      <WornNote c={c} />
     </div>
   );
 }
