@@ -145,3 +145,59 @@ describe("three shared artifact slots", () => {
     expect(wearRefusal({}, "art1", "silver_ring", 1)).toMatch(/from level/);
   });
 });
+
+import { TABLE_WORK, madeFrom, mayBecome, readTries, triesFrom } from "@/server/game/jewels";
+
+describe("the jeweller's table", () => {
+  const ids = (list: ReturnType<typeof madeFrom>) => list.map(recipeId);
+
+  it("every piece of work has its own id", () => {
+    expect(new Set(ids(TABLE_WORK)).size).toBe(TABLE_WORK.length);
+  });
+
+  it("five gems grow, spare ones do not get in the way", () => {
+    const [grow] = madeFrom({ tiny_ruby: 12 });
+    expect(grow).toMatchObject({ make: "small_ruby", parts: { tiny_ruby: 5 } });
+    expect(triesFrom(grow, { tiny_ruby: 12 })).toBe(2);
+    expect(madeFrom({ tiny_ruby: 4 })).toEqual([]);
+    expect(madeFrom({ medium_pearl: 5 })[0].make).toBe("river_pearl");
+    expect(madeFrom({ great_ruby: 5 })).toEqual([]);
+  });
+
+  it("different things join only as a recipe says", () => {
+    expect(ids(madeFrom({ tiny_aquamarine: 6, river_pearl: 4 }))).toEqual(["seaglass_circlet"]);
+    expect(madeFrom({ tiny_ruby: 5, tiny_pearl: 5 })).toEqual([]);
+    expect(madeFrom({})).toEqual([]);
+  });
+
+  it("the five souls make either of two things", () => {
+    const souls = { soul_of_an_angel: 1, soul_of_a_seraph: 1, soul_of_a_phoenix: 1, soul_of_a_unicorn: 1, soul_of_a_dragon: 1 };
+    expect(ids(madeFrom(souls)).sort()).toEqual(["soul_of_a_saint", "tariels_stone"]);
+  });
+
+  it("shows what a thing may become", () => {
+    expect(ids(mayBecome({ shard_of_life: 1 }))).toEqual(["lotus_charm", "crystal_of_fury"]);
+    expect(mayBecome({ crystal_shard: 1 })).toEqual([]);
+    expect(mayBecome({ tiny_ruby: 0 })).toEqual([]);
+  });
+
+  it("takes only a sane number of tries", () => {
+    expect(readTries(undefined)).toBe(1);
+    expect(readTries(100)).toBe(100);
+    for (const bad of [0, -1, 1.5, 101, "3", null, NaN, Infinity]) expect(readTries(bad)).toBeNull();
+  });
+});
+
+describe("the jeweller's words in Russian", () => {
+  it("answers for many tries read well", async () => {
+    const { makeTranslator } = await import("@/lib/i18n/translate");
+    const { RU } = await import("@/lib/i18n/ru");
+    const { ES } = await import("@/lib/i18n/es");
+    const tr = makeTranslator(RU);
+    expect(tr("Small Ruby: 3 of 4 tries worked.")).toMatch(/: удачных попыток 3 из 4\.$/);
+    for (const line of ["Broken: 2 Tiny Ruby, 1 Shard of Life.", "Taken apart: 2 Silver Ring. You get: 2 Tiny Ruby, 1 Shard of Life.", "Melted: 6 Silver Ring. You get: 1 Silver Ring, 1 Bone Amulet.", "Tries: 2. Chance of each: 45%", "Melt 6, get 2", "Rune A: 1 of 3 tries worked."]) {
+      expect(tr(line), line).not.toMatch(/[A-Za-z]{2}/);
+      expect(makeTranslator(ES)(line), line).not.toBeNull();
+    }
+  });
+});

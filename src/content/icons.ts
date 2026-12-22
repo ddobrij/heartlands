@@ -14,6 +14,12 @@ const GEM_TINT: Record<string, string> = {
   topaz: "text-amber-300",
   obsidian: "text-violet-300",
   diamond: "text-sky-200",
+  opal: "text-rose-200",
+  amethyst: "text-purple-400",
+  sapphire: "text-blue-400",
+  chrysolite: "text-lime-300",
+  jasper: "text-orange-400",
+  jet: "text-zinc-400",
 };
 
 const HERB_TINT: Record<string, string> = {

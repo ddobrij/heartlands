@@ -1,7 +1,7 @@
 // Gems and worn artifacts: pure rules, randomness through `rng`.
 
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
-import { ARTIFACT_SLOTS, BREAKDOWN, JEWELS, PERCENT_STATS, RECIPES, SIZES, STAT_LABEL, STONES, type ArtifactSlot, type Bonus, type BonusStat, type Stone } from "@/content/jewels";
+import { ARTIFACT_SLOTS, BREAKDOWN, JEWELS, PERCENT_STATS, RECIPES, SIZES, STAT_LABEL, STONES, recipeId, type ArtifactSlot, type Bonus, type BonusStat, type Recipe, type Stone } from "@/content/jewels";
 import type { Rng } from "./combat";
 import { signatureBonus, signatureOf, sigFor } from "./runes";
 
@@ -163,4 +163,39 @@ export function breakdownOf(key: string, rng: Rng): Partial<Record<ItemKey, numb
     out[k] = (out[k] ?? 0) + 1;
   }
   return out;
+}
+
+/** Every gem that can grow: five of a size make one of the next. */
+export const GEM_STEPS: Recipe[] = (Object.keys(ITEMS) as ItemKey[]).flatMap((k) => {
+  const next = nextGem(k);
+  return next ? [{ id: `grow_${k}`, make: next, parts: { [k]: JEWELS.gemsToCombine } }] : [];
+});
+
+/** All the work done at the Jeweller's table: growing gems and the rare recipes. */
+export const TABLE_WORK: Recipe[] = [...GEM_STEPS, ...RECIPES];
+export const tableWork = (id: unknown) => TABLE_WORK.find((r) => recipeId(r) === id) ?? null;
+
+type Laid = Record<string, number>;
+const kindsOf = (laid: Laid) => Object.keys(laid).filter((k) => laid[k] > 0);
+
+/** How many times this work can be tried with these things. */
+export const triesFrom = (r: Recipe, things: Laid) => Math.min(...Object.entries(r.parts).map(([k, n]) => Math.floor((things[k] ?? 0) / n)));
+
+/** What exactly these things on the table make (two recipes may share the same parts). */
+export function madeFrom(laid: Laid): Recipe[] {
+  const kinds = kindsOf(laid);
+  return TABLE_WORK.filter((r) => Object.keys(r.parts).length === kinds.length && kinds.every((k) => k in r.parts) && triesFrom(r, laid) > 0);
+}
+
+/** What these things may become once more is laid beside them. */
+export function mayBecome(laid: Laid): Recipe[] {
+  const kinds = kindsOf(laid);
+  if (kinds.length === 0) return [];
+  return TABLE_WORK.filter((r) => kinds.every((k) => k in r.parts));
+}
+
+/** The tries asked for: a whole number from 1 to JEWELS.maxTries, or null. Nothing asked is one try. */
+export function readTries(v: unknown): number | null {
+  if (v === undefined) return 1;
+  return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= JEWELS.maxTries ? v : null;
 }

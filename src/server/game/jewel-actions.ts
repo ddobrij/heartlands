@@ -1,13 +1,13 @@
 import "server-only";
 import { ITEMS, type ItemKey } from "@/content/items";
-import { ARTIFACT_SLOTS, JEWELS, RECIPES, recipeId, type ArtifactSlot } from "@/content/jewels";
+import { ARTIFACT_SLOTS, JEWELS, type ArtifactSlot, type Recipe } from "@/content/jewels";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { WORN_TEXT, syncLife } from "./equipment";
 import { skillUpChance, skillUpXp } from "./gathering";
-import { NotEnough, countsText, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
-import { canSet, combineChance, gemOf, setStats, meltArtifacts, nextGem, setChance, wearOf, wearRefusal, breakdownOf } from "./jewels";
+import { NotEnough, countsText, giveItems, saveCharacter, takeItems, type Counts, type Tx, BagFull } from "./inventory";
+import { ONE_OF_A_KIND, canSet, combineChance, gemOf, setStats, meltArtifacts, readTries, setChance, tableWork, wearOf, wearRefusal, breakdownOf } from "./jewels";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
@@ -30,52 +30,109 @@ function grow(character: Loaded, field: "jewelcraft" | "enchanting", label: stri
   return { [field]: skill + 1, xp: p.xp, level: p.level, statPoints: p.statPoints };
 }
 
+/** The same for several tries in a row: skill, experience and level carry over from try to try. */
+function grower(character: Loaded, field: "jewelcraft" | "enchanting", label: string, log: string[]) {
+  let data: Record<string, number> = {};
+  return {
+    skill: () => data[field] ?? character[field],
+    grow: (chance?: number) => {
+      data = { ...data, ...grow({ ...character, ...data }, field, label, log, chance) } as Record<string, number>;
+    },
+    data: () => data,
+  };
+}
+
+const add = (to: Counts, item: ItemKey, n = 1) => {
+  to[item] = (to[item] ?? 0) + n;
+};
+const times = (counts: Record<string, number>, n: number) => Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v * n])) as Counts;
+
 const isKey = (k: unknown): k is ItemKey => typeof k === "string" && Object.hasOwn(ITEMS, k);
 
-/** POST /api/jeweller — { action: combine_gems | combine_artifacts | set_gem, item, gearId? }. */
+/**
+ * Work at the table, one or many tries: good ones use up all the parts, a failed one breaks a single part
+ * picked at random. All the parts for all the tries must be in the bag, even when most of them stay whole.
+ */
+async function workAtTable(character: Loaded, r: Recipe, tries: number) {
+  const lucky = await luckyRngFor(character);
+  const grown: string[] = [];
+  const skill = grower(character, "jewelcraft", "Jewelcraft", grown);
+  const parts = Object.keys(r.parts) as ItemKey[];
+  const made = ITEMS[r.make as ItemKey].name;
+  const back: Counts = {};
+  const broken: Counts = {};
+  let good = 0;
+  for (let i = 0; i < tries; i++) {
+    if (lucky.chance(combineChance(skill.skill()))) {
+      good++;
+      skill.grow();
+      continue;
+    }
+    const lost = parts[serverRng.int(0, parts.length - 1)];
+    add(broken, lost);
+    for (const k of parts) add(back, k, r.parts[k] - (k === lost ? 1 : 0));
+  }
+  const log: string[] = [];
+  if (tries > 1) {
+    log.push(`${made}: ${good} of ${tries} tries worked.`);
+    if (good < tries) log.push(`Broken: ${countsText(broken)}.`);
+  } else if (gemOf(r.make)) {
+    const from = ITEMS[parts[0]].name;
+    log.push(good ? `${r.parts[parts[0]]} ${from} melt together into a ${made}!` : `Your hand slips: one ${from} cracks. Try again.`);
+  } else {
+    log.push(good ? `You set every piece in its place... ${made} is ready!` : `Your hand slips: the ${countsText(broken).replace(/^1 /, "")} breaks. Try again.`);
+  }
+  log.push(...grown);
+  try {
+    await db.$transaction(async (tx) => {
+      await saveCharacter(tx, character, skill.data());
+      await takeItems(tx, character.id, times(r.parts, tries));
+      // What stayed whole goes back first; it was in the bag a moment ago, so it always fits.
+      await giveItems(tx, character.id, back, true);
+      if (good) await giveItems(tx, character.id, { [r.make]: good });
+    });
+  } catch (err) {
+    if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
+    if (err instanceof BagFull) return jsonError(err.text, 400);
+    if (err instanceof NotEnough) return jsonError(`Not enough ${err.message}.`, 400);
+    throw err;
+  }
+  return Response.json({ character: await loadView(character.id), log });
+}
+
+/** POST /api/jeweller — { action: recipe, make, times? } | { action: combine_artifacts | break, item, times? } | { action: set_gem, item, gearId } | carve | sign. */
 export async function jeweller(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
   const { character, body } = loaded;
   if (character.fight) return jsonError("You are in a fight!", 400);
   if (!atBuilding(character, "jeweller")) return jsonError("Go to the Jeweller first.", 400);
-  const lucky = await luckyRngFor(character);
-  if (body.action === "carve" || body.action === "sign") return runework(character, body);
+  const tries = readTries(body.times);
+  if (!tries) return jsonError("How many?", 400);
+  if (body.action === "carve" || body.action === "sign") return runework(character, body, tries);
   if (body.action === "recipe") {
-    const r = RECIPES.find((x) => recipeId(x) === body.make);
-    if (!r) return jsonError("Unknown recipe.", 400);
-    const ok = lucky.chance(combineChance(character.jewelcraft));
-    const parts = Object.keys(r.parts);
-    const broken = parts[serverRng.int(0, parts.length - 1)];
-    const log = ok
-      ? [`You set every piece in its place... ${ITEMS[r.make as ItemKey].name} is ready!`]
-      : [`Your hand slips: the ${ITEMS[broken as ItemKey].name} breaks. Try again.`];
-    const data = ok ? grow(character, "jewelcraft", "Jewelcraft", log) : {};
-    try {
-      await db.$transaction(async (tx) => {
-        await saveCharacter(tx, character, data);
-        // All the parts must be there even when one breaks.
-        await takeItems(tx, character.id, r.parts);
-        if (ok) await giveItems(tx, character.id, { [r.make]: 1 });
-        else await giveItems(tx, character.id, { ...r.parts, [broken]: r.parts[broken] - 1 }, true);
-      });
-    } catch (err) {
-      if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
-      if (err instanceof BagFull) return jsonError(err.text, 400);
-      if (err instanceof NotEnough) return jsonError(`Not enough ${err.message}.`, 400);
-      throw err;
-    }
-    return Response.json({ character: await loadView(character.id), log });
+    const r = tableWork(body.make);
+    return r ? workAtTable(character, r, tries) : jsonError("Unknown recipe.", 400);
+  }
+  if (body.action === "combine_gems") {
+    // Pages opened before the table was made still ask this way.
+    if (!isKey(body.item) || !gemOf(body.item)) return jsonError("Only gems can be combined.", 400);
+    const r = tableWork(`grow_${body.item}`);
+    return r ? workAtTable(character, r, tries) : jsonError("That stone cannot grow any bigger.", 400);
   }
   if (body.action === "break") {
     if (!isKey(body.item)) return jsonError("Which item?", 400);
     const key = body.item;
-    const out = breakdownOf(key, serverRng);
-    if (!out) return jsonError("That cannot be broken down.", 400);
+    const out: Counts = {};
+    for (let i = 0; i < tries; i++) {
+      const one = breakdownOf(key, serverRng);
+      if (!one) return jsonError("That cannot be broken down.", 400);
+      for (const [k, n] of Object.entries(one)) add(out, k as ItemKey, n);
+    }
     try {
       await db.$transaction(async (tx) => {
         await saveCharacter(tx, character, {});
-        await takeItems(tx, character.id, { [key]: 1 });
+        await takeItems(tx, character.id, { [key]: tries });
         await giveItems(tx, character.id, out);
       });
     } catch (err) {
@@ -84,41 +141,36 @@ export async function jeweller(request: Request) {
       if (err instanceof NotEnough) return jsonError("You have none in your bag (take it off first).", 400);
       throw err;
     }
-    const got = Object.entries(out).map(([k, n]) => `${n} ${ITEMS[k as ItemKey].name}`).join(", ");
-    return Response.json({ character: await loadView(character.id), log: [`The jeweller prises the ${ITEMS[key].name} apart: ${got}.`] });
+    const got = countsText(out);
+    const line = tries > 1 ? `Taken apart: ${tries} ${ITEMS[key].name}. You get: ${got}.` : `The jeweller prises the ${ITEMS[key].name} apart: ${got}.`;
+    return Response.json({ character: await loadView(character.id), log: [line] });
   }
   if (!isKey(body.item)) return jsonError("Which item?", 400);
   const item = body.item;
+  const lucky = await luckyRngFor(character);
   const log: string[] = [];
   let data: Record<string, unknown> = {};
-  let take: Partial<Record<ItemKey, number>> = {};
-  let give: Partial<Record<ItemKey, number>> = {};
+  let take: Counts = {};
+  const give: Counts = {};
   let gearChange: ((tx: Tx) => Promise<{ count: number }>) | null = null;
   let resync = false;
 
-  if (body.action === "combine_gems") {
-    if (!gemOf(item)) return jsonError("Only gems can be combined.", 400);
-    const next = nextGem(item);
-    if (!next) return jsonError("That stone cannot grow any bigger.", 400);
-    if (lucky.chance(combineChance(character.jewelcraft))) {
-      take = { [item]: JEWELS.gemsToCombine };
-      give = { [next]: 1 };
-      log.push(`${JEWELS.gemsToCombine} ${ITEMS[item].name} melt together into a ${ITEMS[next].name}!`);
-      data = grow(character, "jewelcraft", "Jewelcraft", log);
-    } else {
-      // Check you have them all before cracking one.
-      const have = await db.inventoryItem.findUnique({ where: { characterId_item: { characterId: character.id, item } } });
-      if ((have?.quantity ?? 0) < JEWELS.gemsToCombine) return jsonError(`You need ${JEWELS.gemsToCombine} ${ITEMS[item].name}.`, 400);
-      take = { [item]: 1 };
-      log.push(`Your hand slips: one ${ITEMS[item].name} cracks. Try again.`);
+  if (body.action === "combine_artifacts") {
+    if (!wearOf(item) || ONE_OF_A_KIND.includes(item)) return jsonError("Only rings, bracelets and amulets melt together.", 400);
+    const grown: string[] = [];
+    const skill = grower(character, "jewelcraft", "Jewelcraft", grown);
+    for (let i = 0; i < tries; i++) {
+      add(give, meltArtifacts(skill.skill(), lucky));
+      skill.grow();
     }
-  } else if (body.action === "combine_artifacts") {
-    if (!wearOf(item)) return jsonError("Only rings, bracelets and amulets melt together.", 400);
-    const made = meltArtifacts(character.jewelcraft, lucky);
-    take = { [item]: JEWELS.artifactsToCombine };
-    give = { [made]: 1 };
-    log.push(`You melt ${JEWELS.artifactsToCombine} ${ITEMS[item].name} and shape a ${ITEMS[made].name}.`);
-    data = grow(character, "jewelcraft", "Jewelcraft", log);
+    take = { [item]: JEWELS.artifactsToCombine * tries };
+    log.push(
+      tries > 1
+        ? `Melted: ${take[item]} ${ITEMS[item].name}. You get: ${countsText(give)}.`
+        : `You melt ${JEWELS.artifactsToCombine} ${ITEMS[item].name} and shape a ${ITEMS[Object.keys(give)[0] as ItemKey].name}.`,
+      ...grown,
+    );
+    data = skill.data();
   } else if (body.action === "set_gem") {
     const stats = setStats(item);
     if (!stats) return jsonError("That cannot be set into gear.", 400);
@@ -161,8 +213,7 @@ export async function jeweller(request: Request) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     if (err instanceof BagFull) return jsonError(err.text, 400);
     if (err instanceof NotEnough) {
-      const need = body.action === "combine_gems" ? JEWELS.gemsToCombine : body.action === "combine_artifacts" ? JEWELS.artifactsToCombine : 1;
-      return jsonError(`You need ${need} ${ITEMS[item].name}.`, 400);
+      return jsonError(`You need ${take[item] ?? 1} ${ITEMS[item].name}.`, 400);
     }
     throw err;
   }
@@ -223,7 +274,7 @@ export async function artifact(request: Request) {
 }
 
 /** Carve a letter-rune from a rune stone, or sign a clean piece with a word. */
-async function runework(character: Loaded, body: Record<string, unknown>) {
+async function runework(character: Loaded, body: Record<string, unknown>, tries: number) {
   const lucky = await luckyRngFor(character);
   const log: string[] = [];
   let data: Record<string, unknown> = {};
@@ -235,14 +286,20 @@ async function runework(character: Loaded, body: Record<string, unknown>) {
   if (body.action === "carve") {
     if (!isLetter(body.letter)) return jsonError("Which letter?", 400);
     const key = runeKey(body.letter) as ItemKey;
-    take = { rune_stone: 1 };
-    if (lucky.chance(carveChance(character.jewelcraft, body.letter))) {
-      give = { [key]: 1 };
-      log.push(`You carve a ${ITEMS[key].name}.`);
-      data = grow(character, "jewelcraft", "Jewelcraft", log, character.jewelcraft >= GATHERING.maxSkill ? 0 : RUNECRAFT.carveSkillUp);
-    } else {
-      log.push("The chisel slips and the rune stone splits in two.");
+    take = { rune_stone: tries };
+    const grown: string[] = [];
+    const skill = grower(character, "jewelcraft", "Jewelcraft", grown);
+    let good = 0;
+    for (let i = 0; i < tries; i++) {
+      if (!lucky.chance(carveChance(skill.skill(), body.letter))) continue;
+      good++;
+      skill.grow(skill.skill() >= GATHERING.maxSkill ? 0 : RUNECRAFT.carveSkillUp);
     }
+    if (good) give = { [key]: good };
+    if (tries > 1) log.push(`${ITEMS[key].name}: ${good} of ${tries} tries worked.`);
+    else log.push(good ? `You carve a ${ITEMS[key].name}.` : "The chisel slips and the rune stone splits in two.");
+    log.push(...grown);
+    data = skill.data();
   } else {
     const sig = signatureOf(typeof body.word === "string" ? body.word : null);
     if (!sig) return jsonError("Unknown signature.", 400);

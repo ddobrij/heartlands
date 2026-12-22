@@ -161,6 +161,8 @@ export const BREAKDOWN: { fromLevel: number; size: "tiny" | "small"; gems: numbe
 export const JEWELS = {
   /** Gems to make one of the next size. */
   gemsToCombine: 5,
+  /** Most tries in one go at the Jeweller (each one rolls its own luck). */
+  maxTries: 100,
   /** Combining gems: chance = base + skill × perSkill, at most max. A failure cracks one stone. As in the old game: the skill, at most 90%. */
   combineBase: 0,
   combinePerSkill: 1,

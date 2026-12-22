@@ -266,7 +266,7 @@ function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; chil
 }
 
 /** Success odds as a bar: red when risky, amber in between, green when safe. */
-function ChanceBar({ pct }: { pct: number }) {
+export function ChanceBar({ pct }: { pct: number }) {
   const color = pct >= 60 ? "bg-emerald-500" : pct >= 30 ? "bg-amber-400" : "bg-rose-500";
   return (
     <div className="flex items-center gap-2" aria-hidden>
