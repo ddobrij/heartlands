@@ -5,7 +5,6 @@ import { CASTLES, CASTLE_KEYS, GUARDS, SIEGE, castleAt, castleHp, castleLuck, gu
 import { MONSTERS } from "@/content/monsters";
 import { clanRoom, mayInvite, rankOf } from "@/content/clans";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -20,6 +19,7 @@ import { serverRng } from "./rng";
 
 import { activePet } from "./taming";
 import { Conflict, loadView } from "./view";
+import { settleStamina } from "./world";
 
 type Loaded = Exclude<Awaited<ReturnType<typeof loadAction>>, { error: Response }>;
 type Character = Loaded["character"];
@@ -139,7 +139,7 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
     if (spell.kind === "laststand" || spell.kind === "mirror") return jsonError(`${spell.name} works against monsters and in duels, not here.`, 400);
     if (!duelSpell(spell)) return jsonError(`${spell.name} works against monsters only.`, 400);
     if (paysStamina(spell)) {
-      const st = regenSettle({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+      const st = settleStamina(c, now);
       if (st.value < spell.cost) return jsonError(`You need ${spell.cost} stamina.`, 400);
       spend = { stamina: st.value - spell.cost, staminaUpdatedAt: st.updatedAt };
     } else {

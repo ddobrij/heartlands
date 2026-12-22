@@ -11,7 +11,6 @@ import {
 } from "@/content/houses";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import {
-  STAMINA_REGEN_SECONDS,
   isCityKey,
   type CityKey,
 } from "@/content/world";
@@ -33,9 +32,8 @@ import {
 } from "./inventory";
 import { elixirName } from "./alchemy";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
 import { Conflict, loadView } from "./view";
-import { cityOf, formatCoords } from "./world";
+import { cityOf, formatCoords, settleStamina } from "./world";
 
 type Loaded = Exclude<
   Awaited<ReturnType<typeof loadAction>>,
@@ -786,15 +784,7 @@ async function goHome(character: Character, id: unknown) {
   });
   if (!house || !isCityKey(house.city))
     return jsonError("You have no key to that house.", 404);
-  const stamina = regenSettle(
-    {
-      value: character.stamina,
-      max: character.maxStamina,
-      updatedAt: character.staminaUpdatedAt,
-    },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   if (stamina.value < HOUSE.homeStamina)
     return jsonError(
       `The road home takes ${HOUSE.homeStamina} stamina. Eat, drink or rest at the inn.`,

@@ -2,7 +2,7 @@ import "server-only";
 import { ARENA } from "@/content/arena";
 import { PLACE, PVP, placeKey, pvpRefusal, pvpSpell } from "@/content/place";
 import { COMBAT } from "@/content/monsters";
-import { CAPITAL, STAMINA_REGEN_SECONDS } from "@/content/world";
+import { CAPITAL } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -16,7 +16,7 @@ import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { cleanText, waitSeconds } from "./talk";
 import { Conflict, NEARBY_MINUTES, loadView } from "./view";
-import { worldTile } from "./world";
+import { worldTile, settleStamina } from "./world";
 
 type Hero = { id: string; name: string; level: number; inCity: boolean; city: string; x: number; y: number; insideMine: string | null };
 
@@ -113,7 +113,7 @@ export async function placeAction(request: Request) {
       spell = SPELLS[body.spell];
       if (!pvpSpell(spell)) return jsonError(`${spell.name} does not work on another hero.`, 400);
       if (paysStamina(spell)) {
-        const st = regenSettle({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+        const st = settleStamina(c, now);
         if (st.value < spell.cost) return jsonError(`You need ${spell.cost} stamina.`, 400);
         spend = { stamina: st.value - spell.cost, staminaUpdatedAt: st.updatedAt };
       } else {

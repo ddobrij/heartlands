@@ -14,6 +14,7 @@ import {
   OPEN_RADIUS,
   PLACES,
   STAMINA_REGEN_SECONDS,
+  STAMINA_REST_CAP,
   STEP_COST,
   TERRAINS,
   WORLD_LIMIT,
@@ -229,14 +230,24 @@ export function describeTile(pos: Pos): Tile {
 }
 
 type StaminaState = { stamina: number; maxStamina: number; staminaUpdatedAt: Date };
-const staminaRegen = (c: StaminaState) => ({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt });
+/** Rest gives stamina only up to STAMINA_REST_CAP; what a hero has above it stays as it is. */
+const staminaRegen = (c: StaminaState) => ({
+  value: c.stamina,
+  max: Math.min(c.maxStamina, Math.max(STAMINA_REST_CAP, c.stamina)),
+  updatedAt: c.staminaUpdatedAt,
+});
 
 /** Stamina right now, counting what came back since it was last saved. */
 export function currentStamina(c: StaminaState, now: Date) {
   return regenNow(staminaRegen(c), now, STAMINA_REGEN_SECONDS);
 }
 
-/** Seconds until the next stamina point (0 if full). */
+/** Stamina right now and the timestamp to save with it. Change `value` and save both. */
+export function settleStamina(c: StaminaState, now: Date) {
+  return regenSettle(staminaRegen(c), now, STAMINA_REGEN_SECONDS);
+}
+
+/** Seconds until the next stamina point (0 if rest gives no more). */
 export function secondsToNextStamina(c: StaminaState, now: Date) {
   return regenSecondsToNext(staminaRegen(c), now, STAMINA_REGEN_SECONDS);
 }
@@ -271,10 +282,10 @@ export function step(state: MoveState, direction: Direction, now: Date):
   const blocked = blockedReason(state, to);
   if (blocked) return { ok: false, reason: blocked };
 
-  const settled = regenSettle(staminaRegen(state), now, STAMINA_REGEN_SECONDS);
+  const settled = settleStamina(state, now);
   const cost = STEP_COST;
   if (settled.value < cost) {
-    return { ok: false, reason: "You are exhausted. Eat, drink, take an elixir or rest at the inn — stamina does not come back by itself." };
+    return { ok: false, reason: `You are exhausted. Eat, drink, take an elixir or rest at the inn, or wait a little: rest gives back up to ${STAMINA_REST_CAP} stamina.` };
   }
   return { ok: true, x: to.x, y: to.y, stamina: settled.value - cost, staminaUpdatedAt: settled.updatedAt };
 }

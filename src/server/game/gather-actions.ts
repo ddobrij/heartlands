@@ -11,11 +11,10 @@ import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { mineOre, prospect, skillUpChance, skillUpXp } from "./gathering";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
 import { digTreasure, openTreasure } from "./treasure";
-import { worldTile } from "./world";
+import { worldTile, settleStamina } from "./world";
 import { TREASURE } from "@/content/treasure";
-import { STAMINA_REGEN_SECONDS, STEP_COST, isCityKey } from "@/content/world";
+import { STEP_COST, isCityKey } from "@/content/world";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
@@ -57,11 +56,7 @@ export async function gather(request: Request) {
     return jsonError(`Your hands need a rest — ${wait} s.`, 400);
   }
   // Every dig costs as much stamina as a step.
-  const stamina = regenSettle(
-    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   if (stamina.value < STEP_COST) return jsonError(`Too tired to dig — it takes ${STEP_COST} stamina.`, 400);
 
   const def = MINES[key];
@@ -172,11 +167,7 @@ export async function digForTreasure(request: Request) {
     const wait = Math.ceil((character.gatherReadyAt.getTime() - now.getTime()) / 1000);
     return jsonError(`Your hands need a rest — ${wait} s.`, 400);
   }
-  const stamina = regenSettle(
-    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   if (stamina.value < TREASURE.staminaCost) return jsonError(`Too tired to dig — it takes ${TREASURE.staminaCost} stamina.`, 400);
 
   // Your own treasure map's cross is here: the chest is found at once.
@@ -275,11 +266,7 @@ export async function gatherWild(request: Request) {
       return jsonError(action === "herbs" ? `The herbs here are picked. They grow back in ${left} min.` : `The tree here is felled. A new one grows in ${left} min.`, 400);
     }
   }
-  const stamina = regenSettle(
-    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   const cost = action === "wood" ? NATURE.chopStamina : 0;
   if (stamina.value < cost) return jsonError(`Too tired — chopping takes ${cost} stamina.`, 400);
 

@@ -20,7 +20,7 @@ import { ALL_ORES, SMITHING } from "@/content/smithing";
 import { SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
 
 const XP_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll && s.aura?.xp);
-import { BUILDINGS, CITIES, PLACES, TOWN_BUILDINGS } from "@/content/world";
+import { BUILDINGS, CITIES, PLACES, STAMINA_REGEN_SECONDS, STAMINA_REST_CAP, TOWN_BUILDINGS } from "@/content/world";
 import { NATURE, NUT_GROVE, PATCHES, WILD_SPOT_EVERY } from "@/content/nature";
 import { CLAN } from "@/content/clans";
 import { CASTLE_KEYS, CASTLE_TRAVEL_STAMINA, GUARDS, SIEGE } from "@/content/castles";
@@ -73,7 +73,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>Each level gives {STAT_POINTS_PER_LEVEL} stat points. Spend them in your hero page; things you wear and gems add more.</P>
         <P>Health: how many blows you can take. At 0 you fall. Each point adds 5.</P>
         <P>Mana: paid for spells. It comes back by itself only for a Gravecaller (not Bonelords or Soulbinders); others drink, take elixirs or rest at the inn. Each point adds 5.</P>
-        <P>Stamina: paid for each step, for strikes and some work. It does not come back by itself: eat, drink, take elixirs or rest at the inn. Each point adds 5.</P>
+        <P>Stamina: paid for each step, for strikes and some work. When it runs low, 1 point comes back every {STAMINA_REGEN_SECONDS} s, but only up to {STAMINA_REST_CAP}; for more eat, drink, take elixirs or rest at the inn. Each point adds 5.</P>
         <P>
           Strength and Attack: your blow is a random number between them, so raise both. Strength also gives more critical hits. A point of Strength
           adds 5 to both.

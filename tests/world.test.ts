@@ -11,6 +11,8 @@ import {
   exits,
   formatCoords,
   isDirection,
+  secondsToNextStamina,
+  settleStamina,
   step,
   worldTile,
 } from "@/server/game/world";
@@ -126,15 +128,31 @@ describe("walking", () => {
 });
 
 describe("stamina", () => {
-  it("does not come back by itself", () => {
+  it("comes back by itself, 1 point every 30 s, but only up to 11", () => {
     const h = hero(5, -10, 0);
-    expect(currentStamina(h, later(30))).toBe(0);
-    expect(currentStamina(h, later(1_000_000))).toBe(0);
+    expect(currentStamina(h, later(29))).toBe(0);
+    expect(currentStamina(h, later(30))).toBe(1);
+    expect(currentStamina(h, later(11 * 30))).toBe(11);
+    expect(currentStamina(h, later(1_000_000))).toBe(11);
+    expect(secondsToNextStamina(h, later(40))).toBe(20);
+    expect(secondsToNextStamina(h, later(1_000_000))).toBe(0);
   });
 
-  it("a step with no stamina left fails however long you wait", () => {
-    const res = step(hero(5, -10, 0), "e", later(1_000_000));
-    expect(res.ok).toBe(false);
+  it("11 and more stay as they are", () => {
+    for (const n of [11, 12, 40, 60]) {
+      expect(currentStamina(hero(5, -10, n), later(1_000_000))).toBe(n);
+      expect(settleStamina(hero(5, -10, n), later(1_000_000))).toEqual({ value: n, updatedAt: later(1_000_000) });
+      expect(secondsToNextStamina(hero(5, -10, n), later(5))).toBe(0);
+    }
+  });
+
+  it("a small maximum is never passed", () => {
+    expect(currentStamina({ ...hero(5, -10, 0), maxStamina: 6 }, later(1_000_000))).toBe(6);
+  });
+
+  it("after a rest a tired hero walks on; the clock starts at the step from 11 to 10", () => {
+    expect(step(hero(5, -10, 0), "e", later(30))).toMatchObject({ ok: true, stamina: 0 });
+    expect(step(hero(5, -10, 11), "e", later(1_000_000))).toMatchObject({ ok: true, stamina: 10, staminaUpdatedAt: later(1_000_000) });
   });
 });
 

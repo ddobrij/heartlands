@@ -24,9 +24,15 @@ export const SHOP_GOODS: ShopGood[] = [
   { key: "yarrow", kind: "item", item: "yarrow", perDay: 10 },
   { key: "sweet_flag", kind: "item", item: "sweet_flag", perDay: 10 },
   { key: "hemlock", kind: "item", item: "hemlock", perDay: 10 },
-  { key: "small_healing", kind: "elixir", name: "Small healing elixir", stats: { life: 40 }, perDay: 5 },
-  { key: "small_mana", kind: "elixir", name: "Small mana elixir", stats: { mana: 40 }, perDay: 5 },
-  { key: "travellers", kind: "elixir", name: "Traveller's elixir", stats: { stamina: 30 }, perDay: 5 },
+  { key: "weak_healing", kind: "elixir", name: "Weak healing elixir", stats: { life: 20 }, perDay: 10 },
+  { key: "small_healing", kind: "elixir", name: "Small healing elixir", stats: { life: 40 }, perDay: 10 },
+  { key: "strong_healing", kind: "elixir", name: "Strong healing elixir", stats: { life: 80 }, perDay: 10 },
+  { key: "weak_mana", kind: "elixir", name: "Weak mana elixir", stats: { mana: 20 }, perDay: 10 },
+  { key: "small_mana", kind: "elixir", name: "Small mana elixir", stats: { mana: 40 }, perDay: 10 },
+  { key: "strong_mana", kind: "elixir", name: "Strong mana elixir", stats: { mana: 80 }, perDay: 10 },
+  { key: "weak_travellers", kind: "elixir", name: "Weak traveller's elixir", stats: { stamina: 20 }, perDay: 10 },
+  { key: "travellers", kind: "elixir", name: "Traveller's elixir", stats: { stamina: 30 }, perDay: 10 },
+  { key: "strong_travellers", kind: "elixir", name: "Strong traveller's elixir", stats: { stamina: 80 }, perDay: 10 },
 ];
 
 export const goodName = (g: ShopGood) => (g.kind === "item" ? ITEMS[g.item].name : g.name);

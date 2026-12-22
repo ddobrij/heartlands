@@ -27,11 +27,10 @@ import {
   guardRound,
   type Guards,
 } from "./combat";
-import { cityAnimals } from "./world";
+import { cityAnimals, settleStamina } from "./world";
 import { gearBonus, wearsBow, wornBoost, wornPoison, heroSpellPower } from "./smithing";
 import { countKill } from "./guild";
 import { SPELLS, SPELL_RULES, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { manaPeriod, manaRegen } from "./character-view";
 import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
 import { activePet, canTame, petLeavesAt, tameChance } from "./taming";
@@ -446,7 +445,7 @@ export async function cast(request: Request) {
 
   let spend: CharacterData;
   if (paysStamina(s)) {
-    const st = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+    const st = settleStamina(character, now);
     if (st.value < s.cost) return jsonError(`You need ${s.cost} stamina.`, 400);
     spend = { stamina: st.value - s.cost, staminaUpdatedAt: st.updatedAt };
   } else {

@@ -11,6 +11,8 @@ import {
   INN_PRICE,
   OPEN_RADIUS,
   PLACES,
+  STAMINA_REGEN_SECONDS,
+  STAMINA_REST_CAP,
   isCityKey,
 } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
@@ -659,6 +661,27 @@ function levelMark(value: number, max: number) {
   return `underline decoration-2 underline-offset-4 ${color}`;
 }
 
+/** Stamina counted on in the browser between server updates: 1 point every STAMINA_REGEN_SECONDS, up to STAMINA_REST_CAP. */
+function useLiveStamina(c: CharacterView) {
+  const [now, setNow] = useState(() => Date.now());
+  const [base, setBase] = useState({ at: now, c });
+  if (base.c !== c) setBase({ at: now, c });
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const cap = Math.min(c.maxStamina, STAMINA_REST_CAP);
+  const t0 = c.secondsToNextStamina;
+  if (c.stamina >= cap || t0 <= 0) return { stamina: c.stamina, next: 0 };
+  const elapsed = Math.max(0, Math.floor((now - base.at) / 1000));
+  if (elapsed < t0) return { stamina: c.stamina, next: t0 - elapsed };
+  const stamina = Math.min(cap, c.stamina + 1 + Math.floor((elapsed - t0) / STAMINA_REGEN_SECONDS));
+  return {
+    stamina,
+    next: stamina >= cap ? 0 : STAMINA_REGEN_SECONDS - ((elapsed - t0) % STAMINA_REGEN_SECONDS),
+  };
+}
+
 /** A picture for the tile you stand on: a building, a castle, a mine, a house… */
 function TileIcon({ tile }: { tile: ReturnType<typeof describeTile> }) {
   const t = tile as {
@@ -719,6 +742,7 @@ function CrierLine({ minutes }: { minutes: number }) {
 
 function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => void; onForum: (t: { id: string; section: string }) => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
+  const live = useLiveStamina(c);
   const seen = useForumSeen();
   // Before the first visit on this device, only the day before the newest post counts as new.
   const since = seen || (c.forumPosts[0]?.at ?? 0) - 86_400_000;
@@ -740,9 +764,12 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
         </span>
         <span className="text-emerald-400" title="Stamina">
           <Icon name={UI_ICON.stamina} />{" "}
-          <span className={colors ? levelMark(c.stamina, c.maxStamina) : ""}>
-            {c.stamina}/{c.maxStamina}
+          <span className={colors ? levelMark(live.stamina, c.maxStamina) : ""}>
+            {live.stamina}/{c.maxStamina}
           </span>
+          {live.next > 0 && (
+            <span className="text-zinc-500"> +1 in {live.next}s</span>
+          )}
         </span>
         {c.unreadMail > 0 && (
           <button
@@ -769,9 +796,9 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
           </button>
         )}
       </p>
-      {c.stamina <= 10 && (
+      {live.stamina <= 10 && (
         <p className="text-red-400">
-          ⚠ Stamina is running out ({c.stamina} left). Rest at an inn, drink
+          ⚠ Stamina is running out ({live.stamina} left). Rest at an inn, drink
           something or wait a little.
         </p>
       )}

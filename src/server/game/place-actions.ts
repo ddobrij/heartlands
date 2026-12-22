@@ -5,9 +5,8 @@ import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { loadAction } from "./load";
 import { loadView } from "./view";
-import { CAPITAL, CITY_DEFS, STAMINA_REGEN_SECONDS, TELEPORT_STAMINA, isCityKey } from "@/content/world";
-import { CITY_GATE, atBuilding, cityOf, worldTile } from "./world";
-import { regenSettle } from "./regen";
+import { CAPITAL, CITY_DEFS, TELEPORT_STAMINA, isCityKey } from "@/content/world";
+import { CITY_GATE, atBuilding, cityOf, worldTile, settleStamina } from "./world";
 import { CASTLES, CASTLE_TRAVEL_STAMINA, isCastleKey } from "@/content/castles";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { treasureMapTile } from "./treasure";
@@ -154,11 +153,7 @@ export async function teleport(request: Request) {
     return jsonError("You need that city's map. The Cartographer sells them.", 400);
   }
   const now = new Date();
-  const stamina = regenSettle(
-    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   if (stamina.value < TELEPORT_STAMINA) return jsonError(`Travel takes ${TELEPORT_STAMINA} stamina. Eat, drink or rest at the inn.`, 400);
   const updated = await db.character.updateMany({
     where: { id: character.id, version: character.version },
@@ -192,11 +187,7 @@ async function toCastle(character: Loaded["character"], key: unknown) {
     const locked = cityLockLeft(character.cityLockUntil, now);
     if (locked > 0) return jsonError(`After your defeat the guards keep you in the city: ${Math.ceil(locked / 60)} min more.`, 400);
   }
-  const stamina = regenSettle(
-    { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-    now,
-    STAMINA_REGEN_SECONDS,
-  );
+  const stamina = settleStamina(character, now);
   if (stamina.value < CASTLE_TRAVEL_STAMINA) return jsonError(`Travel takes ${CASTLE_TRAVEL_STAMINA} stamina. Eat, drink or rest at the inn.`, 400);
   const updated = await db.character.updateMany({
     where: { id: character.id, version: character.version },

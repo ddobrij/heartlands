@@ -16,6 +16,17 @@ describe("herb shop", () => {
     }
   });
 
+  it("nine elixirs, ten of each a day: life, mana and stamina at 30 and 120 gold and one in between", () => {
+    const elixirs = SHOP_GOODS.filter((g) => g.kind === "elixir");
+    expect(elixirs).toHaveLength(9);
+    expect(elixirs.every((g) => g.perDay === 10)).toBe(true);
+    for (const part of ["life", "mana", "stamina"] as const) {
+      const prices = elixirs.filter((g) => g.stats[part]).map(goodPrice);
+      expect([prices[0], prices[2]]).toEqual([30, 120]);
+    }
+    expect(new Set(SHOP_GOODS.map((g) => g.key)).size).toBe(SHOP_GOODS.length);
+  });
+
   it("only the weakest poison is sold", () => {
     const poisons = SHOP_GOODS.filter((g) => g.kind === "item" && (ITEMS[g.item] as ItemDef).herb?.kind === "poison");
     expect(poisons.map((g) => g.key)).toEqual(["hemlock"]);

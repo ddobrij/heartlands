@@ -1,6 +1,5 @@
 import "server-only";
 import { ALCHEMY } from "@/content/alchemy";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { isMonsterKey } from "./combat";
 import { deathData, poisonKill } from "./fight-actions";
 import { db } from "@/server/db/client";
@@ -13,12 +12,11 @@ import { monsterBlow } from "./combat";
 import { skillUpXp } from "./gathering";
 import { NotEnough, countsText, saveCharacter, takeItems, BagFull } from "./inventory";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { luckyRngFor } from "./luck";
 import { wornSkill } from "./smithing";
 import { Conflict, loadView } from "./view";
-import { atBuilding } from "./world";
+import { atBuilding, settleStamina } from "./world";
 
 /** POST /api/alchemy — { herbs: { yarrow: 2, ... } }: brew one elixir at the Alchemist's Lab. */
 export async function brew(request: Request) {
@@ -146,7 +144,7 @@ export async function useElixir(request: Request) {
     data = lost ? { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 } : { hp: blow.playerHp, hpUpdatedAt: hp.updatedAt };
   } else if (action === "drink") {
     const hp = hpSettle(character, now);
-    const stamina = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+    const stamina = settleStamina(character, now);
     let hpNow = hp.value;
     if (character.fight && isMonsterKey(character.fight.monster)) {
       const asleep = character.fight.sleep > 0;

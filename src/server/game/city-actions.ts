@@ -2,8 +2,8 @@ import "server-only";
 import { progressTutorial } from "./tutorial-progress";
 import { CITY, DRINKS } from "@/content/city";
 import { ITEMS, type ItemKey } from "@/content/items";
-import { STAMINA_REGEN_SECONDS, type BuildingKey } from "@/content/world";
-import { atBuilding, buildingName, cityOf } from "./world";
+import { type BuildingKey } from "@/content/world";
+import { atBuilding, buildingName, cityOf, settleStamina } from "./world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -14,7 +14,6 @@ import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems,
 import { elixirName } from "./alchemy";
 import { takesPlace } from "@/content/bag";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { cleanText, waitSeconds } from "./talk";
 import { clanRoom } from "@/content/clans";
@@ -82,11 +81,7 @@ export async function drink(request: Request) {
     const hp = hpSettle(character, now);
     data = { hp: Math.min(character.maxHp, hp.value + d.amount), hpUpdatedAt: hp.updatedAt };
   } else if (d.restores === "stamina") {
-    const st = regenSettle(
-      { value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt },
-      now,
-      STAMINA_REGEN_SECONDS,
-    );
+    const st = settleStamina(character, now);
     data = { stamina: Math.min(character.maxStamina, st.value + d.amount), staminaUpdatedAt: st.updatedAt };
   } else {
     data = { mana: Math.min(character.maxMana, character.mana + d.amount) };

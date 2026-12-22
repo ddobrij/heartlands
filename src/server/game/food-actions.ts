@@ -2,7 +2,6 @@ import "server-only";
 import { ALCHEMY } from "@/content/alchemy";
 import { EAT_MAX, foodOf } from "@/content/food";
 import { ITEMS, type ItemKey } from "@/content/items";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
@@ -10,6 +9,7 @@ import { NotEnough, saveCharacter, takeItems } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
 import { Conflict, loadView } from "./view";
+import { settleStamina } from "./world";
 
 /** POST /api/eat — { item, quantity? }: eat herbs or nuts from the bag. Poison hurts, but never kills. */
 export async function eat(request: Request) {
@@ -26,7 +26,7 @@ export async function eat(request: Request) {
   const now = new Date();
   const hp = hpSettle(character, now);
   const mana = regenSettle(manaRegen(character), now, manaPeriod(character));
-  const stamina = regenSettle({ value: character.stamina, max: character.maxStamina, updatedAt: character.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+  const stamina = settleStamina(character, now);
   const hpNow = Math.max(1, Math.min(character.maxHp, hp.value + food.life * n) - food.poison * n);
   const data = {
     hp: hpNow,

@@ -5,7 +5,6 @@ import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, el
 import { classTitle } from "@/content/classes";
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
-import { STAMINA_REGEN_SECONDS } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
@@ -21,6 +20,7 @@ import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { Conflict, loadView } from "./view";
 import { joinTournament, leaveTournament, tournamentInfo } from "./tournament";
+import { settleStamina } from "./world";
 
 type Loaded = Exclude<Awaited<ReturnType<typeof loadAction>>, { error: Response }>;
 type Character = Loaded["character"];
@@ -242,7 +242,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
     if (spell.kind === "laststand" || spell.kind === "mirror") return jsonError(`${spell.name} works against monsters and in duels, not here.`, 400);
     if (!duelSpell(spell)) return jsonError(`${spell.name} works against monsters only.`, 400);
     if (paysStamina(spell)) {
-      const st = regenSettle({ value: c.stamina, max: c.maxStamina, updatedAt: c.staminaUpdatedAt }, now, STAMINA_REGEN_SECONDS);
+      const st = settleStamina(c, now);
       if (st.value < spell.cost) return jsonError(`You need ${spell.cost} stamina.`, 400);
       spend = { stamina: st.value - spell.cost, staminaUpdatedAt: st.updatedAt };
     } else {

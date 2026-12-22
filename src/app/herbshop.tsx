@@ -2,6 +2,7 @@
 
 // The Herbalist's Stall: buy simple herbs, weak elixirs and a weak poison.
 
+import { ELIXIR_LABEL, ELIXIR_PARTS } from "@/content/alchemy";
 import { SHOP_GOODS, goodName } from "@/content/shop";
 import { goodPrice } from "@/server/game/shop-rules";
 import type { Props } from "./city";
@@ -23,6 +24,12 @@ export function HerbShop({ c, busy, act, messages }: Props) {
         return (
           <p key={g.key}>
             <span className={g.kind === "elixir" ? "text-sky-300" : poison ? "text-lime-400" : "text-emerald-400"}>{goodName(g)}</span>{" "}
+            {g.kind === "elixir" &&
+              ELIXIR_PARTS.filter((p) => g.stats[p]).map((p) => (
+                <span key={p} className="text-emerald-300">
+                  <span>{ELIXIR_LABEL[p]}</span> +{g.stats[p]}{" "}
+                </span>
+              ))}
             <span className="text-zinc-500">
               {price} gold · {left} left today
             </span>{" "}
