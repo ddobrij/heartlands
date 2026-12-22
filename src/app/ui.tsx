@@ -2,15 +2,27 @@
 
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useState, type ReactNode } from "react";
 
 /** Takes you straight back to the main game screen; null on the main screen itself. */
 export const GoHome = createContext<(() => void) | null>(null);
 
-const isBack = (children: ReactNode) => {
-  const first = Array.isArray(children) ? children[0] : children;
-  return typeof first === "string" && first.startsWith("«");
-};
+type Mark = "»" | "«" | "⌂";
+
+/**
+ * "» Hero" → the mark, the picture before it (if any) and the words. The mark is drawn by
+ * links.css in each theme's own shape; the words keep it in data-mark for the translator,
+ * whose dictionary knows the whole text "» Hero".
+ */
+function readLink(children: ReactNode): { mark: Mark | null; icon: ReactNode; words: ReactNode[] } {
+  const kids = Children.toArray(children);
+  const icon = isValidElement(kids[0]) && kids[0].type === Icon ? kids.shift() : null;
+  const first = kids[0];
+  const m = typeof first === "string" ? /^\s*([»«⌂])\s*/.exec(first) : null;
+  if (!m) return { mark: null, icon, words: kids };
+  const rest = (first as string).slice(m[0].length);
+  return { mark: m[1] as Mark, icon, words: rest ? [rest, ...kids.slice(1)] : kids.slice(1) };
+}
 
 /** A clan tag before a hero's name, e.g. [DRG]. Never translated. */
 export function ClanTag({ tag }: { tag?: string | null }) {
@@ -38,24 +50,33 @@ export function Act({
   home?: boolean;
 }) {
   const goHome = useContext(GoHome);
+  const { mark, icon, words } = readLink(children);
+  const back = mark === "«";
+  const kind = back ? "act-back" : mark === "⌂" ? "act-home" : mark || icon ? "" : "act-plain";
   const link = (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="text-left text-sky-400 hover:underline active:text-sky-200 disabled:text-zinc-600 disabled:no-underline"
-    >
-      {children}
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className={`act ${kind}`}>
+      {icon ? (
+        <span aria-hidden className="act-icon">
+          {icon}
+        </span>
+      ) : (
+        mark && <span aria-hidden className="act-mark" />
+      )}
+      <span className="act-label" data-mark={mark ?? undefined}>
+        {words}
+      </span>
     </button>
   );
   // Every "« Back" link gets a "⌂ To the game" link beside it, so no one has to step back screen by screen.
-  if (!goHome || !home || !isBack(children)) return link;
+  if (!goHome || !home || !back) return link;
   return (
-    <span className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+    <span className="flex flex-wrap items-center gap-2">
       {link}
-      <button type="button" onClick={goHome} className="text-left text-sky-400 hover:underline active:text-sky-200">
-        ⌂ To the game
+      <button type="button" onClick={goHome} className="act act-back act-home">
+        <span aria-hidden className="act-mark" />
+        <span className="act-label" data-mark="⌂">
+          To the game
+        </span>
       </button>
     </span>
   );
@@ -63,7 +84,7 @@ export function Act({
 
 /** A menu: one link per line, with comfortable spacing for thumbs. */
 export function Menu({ children }: { children: ReactNode }) {
-  return <nav className="flex flex-col gap-2.5">{children}</nav>;
+  return <nav className="act-menu flex flex-col gap-2.5">{children}</nav>;
 }
 
 export function Divider() {

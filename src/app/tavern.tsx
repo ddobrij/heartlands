@@ -1,6 +1,6 @@
 "use client";
 
-// The tavern: the common room, three drinks on the bar, and the talk at the tables.
+// The tavern: three drinks on the bar, and the talk at the tables.
 
 import { useState, type FormEvent } from "react";
 import { CITY, DRINKS, type DrinkKey } from "@/content/city";
@@ -8,7 +8,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { buildingName, cityOf } from "@/server/game/world";
 import { useChat, type ChatData, type Props } from "./city";
 import { when } from "./talk";
-import { Cup, TavernScene } from "./tavern-art";
+import { Cup } from "./tavern-art";
 import { ClanTag, Icon, Smileys } from "./ui";
 
 const POWER = {
@@ -69,8 +69,6 @@ export function Tavern({ c, busy, act, messages }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <header className="overflow-hidden rounded-xl border border-amber-800/60 bg-gradient-to-b from-amber-950/70 to-zinc-950/30">
-        <TavernScene />
-        <div aria-hidden className="h-1.5" style={PLANK} />
         <div className="flex flex-col gap-1.5 p-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-bold text-amber-200">{buildingName("tavern", cityOf(c))}</h2>

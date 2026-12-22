@@ -1,0 +1,165 @@
+/* The game's text links (Act in ui.tsx): menu lines, "Back" chips and small links inside a row.
+   Quiet on purpose: letters in the theme's own ink, one small mark in its accent colour. */
+
+:root {
+  /* Dark: steel and a thin arrowhead. */
+  --act-ink: #c3d3e0;
+  --act-hot: #f1f7fc;
+  --act-mark: #6f9fc0;
+  --act-rule: rgba(148, 178, 204, 0.16);
+  --act-wash: rgba(125, 180, 220, 0.08);
+  --act-off: #52525b;
+  --act-radius: 0.5rem;
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.5 3l5 5-5 5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* Light: dark ink and a small amber bead. */
+:root[data-theme="light"] {
+  --act-ink: #37424d;
+  --act-hot: #0b4a6f;
+  --act-mark: #b7793a;
+  --act-rule: rgba(60, 50, 40, 0.13);
+  --act-wash: rgba(3, 105, 161, 0.06);
+  --act-off: #a8a29e;
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='2.7'/%3E%3C/svg%3E");
+}
+/* Parchment: brown ink and a little leaf, like in the margin of an old book. */
+:root[data-theme="parchment"] {
+  --act-ink: #5a3c1b;
+  --act-hot: #7c2d12;
+  --act-mark: #a0642a;
+  --act-rule: rgba(120, 80, 35, 0.32);
+  --act-wash: rgba(146, 64, 14, 0.08);
+  --act-off: #a99470;
+  --act-radius: 0.2rem;
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.6C4.6 3.6 9.4 3.2 14 8c-4.4 4.6-8.6 4.4-10.4 1.6L8.6 8z'/%3E%3C/svg%3E");
+}
+/* Deep Sea: pale water and a small wave. */
+:root[data-theme="deep"] {
+  --act-ink: #abcbe8;
+  --act-hot: #e3f1ff;
+  --act-mark: #4f9bcf;
+  --act-rule: rgba(96, 165, 220, 0.2);
+  --act-wash: rgba(80, 160, 230, 0.1);
+  --act-off: #3d5670;
+  --act-radius: 0.8rem;
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 9.5c2.2-3.6 4.3-3.6 6.5-1.5s4.3 2.1 6.5-1.5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+/* Dusk: ivory letters and a four-pointed gold star. */
+:root[data-theme="dusk"] {
+  --act-ink: #e0d3c4;
+  --act-hot: #fbe6b0;
+  --act-mark: #cfa24c;
+  --act-rule: rgba(214, 170, 90, 0.2);
+  --act-wash: rgba(240, 190, 90, 0.07);
+  --act-off: #64547a;
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2c.7 3.9 2.1 5.3 6 6-3.9.7-5.3 2.1-6 6-.7-3.9-2.1-5.3-6-6 3.9-.7 5.3-2.1 6-6z'/%3E%3C/svg%3E");
+}
+
+.act {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 100%;
+  text-align: left;
+  color: var(--act-ink);
+  border-radius: var(--act-radius);
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.act:not(:disabled) { cursor: pointer; }
+.act:disabled { color: var(--act-off); }
+.act:focus-visible { outline: 2px solid var(--act-mark); outline-offset: 2px; }
+.act-label { min-width: 0; }
+
+/* The mark, and the picture that takes its place in the main menu. */
+.act-mark {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  align-self: flex-start;
+  margin-top: calc((1lh - 0.8em) / 2);
+  background: var(--act-mark);
+  -webkit-mask: var(--act-shape) center / contain no-repeat;
+  mask: var(--act-shape) center / contain no-repeat;
+  transition: transform 150ms ease;
+}
+.act-icon {
+  flex: none;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  width: 1.3em;
+  height: 1lh;
+}
+.act-icon > span { margin: 0; color: var(--act-mark); }
+.act:disabled .act-mark, .act:disabled .act-icon { opacity: 0.45; }
+
+@media (hover: hover) {
+  .act:not(:disabled):hover { color: var(--act-hot); }
+  .act:not(:disabled):hover .act-mark { transform: translateX(2px); }
+  .act-back:not(:disabled):hover .act-mark { transform: none; }
+}
+.act:not(:disabled):active { color: var(--act-hot); background-color: var(--act-wash); }
+
+/* A small link without a mark ("all", "remove"): a faint line shows that it can be tapped. */
+.act-plain .act-label {
+  text-decoration: underline dotted color-mix(in oklab, var(--act-mark), transparent 35%);
+  text-underline-offset: 0.25em;
+}
+.act-plain:disabled .act-label { text-decoration: none; }
+
+/* Menu lines: full width, easy for a thumb, a hair-thin line between neighbours. */
+.act-menu > .act:not(.act-back) {
+  position: relative;
+  width: 100%;
+  gap: 0.7rem;
+  padding: 0.5rem 0.4rem;
+}
+.act-menu > .act:not(.act-back) .act-label { text-decoration: none; }
+.act-menu > .act:not(.act-back) + .act:not(.act-back) { margin-top: -0.625rem; } /* takes back the menu's gap */
+.act-menu > .act:not(.act-back) + .act:not(.act-back)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.4rem auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--act-rule), var(--act-rule) 45%, transparent);
+  pointer-events: none;
+}
+:root[data-theme="parchment"] .act-menu > .act:not(.act-back) + .act:not(.act-back)::before {
+  height: 0;
+  background: none;
+  border-top: 1px dotted var(--act-rule);
+}
+@media (hover: hover) {
+  .act-menu > .act:not(.act-back):not(:disabled):hover { background-color: var(--act-wash); }
+}
+
+/* "Back" and "To the game": two quiet chips. */
+.act-back {
+  align-self: flex-start;
+  gap: 0.45rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+  border: 1px solid var(--act-rule);
+  background-color: color-mix(in oklab, var(--act-wash), transparent 40%);
+}
+.act-back .act-mark {
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.5 3l-5 5 5 5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.act-home .act-mark {
+  --act-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 7.8L8 2.6l6 5.2M4 6.6v6.6h8V6.6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  width: 0.95em;
+  height: 0.95em;
+  margin-top: calc((1lh - 0.95em) / 2);
+}
+@media (hover: hover) {
+  .act-back:not(:disabled):hover {
+    background-color: var(--act-wash);
+    border-color: color-mix(in oklab, var(--act-mark), transparent 45%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act, .act-mark { transition: none; }
+}

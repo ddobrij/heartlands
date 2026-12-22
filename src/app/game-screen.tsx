@@ -1161,21 +1161,21 @@ function Here({
         {common}
         <Act onClick={() => onView("map")}>
           <Icon name={UI_ICON.map} className="mr-1 text-amber-200" />
-          <span>» Map</span>
+          » Map
         </Act>
         <Act onClick={() => onView("world")}>
           <Icon name={UI_ICON.world} className="mr-1 text-emerald-300" />
-          <span>» World</span>
+          » World
         </Act>
         {show("teleport") && (
           <Act onClick={() => onView("teleport")}>
             <Icon name={UI_ICON.teleport} className="mr-1 text-violet-300" />
-            <span>» Teleport</span>
+            » Teleport
           </Act>
         )}
         <Act onClick={() => onView("ahead")}>
           <Icon name={UI_ICON.ahead} className="mr-1 text-violet-300" />
-          <span>» What&apos;s ahead</span>
+          » What&apos;s ahead
         </Act>
       </Menu>
     </>

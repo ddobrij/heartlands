@@ -792,7 +792,7 @@
   letter-spacing: 0.02em;
   text-shadow: 0 0 14px rgba(240, 190, 90, 0.28);
 }
-:root[data-theme="dusk"] button:not(:disabled):hover {
+:root[data-theme="dusk"] button:not(:disabled, .act):hover {
   box-shadow: 0 0 12px rgba(240, 190, 90, 0.18);
 }
 :root[data-theme="dusk"] ::selection { background: rgba(240, 190, 90, 0.35); }

@@ -38,15 +38,6 @@ body {
   .tp-twinkle, .tp-rise, .tp-drift, .tp-pulse, .tp-flash, .tp-rite { animation: none; }
 }
 
-/* The tavern: fire in the hearth, lanterns and candles. */
-@keyframes tv-flame { 0%, 100% { transform: scale(1, 1) } 30% { transform: scale(0.94, 1.07) } 55% { transform: scale(1.05, 0.94) } 80% { transform: scale(0.97, 1.04) } }
-.tv-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: tv-flame 1.7s ease-in-out infinite; }
-.tv-flame-2 { animation-duration: 1.3s; animation-delay: -0.5s; }
-.tv-flame-3 { animation-duration: 1.1s; animation-delay: -0.8s; }
-@media (prefers-reduced-motion: reduce) {
-  .tv-flame { animation: none; }
-}
-
 /* Living portraits: a painted trainer comes alive after the rite. */
 @keyframes lp-drift { 0% { transform: scale(1.04) translate(0, 0) } 50% { transform: scale(1.1) translate(-1.5%, -1%) } 100% { transform: scale(1.04) translate(0, 0) } }
 @keyframes lp-awaken { 0% { filter: brightness(3) saturate(0) blur(2px); transform: scale(1.18) } 35% { filter: brightness(1.6) saturate(1.4) } 100% { filter: none; transform: scale(1.04) } }

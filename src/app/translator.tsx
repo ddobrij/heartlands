@@ -114,10 +114,16 @@ export function Translator() {
         const kids = [...el.childNodes];
         const texts = kids.filter((n): n is Text => n.nodeType === Node.TEXT_NODE);
         if (texts.length === 0) return;
+        // A link's words without their drawn mark (Act in ui.tsx): the dictionary knows them as "» Hero".
+        const mark = el.getAttribute("data-mark");
+        const trFirst = (s: string) => {
+          const t = mark ? tr(`${mark} ${s}`) : null;
+          return t?.startsWith(mark!) ? t.slice(mark!.length).trimStart() : tr(s);
+        };
         if (texts.length > 1 && texts.length === kids.length) {
           // A sentence React built from pieces: translate it whole.
           const joined = texts.map(english).join("");
-          const t = tr(joined);
+          const t = trFirst(joined);
           if (t !== null) {
             texts.forEach((n, i) => write(n, i === 0 ? t : ""));
             return;
@@ -125,7 +131,7 @@ export function Translator() {
         }
         for (const n of texts) {
           const e = english(n);
-          const t = tr(e);
+          const t = n === kids[0] ? trFirst(e) : tr(e);
           write(n, t ?? e);
         }
       }
