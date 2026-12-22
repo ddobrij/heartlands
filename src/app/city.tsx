@@ -9,10 +9,8 @@ import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
-import type { ItemKey } from "@/content/items";
 import type { BuildingKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
-import { gearPawnPrice, pawnPrice } from "@/server/game/city";
 import { buildingName, cityOf, formatCoords } from "@/server/game/world";
 import {
   CAPITAL,
@@ -31,6 +29,7 @@ import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { CastleRoads } from "./castle";
+import { Pawnshop } from "./pawnshop";
 import { Storage } from "./storage";
 import { Field, when } from "./talk";
 import { Tavern } from "./tavern";
@@ -89,81 +88,6 @@ const rowsOf = (stacks: { key: string; name: string; quantity: number }[], gear:
   ...stacks,
 ];
 const kindKey = (r: Row) => (r.gear ? GEAR_KEY : r.key);
-
-/** A list of stacks and gear pieces, each with one action button (stacks also with an amount box). */
-export function StackList({
-  stacks,
-  gear,
-  action,
-  busy,
-  empty,
-  onDo,
-  onGear,
-  extra,
-  level,
-}: {
-  stacks: { key: string; name: string; quantity: number }[];
-  /** Gear pieces shown in the same list; onGear gets the piece's id. */
-  gear?: GearPiece[];
-  action: string;
-  busy: boolean;
-  empty: string;
-  onDo: (key: string, quantity: number) => void;
-  onGear?: (id: string) => void;
-  extra?: (key: string) => ReactNode;
-  /** The hero's level: with it, tapping a name opens the thing's card. */
-  level?: number;
-}) {
-  const [amounts, setAmounts] = useState<Record<string, string>>({});
-  const [open, setOpen] = useState<string | null>(null);
-  const filter = useKindFilter();
-  const rows = rowsOf(stacks, gear);
-  if (rows.length === 0) return <p className="text-zinc-500">{empty}</p>;
-  return (
-    <div className="flex flex-col gap-2">
-      <KindChips keys={rows.map(kindKey)} value={filter.kind} onChange={filter.setKind} />
-      {filter.keep(rows, kindKey).map((r) => {
-        const n = Number(amounts[r.key] || 1);
-        const name = r.gear ? gearLine(r.gear) : r.name;
-        return (
-          <div key={r.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="min-w-40">
-              {level === undefined ? (
-                name
-              ) : (
-                <button type="button" onClick={() => setOpen(open === r.key ? null : r.key)} className="text-left underline decoration-zinc-600 decoration-dotted underline-offset-2">
-                  {name}
-                </button>
-              )}
-              {!r.gear && (
-                <>
-                  {" "}
-                  <span className="text-zinc-500">×{r.quantity}</span>
-                  {extra?.(r.key)}
-                </>
-              )}
-            </span>
-            {r.gear ? (
-              <Act onClick={() => onGear?.(r.gear.id)} disabled={busy || !onGear}>
-                » {action}
-              </Act>
-            ) : (
-              <>
-                <Amount value={amounts[r.key] ?? ""} onChange={(v) => setAmounts({ ...amounts, [r.key]: v })} placeholder="1" />
-                <Act onClick={() => onDo(r.key, n)} disabled={busy || n < 1 || n > r.quantity}>
-                  » {action}
-                </Act>
-              </>
-            )}
-            {level !== undefined && open === r.key && (
-              <div className="w-full">{r.gear ? <GearCard g={r.gear} level={level} /> : <ItemCard itemKey={r.key} level={level} />}</div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 /** One drop-down of stacks and gear with an amount box, an "all" button and one action button — instead of a long list. */
 export function StackPicker({
@@ -467,8 +391,6 @@ function Bank({ c, busy, act, messages }: Props) {
   );
 }
 
-// ---------- Pawnshop ----------
-
 /** Elixirs and poison vials to move between the first-aid kit and a vault or chest: choose one, how many, and act. */
 export function ElixirMover({
   title,
@@ -525,106 +447,6 @@ export function ElixirMover({
           {action}
         </Btn>
       </div>
-    </div>
-  );
-}
-
-/** Elixirs for the pawnbroker: choose one, how many, and sell. */
-function ElixirSale({ elixirs, busy, act }: { elixirs: CharacterView["elixirs"]; busy: boolean; act: ActFn }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const [amount, setAmount] = useState("");
-  const chosen = elixirs.find((e) => e.id === picked) ?? elixirs[0];
-  const n = Number(amount || 1);
-  const ok = n >= 1 && n <= chosen.quantity;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="font-bold text-zinc-300">
-        <span aria-hidden>🧪</span> <span>Elixirs</span>
-      </p>
-      <select
-        value={chosen.id}
-        onChange={(e) => {
-          setPicked(e.target.value);
-          setAmount("");
-        }}
-        aria-label="Choose a thing"
-        className="min-w-0 rounded border border-sky-800 bg-zinc-900 px-2 py-2 text-sky-300"
-      >
-        {elixirs.map((e) => (
-          <option key={e.id} value={e.id}>
-            {`${e.name} ×${e.quantity}`}
-          </option>
-        ))}
-      </select>
-      <p className="text-amber-400">{ok ? `${chosen.price} g each · ${chosen.price * n} g in all` : `${chosen.price} g each`}</p>
-      <div className="flex items-center gap-2">
-        <Amount value={amount} onChange={setAmount} placeholder="1" />
-        <Btn onClick={() => setAmount(String(chosen.quantity))} disabled={busy} className="px-2.5 py-1.5 text-sm">
-          all
-        </Btn>
-        <Btn
-          onClick={async () => (await act("/api/elixir", { id: chosen.id, action: "sell", quantity: n })) && setAmount("")}
-          disabled={busy || !ok}
-          tone="go"
-          className="flex-1"
-        >
-          Sell
-        </Btn>
-      </div>
-    </div>
-  );
-}
-
-function Pawnshop({ c, busy, act, messages }: Props) {
-  const sellable = c.gear.filter((g) => !g.equipped && !g.listed);
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Pawnshop</h2>
-      <p className="text-zinc-500">
-        &quot;I buy anything. I pay little.&quot; Your Trading:{" "}
-        {c.skills.trading} (+{c.skills.trading}% to prices).
-      </p>
-      {messages}
-      <StackList
-        level={c.level}
-        stacks={c.items}
-        action="Sell"
-        busy={busy}
-        empty="Nothing in your bag to sell."
-        extra={(key) => (
-          <span className="text-amber-400">
-            {" "}
-            {pawnPrice(key as ItemKey, c.skills.trading)} g each
-          </span>
-        )}
-        onDo={(item, quantity) => act("/api/pawnshop", { item, quantity })}
-      />
-      {c.elixirs.length > 0 && (
-        <>
-          <Divider />
-          <ElixirSale elixirs={c.elixirs} busy={busy} act={act} />
-        </>
-      )}
-      {sellable.length > 0 && (
-        <>
-          <Divider />
-          {sellable.map((g) => (
-            <Act
-              key={g.id}
-              onClick={() => act("/api/pawnshop", { gearId: g.id })}
-              disabled={busy}
-            >
-              » Sell {g.name} <span className="text-zinc-500">+{g.power}</span>{" "}
-              <span className="text-amber-400">
-                {gearPawnPrice(g.power, c.skills.trading)} g
-              </span>
-            </Act>
-          ))}
-        </>
-      )}
-      <p className="text-xs text-zinc-600">
-        Worn gear and gear on the market cannot be sold here.
-      </p>
     </div>
   );
 }

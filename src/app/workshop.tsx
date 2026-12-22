@@ -4,7 +4,7 @@
 // things, the bench with the work in hand. One way of working for all (tap a thing, choose how
 // many, press the button), and a look of its own for each master. No pictures, only light and stuff:
 // velvet at the Jeweller's, iron and embers at the Forge, steam at the Alchemist's, planks at the
-// Bowyer's, stitched leather at the Tanner's.
+// Bowyer's, stitched leather at the Tanner's, green baize behind brass bars at the Pawnshop.
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GEAR_ICON, itemIcon } from "@/content/icons";
@@ -204,6 +204,36 @@ const LOOKS = {
     fill: "bg-orange-300",
     answer: "border-orange-400/70",
   },
+  // Green baize under a lamp, brass bars between you and the pawnbroker.
+  pawnshop: {
+    sign: "rounded-lg border-2 border-amber-700/60 bg-green-950/50",
+    light: `linear-gradient(90deg, ${thin("green-950", 85)} 35%, transparent), radial-gradient(ellipse 60% 120% at 88% -10%, ${thin("amber-300", 34)}, transparent 72%), repeating-linear-gradient(90deg, transparent 0 17px, ${thin("amber-500", 42)} 17px 19px, transparent 19px 22px)`,
+    edge: "h-1 bg-gradient-to-r from-amber-700/70 via-amber-300/90 to-amber-600/70",
+    title: "text-amber-200",
+    rule: "border-amber-700/40",
+    tabs: "gap-1.5",
+    tab: "rounded-t-lg rounded-b-sm border border-b-2",
+    tabOn: "border-amber-500 bg-green-900/50 font-bold text-amber-200",
+    tabOff: "border-green-900/70 bg-green-950/30 text-zinc-400 hover:border-green-700 hover:text-green-200",
+    heading: "text-green-200",
+    thread: "from-amber-500/70",
+    tray: "rounded-lg border-2 border-green-900/70 bg-green-950/35",
+    tile: "rounded-md border",
+    tileOn: "border-amber-400 bg-amber-950/50",
+    tileOff: "border-green-900/60 bg-zinc-950/40 hover:border-green-600",
+    count: "rounded-full bg-amber-400",
+    bench: "rounded-lg border border-t-4 border-amber-700/60 bg-gradient-to-b from-green-950/80 to-zinc-950/40",
+    main: "rounded-lg border-2 border-amber-500 bg-amber-950 text-amber-200",
+    small: "rounded-lg border border-green-700 bg-green-950/70 text-green-100 hover:border-amber-400",
+    round: "rounded-full border border-green-700 bg-green-950/70 text-green-100",
+    box: "rounded-lg border border-green-800 focus:border-amber-400",
+    link: "text-green-300",
+    empty: "rounded-lg border border-dashed border-green-900",
+    hand: "rounded-lg border border-amber-600/60 bg-amber-950/25",
+    strong: "text-amber-200",
+    fill: "bg-amber-400",
+    answer: "border-amber-500/70",
+  },
 } satisfies Record<string, Look>;
 
 export type Master = keyof typeof LOOKS;
@@ -290,13 +320,16 @@ export function Tray({
   onTap,
   note,
   tint,
+  iconOf,
 }: {
   things: { key: string; name: string; quantity: number }[];
   taken: Laid;
   onTap: (key: string) => void;
-  note?: (key: string) => string;
+  note?: (key: string) => ReactNode;
   /** The colour of the note. */
   tint?: (key: string) => string;
+  /** The picture, for things the item list does not know (elixirs). */
+  iconOf?: (key: string) => { name: string; tint: string };
 }) {
   const look = useLook();
   return (
@@ -313,7 +346,7 @@ export function Tray({
               className={`relative flex min-w-0 flex-col items-center gap-1 px-1 pt-2.5 pb-1.5 text-center transition active:scale-[0.97] ${look.tile} ${n > 0 ? look.tileOn : look.tileOff}`}
             >
               <span className="flex h-9 items-center">
-                <Pic k={t.key} base={1.7} />
+                {iconOf ? <Icon name={iconOf(t.key).name} className={iconOf(t.key).tint} size="1.7rem" /> : <Pic k={t.key} base={1.7} />}
               </span>
               <span className="flex min-h-7 items-center text-xs leading-tight font-bold text-zinc-100">{t.name}</span>
               {note && <span className={`text-[11px] leading-tight ${tint?.(t.key) ?? "text-zinc-400"}`}>{note(t.key)}</span>}
@@ -332,12 +365,18 @@ export function Tray({
 }
 
 /** Pieces of gear to choose from, one per line: tap one to take it in hand. */
-export function Rack({ pieces, onPick }: { pieces: { id: string; kind: string; name: string; notes: string[] }[]; onPick: (id: string) => void }) {
+export function Rack({ pieces, picked, onPick }: {
+  /** `side`: what stands at the end of the line (a price). */
+  pieces: { id: string; kind: string; name: string; notes: string[]; side?: ReactNode }[];
+  /** The piece already taken, when the rack stays in sight. */
+  picked?: string;
+  onPick: (id: string) => void;
+}) {
   const look = useLook();
   return (
     <div className={`flex max-h-66 flex-col gap-1.5 overflow-y-auto p-2 ${look.tray}`}>
       {pieces.map((p) => (
-        <button key={p.id} type="button" onClick={() => onPick(p.id)} className={`flex min-h-12 shrink-0 items-center gap-3 px-3 py-1.5 text-left transition active:scale-[0.99] ${look.tile} ${look.tileOff}`}>
+        <button key={p.id} type="button" aria-pressed={picked === p.id} onClick={() => onPick(p.id)} className={`flex min-h-12 shrink-0 items-center gap-3 px-3 py-1.5 text-left transition active:scale-[0.99] ${look.tile} ${picked === p.id ? look.tileOn : look.tileOff}`}>
           <Icon name={GEAR_ICON[p.kind] ?? "swap-bag"} className="text-zinc-300" size="1.6rem" />
           <span className="flex min-w-0 flex-col">
             <span className="text-sm leading-tight font-bold text-zinc-100">{p.name}</span>
@@ -347,6 +386,7 @@ export function Rack({ pieces, onPick }: { pieces: { id: string; kind: string; n
               ))}
             </span>
           </span>
+          {p.side && <span className="ml-auto shrink-0 text-sm">{p.side}</span>}
         </button>
       ))}
     </div>
