@@ -558,6 +558,11 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <Small>
         A friend or a tenant with a key travels to that house from anywhere for {HOUSE.homeStamina} stamina, just like the owner (Teleport).
       </Small>
+      <Small>
+        Inside every house there is a chat by the fireplace. The owner and friends with a key talk there at once; a tenant asks to join, and the owner
+        lets them in or turns them down. A tenant who was turned down or removed may ask again after {HOUSE.chatAskHours} hours. When the house gets a new owner,
+        the old talk is gone.
+      </Small>
       <H>Castles</H>
       <Small>
         {CASTLE_KEYS.length} castles stand on the map, levels 1 to {CASTLE_KEYS.length}. The clan that holds a castle gives every member luck equal to its

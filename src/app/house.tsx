@@ -10,6 +10,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
 import { WornNote } from "./city";
+import { HouseChat } from "./house-chat";
 import { Storage, type StoredItem } from "./storage";
 import { Act, Btn, Input, Menu, Section } from "./ui";
 
@@ -161,6 +162,8 @@ export function HousePanel({
     </Section>
   );
 
+  const talk = <HouseChat hero={c.name} place={`${h.city}:${h.x}:${h.y}`} busy={busy} act={act} />;
+
   return (
     <div className="flex flex-col gap-3 text-sm">
       {/* The house itself: its sign, owner and floors. */}
@@ -206,6 +209,7 @@ export function HousePanel({
               🛏 Rest here (free)
             </Btn>
           )}
+          {inside && h.myKey && talk}
           {inside && h.chest && chest("Your key opens it too.")}
           {h.rentPrice > 0 && (h.myKey?.until || !h.myKey) && (
             <Btn
@@ -232,6 +236,8 @@ export function HousePanel({
           <Btn onClick={() => doAct({ action: "rest" })} disabled={busy} tone="go" className="w-full py-3 text-lg">
             🛏 Sleep in your own bed (free)
           </Btn>
+
+          {talk}
 
           {chest("You and friends with a key open it.")}
 

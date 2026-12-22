@@ -37,6 +37,8 @@ export const HOUSE = {
   rentDays: 7,
   maxRent: 100_000,
   maxSale: 10_000_000,
+  /** A tenant whom the owner turned down may ask to join the house chat again after this many hours. */
+  chatAskHours: 24,
   nameMin: 3,
   nameMax: 30,
 };
@@ -80,3 +82,27 @@ export function cleanHouseName(value: unknown): string | null {
 }
 
 export const cityName = (city: CityKey) => CITY_DEFS[city].name;
+
+/** The house chat's room among the chat messages. */
+export const houseRoom = (houseId: string) => `house:${houseId}`;
+
+export type HouseChatAccess = "owner" | "friend" | "tenant" | "asked" | "declined" | "none" | "locked";
+
+/** Where a key holder stands with the house chat. Friends are in at once; tenants ask and the owner decides. */
+export function houseChatAccess(owner: boolean, key: { expiresAt: Date | null; chat: string | null } | null, now: Date): HouseChatAccess {
+  if (owner) return "owner";
+  if (!key || (key.expiresAt && key.expiresAt <= now)) return "locked";
+  if (!key.expiresAt) return "friend";
+  if (key.chat === "in") return "tenant";
+  return key.chat === "asked" ? "asked" : key.chat === "no" ? "declined" : "none";
+}
+
+/** May read and speak in the house chat. */
+export const inHouseChat = (a: HouseChatAccess) => a === "owner" || a === "friend" || a === "tenant";
+
+/** When a tenant who was turned down may ask again (null: right now). */
+export function chatAskAgainAt(askedAt: Date | null, now: Date): Date | null {
+  if (!askedAt) return null;
+  const at = new Date(askedAt.getTime() + HOUSE.chatAskHours * 3_600_000);
+  return at > now ? at : null;
+}

@@ -5,6 +5,7 @@ import {
   cityName,
   cleanHouseName,
   housePrice,
+  houseRoom,
   isHousePlot,
   sellBackPrice,
   upgradeCost,
@@ -53,17 +54,17 @@ type Pos = {
 };
 
 /** The house plot the hero stands on, or null. */
-function plotHere(c: Pos): { city: CityKey; x: number; y: number } | null {
+export function plotHere(c: Pos): { city: CityKey; x: number; y: number } | null {
   if (!c.inCity || c.insideMine) return null;
   const city = cityOf(c);
   return isHousePlot(city, c.x, c.y) ? { city, x: c.x, y: c.y } : null;
 }
 
-const where = (p: { city: string; x: number; y: number }) =>
+export const where = (p: { city: string; x: number; y: number }) =>
   `${cityName(p.city as CityKey)} [${formatCoords(p.x, p.y)}]`;
 
 /** Keys that still open the door (a tenant's ends after a week). */
-const liveKey = (now: Date) => ({
+export const liveKey = (now: Date) => ({
   OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
 });
 
@@ -485,6 +486,7 @@ export async function houseAction(request: Request) {
         boughtAt: null,
       });
       await tx.houseKey.deleteMany({ where: { houseId: owned.id } });
+      await tx.chatMessage.deleteMany({ where: { room: houseRoom(owned.id) } });
       await saveCharacter(tx, character, { gold: { increment: back } });
       return [
         `You sell the house back to ${cityName(plot.city)} for ${back} gold.`,
@@ -722,6 +724,7 @@ async function buy(
       if (ok.count !== 1)
         throw new Refuse("The house changed hands — look again.");
       await tx.houseKey.deleteMany({ where: { houseId: owned.id } });
+      await tx.chatMessage.deleteMany({ where: { room: houseRoom(owned.id) } });
       await tx.character.update({
         where: { id: owned.ownerId! },
         data: { gold: { increment: price } },
@@ -760,6 +763,7 @@ async function buy(
     await tx.houseItem.deleteMany({ where: { houseId: row.id } });
     await tx.elixir.deleteMany({ where: { place: row.id } });
     await tx.houseKey.deleteMany({ where: { houseId: row.id } });
+    await tx.chatMessage.deleteMany({ where: { room: houseRoom(row.id) } });
     return [
       `You buy the house in ${where(plot)} for ${price} gold. Welcome home!`,
     ];

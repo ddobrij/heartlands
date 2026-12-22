@@ -41,7 +41,7 @@ function Gold({ n }: { n: number }) {
 }
 
 /** Lines one hero said in a row sit together under one name. */
-function bySpeaker(messages: ChatData["messages"]) {
+export function bySpeaker(messages: ChatData["messages"]) {
   const groups: ChatData["messages"][] = [];
   for (const m of messages) {
     const last = groups.at(-1);
@@ -52,7 +52,7 @@ function bySpeaker(messages: ChatData["messages"]) {
 }
 
 /** A hero's own colour for the round token beside their words. */
-const hueOf = (name: string) => ([...name].reduce((h, ch) => (h * 31 + ch.codePointAt(0)!) % 9973, 7) * 137) % 360;
+export const hueOf = (name: string) => ([...name].reduce((h, ch) => (h * 31 + ch.codePointAt(0)!) % 9973, 7) * 137) % 360;
 
 /** The talk at the tables: in the tavern itself, and to read from anywhere in Info. */
 export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Props & { onSay?: () => void; /** Standing in the tavern: one can always speak. */ here?: boolean }) {

@@ -482,7 +482,7 @@ model ChatMessage {
   authorId  String
   author    Character @relation(fields: [authorId], references: [id], onDelete: Cascade)
   text      String
-  /// "tavern" (spoken in the tavern) or "bath" (the Bathhouse, from anywhere).
+  /// "tavern" (spoken in the tavern), "bath" (the Bathhouse, from anywhere), "clan:<id>" or "house:<id>" (inside that house).
   room      String    @default("tavern")
   createdAt DateTime  @default(now())
 
@@ -697,6 +697,9 @@ model HouseKey {
   characterId String
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   expiresAt   DateTime?
+  /// A tenant in the house chat: null (never asked), "asked", "in" or "no" (declined or removed). Friends are always in.
+  chat        String?
+  chatAskedAt DateTime?
   createdAt   DateTime  @default(now())
 
   @@unique([houseId, characterId])
