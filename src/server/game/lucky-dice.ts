@@ -7,7 +7,7 @@ import { rollChance, serverRng } from "./rng";
 /**
  * Dice with the hero's luck added to the FIRST chance rolled — the success of the craft or the find.
  * Later rolls (a new skill point, …) stay plain, so luck never speeds up skills.
- * Make a fresh one for every action.
+ * Make a fresh one for every action; for many tries in one action use luckyTries.
  */
 export function luckyRng(luck: number): Rng {
   if (luck <= 0) return serverRng;
@@ -22,3 +22,8 @@ export function luckyRng(luck: number): Rng {
   };
 }
 
+
+/** Many tries of one craft in a single action: luck helps every one of them. Skill growth must roll its own plain dice. */
+export function luckyTries(luck: number): Pick<Rng, "chance"> {
+  return { chance: (percent) => luckyRng(luck).chance(percent) };
+}

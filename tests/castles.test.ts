@@ -89,6 +89,16 @@ describe("lucky dice", () => {
     expect(firstHits).toBeGreaterThan(secondHits);
   });
 
+  it("helps every try when many are made at once", async () => {
+    const { luckyTries } = await import("@/server/game/lucky-dice");
+    const dice = luckyTries(50);
+    let hits = 0;
+    for (let i = 0; i < 1000; i++) if (dice.chance(1)) hits++; // 1% + 50 = 51%; with luck on the first try only, about 10
+    expect(hits).toBeGreaterThan(350);
+    expect(hits).toBeLessThan(650);
+    expect(luckyTries(50).chance(0)).toBe(false);
+  });
+
   it("clan members travel to their castle for 1 stamina, as to a house, in every language", () => {
     expect(CASTLE_TRAVEL_STAMINA).toBe(1);
     for (const line of [

@@ -10,7 +10,7 @@ import { NotEnough, countsText, giveItems, saveCharacter, takeItems, type Counts
 import { ONE_OF_A_KIND, canSet, combineChance, gemOf, setStats, meltArtifacts, readTries, setChance, tableWork, wearOf, wearRefusal, breakdownOf } from "./jewels";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
-import { luckyRngFor } from "./luck";
+import { luckyRngFor, luckyTriesFor } from "./luck";
 import { boosted, canSign, carveChance, isLetter, runesFor, setSkillUpChance, signChance, signLevel, signSkillUpChance, signatureOf, sigFor, titleWord } from "./runes";
 import { RUNECRAFT, runeKey } from "@/content/runes";
 import { GATHERING } from "@/content/gathering";
@@ -54,7 +54,7 @@ const isKey = (k: unknown): k is ItemKey => typeof k === "string" && Object.hasO
  * picked at random. All the parts for all the tries must be in the bag, even when most of them stay whole.
  */
 async function workAtTable(character: Loaded, r: Recipe, tries: number) {
-  const lucky = await luckyRngFor(character);
+  const lucky = await luckyTriesFor(character);
   const grown: string[] = [];
   const skill = grower(character, "jewelcraft", "Jewelcraft", grown);
   const parts = Object.keys(r.parts) as ItemKey[];
@@ -275,7 +275,7 @@ export async function artifact(request: Request) {
 
 /** Carve a letter-rune from a rune stone, or sign a clean piece with a word. */
 async function runework(character: Loaded, body: Record<string, unknown>, tries: number) {
-  const lucky = await luckyRngFor(character);
+  const lucky = await luckyTriesFor(character);
   const log: string[] = [];
   let data: Record<string, unknown> = {};
   let take: Partial<Record<ItemKey, number>> = {};
