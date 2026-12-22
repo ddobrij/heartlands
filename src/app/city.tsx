@@ -1,5 +1,6 @@
 "use client";
 
+import { CityIcon } from "./city-icon";
 import { HeroNameField } from "./hero-name-field";
 // Which screen each city building has; the bank, parcels, chat rooms and teleport are here.
 
@@ -561,7 +562,7 @@ export function Teleport({ c, busy, act, messages }: Props) {
             onClick={() => act("/api/world/teleport", { city: k })}
             disabled={busy || c.stamina < TELEPORT_STAMINA || !!c.insideMine}
           >
-            » {CITY_DEFS[k].name}{" "}
+            <CityIcon city={k} size="1.9em" />» {CITY_DEFS[k].name}{" "}
             <span className="text-zinc-500">
               [{formatCoords(CITY_DEFS[k].x, CITY_DEFS[k].y)}]
             </span>

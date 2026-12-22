@@ -8,8 +8,9 @@ import { useState } from "react";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { CAPITAL, CITY_DEFS, TELEPORT_STAMINA, isCityKey, type CityKey } from "@/content/world";
 import { cityOf, formatCoords } from "@/server/game/world";
+import { CityIcon } from "./city-icon";
 import type { Props } from "./city";
-import { Desk, INK, Parchment, RealmDrawing, Town, TreasureScrap } from "./map-art";
+import { Desk, INK, Parchment, RealmDrawing, TreasureScrap } from "./map-art";
 import { Icon } from "./ui";
 
 /** Nearest first; the capital needs no map. */
@@ -22,6 +23,9 @@ const ROWS = Array.from({ length: Math.ceil(FOR_SALE.length / 2) }, (_, i) => FO
 /** Where a city's name stands on the chart, so that no two names meet. */
 const NAME_ABOVE: CityKey[] = ["elmswatch", "greyhollow", "duskmoor"];
 const NAME_SIDE: Partial<Record<CityKey, string>> = { duskmoor: "left-0.5", ironreach: "right-0.5" };
+
+/** A city whose map is not bought yet: faded, like an old pencil sketch. */
+const NOT_BOUGHT = { filter: "grayscale(1) sepia(0.45)", opacity: 0.6 };
 
 const HAND = { fontFamily: "Georgia, 'Noto Serif', 'Times New Roman', serif" };
 
@@ -94,7 +98,10 @@ export function Cartographer({ c, busy, act, messages }: Props) {
       <div className="flex flex-col gap-3 rounded-xl border border-sky-600/60 bg-gradient-to-b from-sky-950/80 to-zinc-950/40 p-3">
         <div>
           <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="font-bold text-zinc-100">{city.name}</span>
+            <span className="flex items-center gap-2 font-bold text-zinc-100">
+              <CityIcon city={k} size={30} />
+              <span>{city.name}</span>
+            </span>
             <span className="text-xs text-zinc-400 tabular-nums">[{formatCoords(city.x, city.y)}]</span>
           </p>
           {k === here ? (
@@ -188,6 +195,7 @@ export function Cartographer({ c, busy, act, messages }: Props) {
                 <span className="flex min-w-0 flex-col">
                   <span className="font-bold text-zinc-100 tabular-nums">[{formatCoords(m.x, m.y)}]</span>
                   <span className="text-xs text-zinc-400">
+                    {isCityKey(m.city) && <CityIcon city={m.city} className="mr-1" />}
                     <span>{isCityKey(m.city) ? CITY_DEFS[m.city].name : m.city}</span>
                     {" · "}
                     <span>{`until ${new Date(m.expiresAt).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}</span>
@@ -219,7 +227,7 @@ export function Cartographer({ c, busy, act, messages }: Props) {
                 className="absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
                 style={{ left: `${(city.x + 300) / 6}%`, top: `${(300 - city.y) / 6}%`, color: INK, boxShadow: on ? "0 0 0 2px #a3261b" : undefined, background: on ? "#f7ebcb" : undefined }}
               >
-                <Town owned={owns(k)} className="w-5.5" />
+                <CityIcon city={k} size={26} style={owns(k) ? undefined : NOT_BOUGHT} />
                 {k === here && (
                   <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border border-white" style={{ background: "#a3261b" }} />
                 )}
@@ -239,11 +247,11 @@ export function Cartographer({ c, busy, act, messages }: Props) {
             <span>You are here</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <Town owned className="w-4.5" />
+            <CityIcon city="elmswatch" size={20} />
             <span>Map is yours</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <Town owned={false} className="w-4.5" />
+            <CityIcon city="elmswatch" size={20} style={NOT_BOUGHT} />
             <span>Not bought yet</span>
           </span>
         </div>
@@ -269,7 +277,10 @@ export function Cartographer({ c, busy, act, messages }: Props) {
                         on ? "border-amber-400 bg-sky-950/80" : "border-sky-900/60 bg-sky-950/25 hover:border-sky-600"
                       }`}
                     >
-                      <span className="text-[13px] leading-tight font-bold text-zinc-100">{CITY_DEFS[k].name}</span>
+                      <span className="flex items-center gap-1.5 text-[13px] leading-tight font-bold text-zinc-100">
+                        <CityIcon city={k} size={26} />
+                        <span>{CITY_DEFS[k].name}</span>
+                      </span>
                       <span className="text-zinc-500 tabular-nums">[{formatCoords(CITY_DEFS[k].x, CITY_DEFS[k].y)}]</span>
                       <span className="mt-auto pt-0.5 text-[13px]">
                         {owns(k) ? <span className="text-emerald-400">✓ bought</span> : <Price value={CITY_DEFS[k].mapPrice} poor={c.gold < CITY_DEFS[k].mapPrice} />}

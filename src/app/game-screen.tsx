@@ -1,5 +1,6 @@
 "use client";
 
+import { CityIcon, cityOnTile } from "./city-icon";
 import { useForumSeen } from "./forum-seen";
 import { useChatFresh } from "./chat-seen";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import {
   STAMINA_REGEN_SECONDS,
   STAMINA_REST_CAP,
   isCityKey,
+  type CityKey,
 } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import {
@@ -694,13 +696,13 @@ function TileIcon({ tile }: { tile: ReturnType<typeof describeTile> }) {
     castle?: string;
     house?: boolean;
     mine?: string;
-    city?: string;
-    capital?: boolean;
+    city?: CityKey;
     title?: string;
     river?: boolean;
     herbs?: boolean;
     trees?: boolean;
   };
+  if (t.city && !t.building) return <CityIcon city={t.city} size="2em" />;
   const name = t.building
     ? BUILDING_ICON[t.building]
     : t.castle
@@ -709,11 +711,9 @@ function TileIcon({ tile }: { tile: ReturnType<typeof describeTile> }) {
         ? UI_ICON.house
         : t.mine
           ? UI_ICON.mine
-          : t.city || t.capital
-            ? UI_ICON.city
-            : t.title === "Proving Grounds"
-              ? UI_ICON.arena
-              : null;
+          : t.title === "Proving Grounds"
+            ? UI_ICON.arena
+            : null;
   if (!name) return null;
   return <Icon name={name} size="1.6em" className="text-amber-300" />;
 }
@@ -1050,7 +1050,8 @@ function Here({
           tone="go"
           className="w-full py-3"
         >
-          🏰 Enter {tile.title}
+          <CityIcon city={tile.city} size="1.9em" className="mr-2" style={{ verticalAlign: "-0.55em" }} />
+          <span>{`Enter the city of ${tile.title}`}</span>
         </Btn>
       )}
       {tile.building === "gate" && (
@@ -1538,9 +1539,9 @@ function cellSymbol(
   if (x === ARENA.x && y === ARENA.y) return { s: "Ω", cls: "text-red-400 font-bold" };
   if (TRAINER_TILES.has(`${x}:${y}`)) return { s: "!", cls: "text-yellow-300 font-bold" };
   if (traderAt(x, y)) return { s: "$", cls: "text-lime-400 font-bold" };
+  const city = cityOnTile(x, y);
+  if (city) return { s: "■", cls: "text-amber-400", city };
   const tile = worldTile(x, y);
-  if (tile.capital || CITIES.some((c) => c.x === x && c.y === y))
-    return { s: "■", cls: "text-amber-400" };
   if (tile.mine) return { s: "◆", cls: "text-sky-400" };
   if (tile.castle) return { s: "♜", cls: "text-stone-300" };
   if (tile.landmark) return { s: "✦", cls: "text-violet-400" };
@@ -1559,10 +1560,10 @@ function MiniMap({ pos, mark }: { pos: Pos; mark: string }) {
   for (let dy = MAP_RADIUS; dy >= -MAP_RADIUS; dy--) {
     const cells = [];
     for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
-      const cell: { s: string; cls: string; icon?: string } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
+      const cell: { s: string; cls: string; icon?: string; city?: CityKey } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
       cells.push(
         <span key={dx} className={`inline-block w-4 text-center ${cell.cls}`}>
-          {cell.icon ? <Icon name={cell.icon} size="0.95em" className="align-[-0.1em]" /> : cell.s}
+          {cell.city ? <CityIcon city={cell.city} size="1.4em" className="-mx-1 -my-1" style={{ verticalAlign: "-0.1em" }} /> : cell.icon ? <Icon name={cell.icon} size="0.95em" className="align-[-0.1em]" /> : cell.s}
         </span>,
       );
     }
@@ -1603,6 +1604,7 @@ function WorldList({ pos }: { pos: Pos }) {
       <div>
         <h2 className="font-bold">World map</h2>
         <p>
+          <CityIcon city="hearthmere" className="mr-1.5" />
           {CAPITAL_NAME}{" "}
           <span className="text-zinc-500">[0N / 0E] {dist(0, 0)} steps</span>
         </p>
@@ -1683,6 +1685,7 @@ function WorldList({ pos }: { pos: Pos }) {
         <h2 className="font-bold">Other cities</h2>
         {CITIES.map((city) => (
           <p key={city.name}>
+            <CityIcon city={city.key} className="mr-1.5" />
             {city.name}{" "}
             <span className="text-zinc-500">
               [{formatCoords(city.x, city.y)}] {dist(city.x, city.y)} steps
@@ -1693,7 +1696,7 @@ function WorldList({ pos }: { pos: Pos }) {
       <p className="text-xs text-zinc-500">
         The world map is 600 × 600; the capital is its centre [0, 0]. The
         further from it, the stronger the monsters. Legend: @ you (or your
-        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper; masteries: ⛧ Hexlord, ☾ Starseer, ‡ Nightblade, ♞ Ironknight, ☯︎ Duskwarden, ☀︎ Truthseeker, ♰ Bonelord, ⚰︎ Soulbinder, ж Pitfighter, ᛟ Spiritcaller, ➶ Pathfinder, ϟ Stormcaller), ■ building or city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
+        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper; masteries: ⛧ Hexlord, ☾ Starseer, ‡ Nightblade, ♞ Ironknight, ☯︎ Duskwarden, ☀︎ Truthseeker, ♰ Bonelord, ⚰︎ Soulbinder, ж Pitfighter, ᛟ Spiritcaller, ➶ Pathfinder, ϟ Stormcaller), ■ building, a little castle of its own for every city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
       </p>
     </div>
   );

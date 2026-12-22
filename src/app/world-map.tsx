@@ -4,7 +4,7 @@
 // Names are drawn as page text over the canvas, so the translator can reach them.
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { CITY_DEFS, PLACES, WORLD_LIMIT } from "@/content/world";
+import { CITY_DEFS, PLACES, WORLD_LIMIT, type CityKey } from "@/content/world";
 import { LANDMARKS } from "@/content/ahead";
 import { ARENA } from "@/content/arena";
 import { CASTLES } from "@/content/castles";
@@ -13,6 +13,7 @@ import { EDGE, MONSTERS, WILD_ZONES } from "@/content/monsters";
 import { CLASSES, MASTERIES, UNBINDER } from "@/content/classes";
 import { TRADER_GROUPS } from "@/content/quests";
 import { formatCoords, worldTile } from "@/server/game/world";
+import { CityIcon } from "./city-icon";
 import { Btn } from "./ui";
 
 const SIZE = WORLD_LIMIT * 2 + 1;
@@ -105,7 +106,7 @@ function kinds(): Uint8Array {
 }
 
 type Kind = "city" | "mine" | "arena" | "castle" | "landmark" | "trainer" | "trader" | "glade" | "grove" | "nuts";
-type Mark = { x: number; y: number; name: string; kind: Kind };
+type Mark = { x: number; y: number; name: string; kind: Kind; city?: CityKey };
 
 const KIND_STYLE: Record<Kind, string> = {
   city: "bg-amber-400",
@@ -134,7 +135,7 @@ const KIND_LABEL: Record<Kind, string> = {
 };
 
 function marks(): Mark[] {
-  const list: Mark[] = Object.values(CITY_DEFS).map((c) => ({ x: c.x, y: c.y, name: c.name, kind: "city" }));
+  const list: Mark[] = (Object.keys(CITY_DEFS) as CityKey[]).map((city) => ({ x: CITY_DEFS[city].x, y: CITY_DEFS[city].y, name: CITY_DEFS[city].name, kind: "city", city }));
   for (const p of PATCHES) list.push({ x: p.x, y: p.y, name: p.name, kind: p.kind });
   for (const p of PLACES) list.push({ x: p.x, y: p.y, name: p.name, kind: "mine" });
   list.push({ x: ARENA.x, y: ARENA.y, name: ARENA.name, kind: "arena" });
@@ -439,8 +440,8 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
     }
   };
 
-  // Names show for cities always, for the rest once you zoom in.
-  const showName = (m: Mark) => m.kind === "city" || m.kind === "arena" || m.kind === "nuts" || z >= 6;
+  // Cities and the arena always show their names (above); the rest once you zoom in.
+  const showName = (m: Mark) => m.kind === "nuts" || z >= 6;
   const me = toScreen(you.x, you.y);
 
   return (
@@ -490,6 +491,22 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
                   <span
                     className="absolute whitespace-nowrap text-[11px] font-bold leading-none text-red-300 [text-shadow:0_0_3px_#000,0_0_3px_#000]"
                     style={{ left: big / 2 + 3, top: big / 2 - 4 }}
+                  >
+                    {m.name}
+                  </span>
+                </div>
+              );
+            }
+            if (m.city) {
+              // Far away the castle stands on its tile, so the arena and "You" do not hide it; close up it fills the tile.
+              const big = Math.max(22, Math.min(z * 1.6, 44));
+              const up = z >= 14 ? big / 2 : big * 0.8;
+              return (
+                <div key={`${m.kind}-${m.name}`} className="absolute" style={{ left: p.left, top: p.top }}>
+                  <CityIcon city={m.city} size={big} className="absolute max-w-none drop-shadow-[0_0_2px_#000]" style={{ left: -big / 2, top: -up }} />
+                  <span
+                    className="absolute text-[11px] leading-none font-bold whitespace-nowrap text-zinc-100 [text-shadow:0_0_3px_#000,0_0_3px_#000]"
+                    style={{ left: big / 2 + 1, top: big / 2 - up - 5 }}
                   >
                     {m.name}
                   </span>
@@ -547,7 +564,7 @@ export function WorldMap({ you }: { you: { x: number; y: number } }) {
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400">
         {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
           <span key={k} className="flex items-center gap-1">
-            <span className={`inline-block h-2 w-2 rounded-full ${KIND_STYLE[k]}`} />
+            {k === "city" ? <CityIcon city="hearthmere" size={16} /> : <span className={`inline-block h-2 w-2 rounded-full ${KIND_STYLE[k]}`} />}
             {KIND_LABEL[k]}
           </span>
         ))}

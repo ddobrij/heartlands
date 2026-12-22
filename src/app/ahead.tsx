@@ -3,6 +3,7 @@
 // What's ahead: the roadmap, places that open later, the class tree,
 // raid bosses and the top heroes. All of it is visible from day one.
 
+import { CityIcon } from "./city-icon";
 import { HeroLink } from "./hero-page";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -83,7 +84,8 @@ function Places() {
       <p className="font-bold">Cities (open: buy their maps at the Cartographer)</p>
       {CITIES.map((c) => (
         <p key={c.name} className="text-zinc-400">
-          ■ {c.name} <span className="text-zinc-500">[{formatCoords(c.x, c.y)}]</span>
+          <CityIcon city={c.key} className="mr-1.5" />
+          {c.name} <span className="text-zinc-500">[{formatCoords(c.x, c.y)}]</span>
         </p>
       ))}
     </div>

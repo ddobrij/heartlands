@@ -8,6 +8,7 @@ import { HOUSE, isHousePlot } from "@/content/houses";
 import { CITY_DEFS, type CityKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
+import { CityIcon } from "./city-icon";
 import { getJson } from "./lib/api";
 import { WornNote } from "./city";
 import { HeroNameField } from "./hero-name-field";
@@ -387,7 +388,7 @@ export function HomeRoads({
             onClick={() => act("/api/house", { action: "home", id: h.id })}
             disabled={busy || c.stamina < HOUSE.homeStamina || !!c.insideMine}
           >
-            » ⌂ Home: {h.name ?? CITY_DEFS[h.city].name}{" "}
+            <CityIcon city={h.city} size="1.9em" />» ⌂ Home: {h.name ?? CITY_DEFS[h.city].name}{" "}
             <span className="text-zinc-500">
               [{CITY_DEFS[h.city].name}, {formatCoords(h.x, h.y)}] · level{" "}
               {h.level}
@@ -403,7 +404,7 @@ export function HomeRoads({
               onClick={() => act("/api/house", { action: "home", id: k.id })}
               disabled={busy || c.stamina < HOUSE.homeStamina || !!c.insideMine}
             >
-              » 🔑 {k.name ?? `${k.owner}'s house`}{" "}
+              <CityIcon city={k.city} size="1.9em" />» 🔑 {k.name ?? `${k.owner}'s house`}{" "}
               <span className="text-zinc-500">
                 [{CITY_DEFS[k.city].name}, {formatCoords(k.x, k.y)}]
                 {k.until ? ` · until ${day(k.until)}` : ""}

@@ -94,6 +94,7 @@
   height: 1lh;
 }
 .act-icon > span { margin: 0; color: var(--act-mark); }
+.act-icon:has(> .city-icon) { width: 1.9em; }
 .act:disabled .act-mark, .act:disabled .act-icon { opacity: 0.45; }
 
 @media (hover: hover) {

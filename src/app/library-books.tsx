@@ -2,6 +2,7 @@
 
 // Library books about classes, spells, runes and sets, experience, shops and places.
 
+import { CityIcon } from "./city-icon";
 import { H, P, Small } from "./library-ui";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { ALCHEMY } from "@/content/alchemy";
@@ -423,6 +424,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       <H>Cities</H>
       {CITIES.map((c) => (
         <Small key={c.key}>
+          <CityIcon city={c.key} className="mr-1.5" />
           {c.name} {at(c.x, c.y)}
         </Small>
       ))}

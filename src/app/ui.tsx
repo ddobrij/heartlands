@@ -3,6 +3,7 @@
 "use client";
 
 import { Children, createContext, isValidElement, useContext, useState, type ReactNode } from "react";
+import { CityIcon } from "./city-icon";
 
 /** Takes you straight back to the main game screen; null on the main screen itself. */
 export const GoHome = createContext<(() => void) | null>(null);
@@ -16,7 +17,7 @@ type Mark = "»" | "«" | "⌂";
  */
 function readLink(children: ReactNode): { mark: Mark | null; icon: ReactNode; words: ReactNode[] } {
   const kids = Children.toArray(children);
-  const icon = isValidElement(kids[0]) && kids[0].type === Icon ? kids.shift() : null;
+  const icon = isValidElement(kids[0]) && (kids[0].type === Icon || kids[0].type === CityIcon) ? kids.shift() : null;
   const first = kids[0];
   const m = typeof first === "string" ? /^\s*([»«⌂])\s*/.exec(first) : null;
   if (!m) return { mark: null, icon, words: kids };

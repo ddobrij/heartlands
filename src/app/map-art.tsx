@@ -190,21 +190,6 @@ export function RealmDrawing({ from, to }: { from: { x: number; y: number }; to:
   );
 }
 
-/** A walled town. Bought: inked and painted; not yet: only a pencil outline. */
-export function Town({ owned, className = "" }: { owned: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 28 24" aria-hidden className={className}>
-      <g stroke={owned ? INK : "#6e4a22"} strokeWidth="1.4" strokeLinejoin="round" strokeDasharray={owned ? undefined : "2.4 1.8"}>
-        <path d="M4 22V11H10V22M18 22V11H24V22" fill={owned ? "#f7ebcb" : "#e6d2a0"} />
-        <path d="M9 22V8H19V22Z" fill={owned ? "#f7ebcb" : "#e6d2a0"} />
-        <path d="M2.5 11L7 5L11 11ZM17 11L21 5L25.5 11Z" fill={owned ? "#c4532f" : "#e6d2a0"} />
-        <path d="M7.5 8L14 1L20.5 8Z" fill={owned ? "#a3361f" : "#e6d2a0"} />
-        <path d="M12 22V17Q14 14.5 16 17V22" fill={owned ? INK : "none"} />
-      </g>
-    </svg>
-  );
-}
-
 /** The scrap of a treasure map: from the gate, past hills and a brook, to the cross. */
 export function TreasureScrap({ sold }: { sold: boolean }) {
   return (
