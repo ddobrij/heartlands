@@ -1516,6 +1516,7 @@ export const RU: Dict = {
   "New on the forum": "Новое на форуме",
   "New on the forum: {0}": "Новое на форуме: {0}",
   "To the bottom": "Вниз страницы",
+  "To the top": "Наверх страницы",
   "Zander": "Судак",
   "Zinc Ore": "Цинковая руда",
   "+{0}% spell strength per point": "+{0}% к силе заклинаний за очко",

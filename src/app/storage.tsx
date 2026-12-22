@@ -414,7 +414,7 @@ export function Storage({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* The house chest and the bank vault can grow long: a ↓ key jumps to the end. */}
+      {/* The house chest and the bank vault can grow long: a ↓ key jumps to the end, then ↑ back to the top. */}
       <ScrollDown />
       <div className="flex gap-1 rounded-xl border border-zinc-800 bg-zinc-900/60 p-1" role="tablist">
         {tab("kept", "🗄", keptTitle, keptCount, pieces(kept))}

@@ -1516,6 +1516,7 @@ export const ES: Dict = {
   "New on the forum": "Novedades en el foro",
   "New on the forum: {0}": "Novedades en el foro: {0}",
   "To the bottom": "Al final de la página",
+  "To the top": "Al principio de la página",
   "Zander": "Lucioperca",
   "Zinc Ore": "Mineral de zinc",
   "+{0}% spell strength per point": "+{0}% de fuerza de hechizo por punto",
