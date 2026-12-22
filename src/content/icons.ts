@@ -661,6 +661,10 @@ export const UI_ICON = {
   gear: "broadsword",
   scroll: "scroll-unfurled",
   ahead: "crystal-ball",
+  letter: "envelope",
+  tavern: "beer-stein",
+  ignore: "death-skull",
+  ratings: "laurel-crown",
 } as const;
 
 export type UiIcon = keyof typeof UI_ICON;

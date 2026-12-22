@@ -70,32 +70,36 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
         <>
           <h2 className="font-bold">Info</h2>
           <Menu>
-            <Act onClick={() => setPage({ kind: "forum" })}>» Forum</Act>
+            <Act onClick={() => setPage({ kind: "forum" })}><Icon name={UI_ICON.talk} />» Forum</Act>
             <Act onClick={() => setPage({ kind: "mail" })}>
+              <Icon name={UI_ICON.letter} />
               » Mail{unreadMail > 0 && <span className="text-amber-400"> ({unreadMail} new)</span>}
             </Act>
-            <Act onClick={() => setPage({ kind: "library" })}>» Library</Act>
-            <Act onClick={() => setPage({ kind: "section", section: "news" })}>» Game news</Act>
+            <Act onClick={() => setPage({ kind: "library" })}><Icon name={UI_ICON.library} />» Library</Act>
+            <Act onClick={() => setPage({ kind: "section", section: "news" })}><Icon name={UI_ICON.scroll} />» Game news</Act>
             <Act onClick={() => setPage({ kind: "section", section: "help" })}>
+              <Icon name={UI_ICON.settings} />
               » Report a problem <span className="text-zinc-500">(forum: Help)</span>
             </Act>
           </Menu>
           <Menu>
-            <Act onClick={() => setPage({ kind: "friends" })}>» Friends</Act>
-            <Act onClick={() => setPage({ kind: "ignore" })}>» Ignore list</Act>
+            <Act onClick={() => setPage({ kind: "friends" })}><Icon name={UI_ICON.health} />» Friends</Act>
+            <Act onClick={() => setPage({ kind: "ignore" })}><Icon name={UI_ICON.ignore} />» Ignore list</Act>
           </Menu>
           <Menu>
             <Act onClick={() => setPage({ kind: "chat" })}>
+              <Icon name={UI_ICON.tavern} />
               » <span className={answers > 0 ? "font-bold text-yellow-300" : undefined}>Tavern chat</span>{" "}
               {answers > 0 ? <span className="font-bold text-yellow-300">(answered you: {answers})</span> : <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>}
             </Act>
             <Act onClick={() => setPage({ kind: "clan" })}>
+              <Icon name={UI_ICON.clan} />
               » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}
               {clanFresh > 0 && <span className="text-sky-400"> (✉ {clanFresh} new)</span>}
             </Act>
-            <Act onClick={() => setPage({ kind: "online" })}>» Online</Act>
-            <Act onClick={() => setPage({ kind: "top" })}>» Top heroes</Act>
-            <Act onClick={() => setPage({ kind: "ratings" })}>» Ratings: crafters and classes</Act>
+            <Act onClick={() => setPage({ kind: "online" })}><Icon name={UI_ICON.character} />» Online</Act>
+            <Act onClick={() => setPage({ kind: "top" })}><Icon name={UI_ICON.top} />» Top heroes</Act>
+            <Act onClick={() => setPage({ kind: "ratings" })}><Icon name={UI_ICON.ratings} />» Ratings: crafters and classes</Act>
           </Menu>
         </>
       )}
