@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { GEAR, type GearKind } from "@/content/smithing";
 import { bonusText, gemOf, isUnique, setStats, wornStats } from "@/server/game/jewels";
+import { signatureBonus } from "@/server/game/runes";
 import { SPELLS, scrollSpell, spellText, type SpellDef } from "@/content/spells";
 
 export type Loot = { key: string } | { gear: { kind: string; name: string; power: number; level: number; durability: number } };
@@ -101,7 +102,16 @@ export function GearCard({ g, level }: { g: GearInfo; level: number }) {
       )}
       {!!g.tempered && <Row label="Tempered">{`+${g.tempered}`}</Row>}
       {!!g.poison && <Row label="Poison">{g.poison}</Row>}
-      {g.signature && <Row label="Runes">{g.signature}</Row>}
+      {g.signature && (
+        <>
+          <Row label="Runes">
+            <span data-notr>{g.signature}</span>
+          </Row>
+          <Row label="Signature bonus">
+            <span className="text-emerald-300">{bonusText(signatureBonus(g.signature))}</span>
+          </Row>
+        </>
+      )}
       {g.maker && <Row label="Made by">{g.maker}</Row>}
     </div>
   );

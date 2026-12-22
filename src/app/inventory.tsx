@@ -18,6 +18,7 @@ import { KindChips, type KindChoice } from "./kind-filter";
 import { BagMeter } from "./bag-meter";
 import { useNameMatch } from "./translator";
 import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
+import { signatureBonus } from "@/server/game/runes";
 import { STAT_LABEL } from "@/content/jewels";
 
 /** Whether the first-aid kit is folded; remembered on this device. */
@@ -140,6 +141,7 @@ export function Inventory({
             <>
               {GEAR[g.kind as GearKind] && <span>{STAT_LABEL[GEAR[g.kind as GearKind].stat]}</span>} +{g.power} · <span>{`level ${g.level}`}</span>
               {g.gems.length > 0 && <span className="text-violet-400"> · ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
+              {g.signature && <span className="text-violet-400"> · ◆ <span>{bonusText(signatureBonus(g.signature))}</span></span>}
               {g.poison > 0 && <span className="text-lime-400"> · ☠ {`poison ${g.poison}`}</span>}
               {broken && <span className="font-semibold text-rose-400"> · broken</span>}
             </>

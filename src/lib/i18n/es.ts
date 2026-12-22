@@ -3221,6 +3221,7 @@ export const ES: Dict = {
   "Found on": "Encontrado en",
   "Materials": "Materiales",
   "Signed by": "Firmado por",
+  "Signature bonus": "Bonificación de la firma",
   "Stones set by": "Piedras engastadas por",
   "Status": "Estado",
   "in the bag": "en la bolsa",

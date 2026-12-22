@@ -14,6 +14,7 @@ import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
 import { bonusText, isUnique, setStats, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
+import { signatureBonus, signatureOf } from "@/server/game/runes";
 
 type GearView = CharacterView["gear"][number];
 type ItemView = CharacterView["items"][number];
@@ -78,6 +79,7 @@ export function GearDetails({ g, heroLevel, onClose, where = "in the bag" }: { g
   /** One of a kind: given by the realm's keepers, never dropped. */
   const unique = extra && !found && !isRareGearName(g.name);
   const worn = g.durability / Math.max(1, g.maxDurability);
+  const sig = signatureOf(g.signature);
   return (
     <Card onClose={onClose}>
       <Row label="Type">{def?.label ?? g.kind}</Row>
@@ -128,6 +130,25 @@ export function GearDetails({ g, heroLevel, onClose, where = "in the bag" }: { g
           </Row>
         );
       })}
+      {sig && (
+        <>
+          <Row label="Runes" tone="text-violet-300">
+            <span data-notr>{sig.word}</span>
+          </Row>
+          <Row label="Signature bonus" tone="text-violet-300">
+            {bonusText(signatureBonus(sig.word))
+              .split(", ")
+              .map((p, k) => (
+                <span key={k}>
+                  {k > 0 && ", "}
+                  <span>{p}</span>
+                </span>
+              ))}
+            {/* Class and newcomers' words do not work for everyone: their description says for whom. */}
+            {(sig.cls || sig.maxLevel) && <span className="block text-xs text-zinc-400">{sig.description}</span>}
+          </Row>
+        </>
+      )}
       {extra && !found ? (
         <Row label="Origin">{g.metals}</Row>
       ) : found ? (

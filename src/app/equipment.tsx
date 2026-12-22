@@ -9,6 +9,7 @@ import { GEAR_ICON, UI_ICON, itemIcon } from "@/content/icons";
 import { SPELLS, type SpellKey } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { bonusText, isUnique, wearRefusal, wornStats } from "@/server/game/jewels";
+import { signatureBonus } from "@/server/game/runes";
 import { Act, Icon } from "./ui";
 
 type Act_ = (url: string, body?: unknown) => Promise<boolean>;
@@ -141,6 +142,7 @@ function GearLine({ g, c }: { g: Gear; c: CharacterView }) {
         {`${GEAR[g.kind as GearKind]?.stat} +${g.power} · level ${g.level} · ${g.durability}/${g.maxDurability}`}
       </span>
       {g.gems.length > 0 && <span className="text-xs text-violet-400"> ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
+      {g.signature && <span className="text-xs text-violet-400"> ◆ <span>{bonusText(signatureBonus(g.signature))}</span></span>}
       {g.poison > 0 && <span className="text-xs text-lime-400"> ☠ {g.poison}</span>}
       {g.level > c.level && <span className="text-xs text-zinc-500"> (from level {g.level})</span>}
     </>

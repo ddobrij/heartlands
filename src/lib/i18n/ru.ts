@@ -3216,6 +3216,7 @@ export const RU: Dict = {
   "Found on": "Найдено на",
   "Materials": "Материалы",
   "Signed by": "Подпись",
+  "Signature bonus": "Бонус подписи",
   "Stones set by": "Камни вставил",
   "Status": "Состояние",
   "in the bag": "в сумке",
