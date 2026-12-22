@@ -22,6 +22,7 @@ import { ThingCatalog } from "./thing-catalog";
 import { H, P } from "./library-ui";
 import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
 import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
+import { TavernTalk } from "./tavern";
 import { ClanPage } from "./clan";
 import { Online } from "./hero";
 import { Top } from "./ahead";
@@ -119,7 +120,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
         <Contacts kind={page.kind === "friends" ? "friend" : "ignore"} onWrite={(to) => setPage({ kind: "mail", to })} />
       )}
       {page.kind === "bath" && <ChatRoom room="bath" busy={props.busy} act={props.act} />}
-      {page.kind === "chat" && <ChatRoom room="tavern" busy={props.busy} act={props.act} />}
+      {page.kind === "chat" && <TavernTalk {...props} />}
       {page.kind === "clan" && <ClanPage {...props} />}
       {page.kind === "clanchat" && (
         <>

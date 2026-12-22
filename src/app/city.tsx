@@ -302,14 +302,14 @@ export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
   return { chat, text, setText, say };
 }
 
-/** A chat room: the tavern chat (spoken in the tavern) or the Bathhouse (from anywhere). */
+/** A chat room: the clan's or the Bathhouse, spoken from anywhere. The tavern has its own look: TavernTalk. */
 export function ChatRoom({
   room,
   hero,
   busy,
   act,
 }: {
-  room: "tavern" | "bath" | "clan";
+  room: "bath" | "clan";
   /** Who reads the clan chat: reading it clears this hero's blue clan mark. */
   hero?: string;
   busy: boolean;
@@ -324,32 +324,22 @@ export function ChatRoom({
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">
-        {room === "bath"
-          ? "The Bathhouse"
-          : room === "clan"
-            ? "Clan chat"
-            : "Tavern chat"}
+        {room === "bath" ? "The Bathhouse" : "Clan chat"}
       </h2>
-      {chat.data?.canSpeak === false ? (
-        <p className="text-sm text-zinc-500">
-          You can read from here. To speak, come to The Copper Kettle [1N / 2E].
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Field
-            value={text}
-            onChange={setText}
-            placeholder="Say something"
-            max={CITY.chatLength}
-          />
-          <Smileys
-            onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))}
-          />
-          <Act onClick={say} disabled={busy || !text.trim()}>
-            » Say
-          </Act>
-        </div>
-      )}
+      <div className="flex flex-col gap-2">
+        <Field
+          value={text}
+          onChange={setText}
+          placeholder="Say something"
+          max={CITY.chatLength}
+        />
+        <Smileys
+          onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))}
+        />
+        <Act onClick={say} disabled={busy || !text.trim()}>
+          » Say
+        </Act>
+      </div>
       {chat.error && <p className="text-red-400">{chat.error.message}</p>}
       {chat.data?.messages.length === 0 && (
         <p className="text-zinc-500">Quiet here. Say hello!</p>

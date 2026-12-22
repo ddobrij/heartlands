@@ -19,14 +19,14 @@ const POWER = {
 
 const PLANK = { background: "linear-gradient(#8a5a30, #5d3a1c)" };
 
-function Heading({ title, note }: { title: string; note: string }) {
+function Heading({ title, note }: { title: string; note?: string }) {
   return (
     <div>
       <h3 className="flex items-center gap-2 font-bold text-amber-300">
         <span>{title}</span>
         <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-amber-700/70 to-transparent" />
       </h3>
-      <p className="text-xs text-zinc-500">{note}</p>
+      {note && <p className="text-xs text-zinc-500">{note}</p>}
     </div>
   );
 }
@@ -54,17 +54,90 @@ function bySpeaker(messages: ChatData["messages"]) {
 /** A hero's own colour for the round token beside their words. */
 const hueOf = (name: string) => ([...name].reduce((h, ch) => (h * 31 + ch.codePointAt(0)!) % 9973, 7) * 137) % 360;
 
-export function Tavern({ c, busy, act, messages }: Props) {
-  /** Where the last answer belongs: at the bar or at the tables. */
-  const [from, setFrom] = useState<"bar" | "tables">("bar");
+/** The talk at the tables: in the tavern itself, and to read from anywhere in Info. */
+export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Props & { onSay?: () => void; /** Standing in the tavern: one can always speak. */ here?: boolean }) {
   const { chat, text, setText, say } = useChat("tavern", act);
+  /** An answer shows only after something was said here. */
+  const [said, setSaid] = useState(false);
+  const mute = !here && chat.data?.canSpeak === false;
 
   const speak = (e: FormEvent) => {
     e.preventDefault();
     if (busy || !text.trim()) return;
-    setFrom("tables");
+    setSaid(true);
+    onSay?.();
     void say();
   };
+
+  return (
+    <section className="flex flex-col gap-3">
+      <Heading title={here ? "At the tables" : "Tavern chat"} note={mute ? undefined : "Everyone in every tavern hears you."} />
+      {mute ? (
+        <p className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5 text-sm text-zinc-400">You can read from here. To speak, come to The Copper Kettle [1N / 2E].</p>
+      ) : (
+        <form onSubmit={speak} className="flex flex-col gap-2 rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5">
+          <div className="flex gap-2">
+            <input
+              value={text}
+              maxLength={CITY.chatLength}
+              placeholder="Say something"
+              onChange={(e) => setText(e.target.value)}
+              className="min-w-0 flex-1 rounded-lg border border-amber-900/70 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+            />
+            <button type="submit" disabled={busy || !text.trim()} className="rounded-lg border border-amber-500 bg-amber-950 px-3 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
+              Say
+            </button>
+          </div>
+          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
+        </form>
+      )}
+      {said && messages}
+      {chat.error && <p className="text-red-400">{chat.error.message}</p>}
+      {chat.data?.messages.length === 0 && <p className="text-zinc-500">Quiet here. Say hello!</p>}
+      <div className="flex flex-col gap-3">
+        {bySpeaker(chat.data?.messages ?? []).map((group) => {
+          const { id, name, level, tag } = group[0];
+          const mine = name === c.name;
+          return (
+            <div key={id} className={`flex items-start gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+              <span
+                aria-hidden
+                data-notr
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#8a5a30] font-bold"
+                style={{ background: `hsl(${hueOf(name)} 38% 32%)`, color: "#fff" }}
+              >
+                {[...name][0]?.toUpperCase()}
+              </span>
+              <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
+                <p className="max-w-full text-sm break-words">
+                  <ClanTag tag={tag} />
+                  <span data-notr className={`font-bold ${mine ? "text-amber-300" : "text-sky-400"}`}>
+                    {name}
+                  </span>
+                  <span className="text-zinc-500">[{level}]</span>
+                </p>
+                {group.map((m) => (
+                  <p
+                    key={m.id}
+                    className={`max-w-full rounded-xl border px-3 py-1.5 break-words ${
+                      mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/60" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/60"
+                    }`}
+                  >
+                    <span className="text-zinc-200">{m.text}</span> <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
+                  </p>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function Tavern({ c, busy, act, messages }: Props) {
+  /** The last answer came from the bar (the tables show their own). */
+  const [bar, setBar] = useState(true);
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,7 +167,7 @@ export function Tavern({ c, busy, act, messages }: Props) {
                   type="button"
                   disabled={busy || c.gold < d.price}
                   onClick={() => {
-                    setFrom("bar");
+                    setBar(true);
                     void act("/api/tavern", { drink: k });
                   }}
                   className="flex flex-col items-center gap-0.5 rounded-t-xl border border-amber-900/60 bg-amber-950/25 px-1 pt-2 pb-2 text-center text-xs transition hover:border-amber-600 active:scale-[0.97] active:bg-amber-950/70 disabled:opacity-45"
@@ -116,67 +189,10 @@ export function Tavern({ c, busy, act, messages }: Props) {
           </div>
           <div aria-hidden className="h-2.5 rounded-b" style={PLANK} />
         </div>
-        {from === "bar" && messages}
+        {bar && messages}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <Heading title="At the tables" note="Everyone in every tavern hears you." />
-        <form onSubmit={speak} className="flex flex-col gap-2 rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5">
-          <div className="flex gap-2">
-            <input
-              value={text}
-              maxLength={CITY.chatLength}
-              placeholder="Say something"
-              onChange={(e) => setText(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-amber-900/70 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
-            />
-            <button type="submit" disabled={busy || !text.trim()} className="rounded-lg border border-amber-500 bg-amber-950 px-3 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
-              Say
-            </button>
-          </div>
-          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
-        </form>
-        {from === "tables" && messages}
-        {chat.error && <p className="text-red-400">{chat.error.message}</p>}
-        {chat.data?.messages.length === 0 && <p className="text-zinc-500">Quiet here. Say hello!</p>}
-        <div className="flex flex-col gap-3">
-          {bySpeaker(chat.data?.messages ?? []).map((group) => {
-            const { id, name, level, tag } = group[0];
-            const mine = name === c.name;
-            return (
-              <div key={id} className={`flex items-start gap-2 ${mine ? "flex-row-reverse" : ""}`}>
-                <span
-                  aria-hidden
-                  data-notr
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#8a5a30] font-bold"
-                  style={{ background: `hsl(${hueOf(name)} 38% 32%)`, color: "#fff" }}
-                >
-                  {[...name][0]?.toUpperCase()}
-                </span>
-                <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-                  <p className="max-w-full text-sm break-words">
-                    <ClanTag tag={tag} />
-                    <span data-notr className={`font-bold ${mine ? "text-amber-300" : "text-sky-400"}`}>
-                      {name}
-                    </span>
-                    <span className="text-zinc-500">[{level}]</span>
-                  </p>
-                  {group.map((m) => (
-                    <p
-                      key={m.id}
-                      className={`max-w-full rounded-xl border px-3 py-1.5 break-words ${
-                        mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/60" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/60"
-                      }`}
-                    >
-                      <span className="text-zinc-200">{m.text}</span> <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                    </p>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <TavernTalk c={c} busy={busy} act={act} messages={!bar && messages} onSay={() => setBar(false)} here />
     </div>
   );
 }
