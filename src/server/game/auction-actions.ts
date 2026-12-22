@@ -4,6 +4,7 @@ import { ITEMS, type ItemKey } from "@/content/items";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
+import { storedGearView } from "./character-view";
 import { positiveInt } from "./city";
 import { NotEnough, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
 import { loadAction } from "./load";
@@ -83,7 +84,8 @@ export async function getAuctions() {
         bid: l.bid,
         minBid: minBid(l),
         endsAt: l.endsAt.toISOString(),
-        gear: g ? { kind: g.kind, power: g.power, level: g.level, durability: g.durability, maxDurability: g.maxDurability } : null,
+        item: l.item,
+        gear: g ? storedGearView(g) : null,
       };
     }),
   });

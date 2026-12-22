@@ -2,28 +2,33 @@
 
 // The auction house, inside Market Row: bid, buy out, open your own auctions.
 
-import { KindChips, useKindFilter } from "./kind-filter";
-import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
-import { getJson } from "./lib/api";
 import type { Props } from "./city";
-import { Act, Divider } from "./ui";
+import { KindChips, useKindFilter } from "./kind-filter";
+import { getJson } from "./lib/api";
+import { Tab } from "./ui";
+import { OwnInHand, OwnTray, cardOf, factsOf, iconOf, kindOf, nameOf, ownGoods, type Goods } from "./wares";
+import { Bench, Coins, Do, Empty, GoldBox, Heading, Part, Small, Stepper, Ware } from "./workshop";
 
-type AuctionLot = {
+type AuctionLot = Goods & {
   id: string;
   seller: string;
   mine: boolean;
   leading: boolean;
-  name: string;
   quantity: number;
   startPrice: number;
   buyout: number | null;
   bid: number | null;
   minBid: number;
   endsAt: string;
-  gear: { kind: string; power: number; level: number; durability: number; maxDurability: number } | null;
+};
+
+type Room = Pick<Props, "c" | "busy"> & {
+  send: (body: unknown) => Promise<boolean>;
+  here: (at: string) => ReactNode;
+  setAt: (at: string | null) => void;
 };
 
 function timeLeft(iso: string) {
@@ -33,159 +38,286 @@ function timeLeft(iso: string) {
   return h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : "less than a minute";
 }
 
-function Num({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+/** The price at the end of a line, and what it means. */
+function Standing({ l }: { l: AuctionLot }) {
   return (
-    <input
-      inputMode="numeric"
-      value={value}
-      onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ""))}
-      placeholder={placeholder}
-      className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5"
-    />
+    <>
+      <Coins gold={l.bid ?? l.startPrice} />
+      <span className={`text-[11px] ${l.leading ? "font-bold text-emerald-400" : "text-zinc-400"}`}>{l.leading ? "you lead" : l.bid === null ? "no bids yet" : "highest bid"}</span>
+    </>
   );
 }
 
-export function Auction({ c, busy, act }: Omit<Props, "messages">) {
+function Notes({ l, c }: { l: AuctionLot; c: Props["c"] }) {
+  return (
+    <>
+      <span>{factsOf(l, c)}</span>
+      {!l.mine && (
+        <span>
+          <span>Seller</span> <span data-notr>{l.seller}</span>
+        </span>
+      )}
+      <span className="text-indigo-300">{`ends in ${timeLeft(l.endsAt)}`}</span>
+    </>
+  );
+}
+
+export function Auction({ c, busy, act, here, setAt }: Pick<Props, "c" | "busy" | "act"> & Pick<Room, "here" | "setAt">) {
   const queryClient = useQueryClient();
   const lots = useQuery({ queryKey: ["auction"], queryFn: () => getJson<{ lots: AuctionLot[] }>("/api/auction"), refetchInterval: 30_000 });
-  const [bids, setBids] = useState<Record<string, string>>({});
-  const [pick, setPick] = useState("");
-  const [qty, setQty] = useState("");
-  const [start, setStart] = useState("");
-  const [buyout, setBuyout] = useState("");
-  const [hours, setHours] = useState<number>(CITY.auctionHours[1]);
-  const doAct = async (body: unknown) => {
-    const ok = await act("/api/auction", body);
-    queryClient.invalidateQueries({ queryKey: ["auction"] });
-    return ok;
+  const [side, setSide] = useState<"all" | "mine">("all");
+  if (lots.isPending) return <Empty>Loading…</Empty>;
+  if (lots.isError) return <p className="text-sm text-red-400">{lots.error.message}</p>;
+  const mine = lots.data.lots.filter((l) => l.mine);
+  const others = lots.data.lots.filter((l) => !l.mine);
+  const room: Room = {
+    c,
+    busy,
+    here,
+    setAt,
+    send: async (body) => {
+      const ok = await act("/api/auction", body);
+      void queryClient.invalidateQueries({ queryKey: ["auction"] });
+      return ok;
+    },
   };
-  const all = lots.data?.lots ?? [];
-  const mine = all.filter((l) => l.mine);
-  const others = all.filter((l) => !l.mine);
-  const gear = c.gear.filter((g) => !g.equipped && !g.listed);
-  const filter = useKindFilter();
-  const pickKeys = [...c.items.map((i) => i.key), ...gear.map(() => GEAR_KEY)];
-  const shownItems = filter.kind === "gear" ? [] : filter.keep(c.items, (i) => i.key);
-  const shownGear = filter.kind === "all" || filter.kind === "gear" || !pickKeys.some((k) => k !== GEAR_KEY && filter.kind === itemKind(k)) ? gear : [];
-  const item = c.items.find((i) => `i:${i.key}` === pick);
-  const piece = gear.find((g) => `g:${g.id}` === pick);
-  const fee = Math.max(1, Math.floor((Number(start || 0) * CITY.auctionFeePercent) / 100));
-
-  async function open() {
-    const body = {
-      action: "open",
-      start: Number(start),
-      buyout: buyout ? Number(buyout) : undefined,
-      hours,
-      ...(piece ? { gearId: piece.id } : { item: item?.key, quantity: Number(qty || item?.quantity || 1) }),
-    };
-    if (await doAct(body)) {
-      setPick("");
-      setQty("");
-      setStart("");
-      setBuyout("");
-    }
-  }
-
+  const go = (next: "all" | "mine") => () => {
+    setSide(next);
+    setAt(null);
+  };
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-xs text-zinc-500">
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex gap-5 text-sm">
+        <Tab on={side === "all"} onClick={go("all")}>
+          <span>Bidding</span> <span className="text-zinc-500">{others.length}</span>
+        </Tab>
+        <Tab on={side === "mine"} onClick={go("mine")}>
+          <span>Your auctions</span>{" "}
+          <span className="text-zinc-500">
+            {mine.length}/{CITY.auctionLotsPerSeller}
+          </span>
+        </Tab>
+      </div>
+      {side === "all" ? <Bidding {...room} lots={others} /> : <YourAuctions {...room} lots={mine} />}
+    </section>
+  );
+}
+
+function Bidding({ c, busy, lots, send, here, setAt }: Room & { lots: AuctionLot[] }) {
+  const filter = useKindFilter();
+  const [open, setOpen] = useState<string | null>(null);
+  const [bid, setBid] = useState("");
+  const [about, setAbout] = useState(false);
+  /** The auction acted on last: its answer moves to the top once the auction is over. */
+  const [last, setLast] = useState<string | null>(null);
+  const shown = filter.keep(lots, kindOf);
+  return (
+    <>
+      <p className="text-xs text-zinc-400">
         Bid on goods: when time runs out, the highest bid wins. Your gold is held while you lead; if someone outbids you, it goes back to
         your bank account. A buyout ends the auction at once.
       </p>
-      {lots.isLoading && <p className="text-zinc-500">Loading…</p>}
-      {lots.data && others.length === 0 && <p className="text-zinc-500">No auctions right now.</p>}
-      {others.map((l) => {
-        const amount = Number(bids[l.id] || l.minBid);
-        return (
-          <div key={l.id}>
-            <p>
-              {l.name} {!l.gear && <span className="text-zinc-500">×{l.quantity}</span>}{" "}
-              <span className="text-amber-400">{l.bid === null ? `start ${l.startPrice} g` : `bid ${l.bid} g`}</span>
-              {l.leading && <span className="text-emerald-400"> · you lead</span>}
-            </p>
-            <p className="text-xs text-zinc-500">
-              Seller {l.seller} · ends in {timeLeft(l.endsAt)}
-              {l.buyout !== null && ` · buyout ${l.buyout} g`}
-              {l.gear && ` · +${l.gear.power}, level ${l.gear.level}`}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Num value={bids[l.id] ?? ""} onChange={(v) => setBids({ ...bids, [l.id]: v })} placeholder={`${l.minBid}`} />
-              <Act onClick={() => doAct({ action: "bid", lotId: l.id, amount })} disabled={busy || amount < l.minBid}>
-                » Bid {amount} g
-              </Act>
-              {l.buyout !== null && (
-                <Act onClick={() => doAct({ action: "buyout", lotId: l.id })} disabled={busy}>
-                  » Buy now {l.buyout} g
-                </Act>
+      {last && !shown.some((l) => l.id === last && l.id === open) && here(last)}
+      {lots.length > 0 && <KindChips pills keys={lots.map(kindOf)} value={filter.kind} onChange={filter.setKind} />}
+      {lots.length === 0 && <Empty>No auctions right now.</Empty>}
+      <div className="flex flex-col gap-2">
+        {shown.map((l) => {
+          const isOpen = open === l.id;
+          const icon = iconOf(l);
+          const cap = l.buyout ?? CITY.maxPrice;
+          const least = Math.min(l.minBid, cap);
+          const amount = Number(bid || least);
+          // The leader's gold is already held: only the difference is paid.
+          const held = l.leading ? (l.bid ?? 0) : 0;
+          const doIt = (body: unknown) => async () => {
+            setAt(l.id);
+            setLast(l.id);
+            if (await send(body)) setBid("");
+          };
+          return (
+            <Ware
+              key={l.id}
+              icon={icon.name}
+              tint={icon.tint}
+              name={nameOf(l)}
+              count={l.gear ? undefined : l.quantity}
+              notes={<Notes l={l} c={c} />}
+              side={<Standing l={l} />}
+              open={isOpen}
+              onTap={() => {
+                setOpen(isOpen ? null : l.id);
+                setBid("");
+                setAbout(false);
+                setAt(null);
+              }}
+            >
+              {isOpen && (
+                <>
+                  {about ? (
+                    cardOf(l, c, () => setAbout(false))
+                  ) : (
+                    <div className="flex justify-end">
+                      <Small onClick={() => setAbout(true)}>What is it?</Small>
+                    </div>
+                  )}
+                  <GoldBox label="Your bid" value={bid} max={cap} placeholder={least.toLocaleString("en")} onChange={setBid} />
+                  {amount < least ? (
+                    <p className="text-sm text-rose-300">{`Bid at least ${least.toLocaleString("en")} gold.`}</p>
+                  ) : (
+                    amount - held > c.gold && <p className="text-sm text-rose-300">{`You are ${(amount - held - c.gold).toLocaleString("en")} gold short.`}</p>
+                  )}
+                  <Do disabled={busy || amount < least || amount - held > c.gold} onClick={doIt({ action: "bid", lotId: l.id, amount })}>
+                    <span className="inline-flex items-center gap-2.5">
+                      <span>Place a bid</span>
+                      <Coins gold={amount} />
+                    </span>
+                  </Do>
+                  {l.buyout !== null && (
+                    <Small disabled={busy || l.buyout - held > c.gold} onClick={doIt({ action: "buyout", lotId: l.id })}>
+                      <span className="inline-flex items-center gap-2.5">
+                        <span>Buy out at once</span>
+                        <Coins gold={l.buyout} />
+                      </span>
+                    </Small>
+                  )}
+                  {here(l.id)}
+                </>
               )}
-            </div>
-          </div>
-        );
-      })}
+            </Ware>
+          );
+        })}
+      </div>
+    </>
+  );
+}
 
-      <Divider />
-      <p className="font-bold">
-        Your auctions ({mine.length}/{CITY.auctionLotsPerSeller})
-      </p>
-      {mine.map((l) => (
-        <div key={l.id} className="flex flex-wrap items-center gap-x-3">
-          <span>
-            {l.name} {!l.gear && `×${l.quantity}`}{" "}
-            <span className="text-amber-400">{l.bid === null ? "no bids yet" : `bid ${l.bid} g`}</span>{" "}
-            <span className="text-xs text-zinc-500">ends in {timeLeft(l.endsAt)}</span>
-          </span>
-          {l.bid === null && (
-            <Act onClick={() => doAct({ action: "cancel", lotId: l.id })} disabled={busy}>
-              » Close
-            </Act>
-          )}
-        </div>
-      ))}
-      <p className="text-zinc-500">Open an auction. Fee: {CITY.auctionFeePercent}% of the start price, at least 1 gold, never returned.</p>
-      <KindChips keys={pickKeys} value={filter.kind} onChange={filter.setKind} />
-      <select value={pick} onChange={(e) => setPick(e.target.value)} className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1">
-        <option value="">— choose what to sell —</option>
-        {shownItems.map((i) => (
-          <option key={i.key} value={`i:${i.key}`}>
-            {i.name} ×{i.quantity}
-          </option>
-        ))}
-        {shownGear.map((g) => (
-          <option key={g.id} value={`g:${g.id}`}>
-            {g.name} +{g.power}
-          </option>
-        ))}
-      </select>
-      {(item || piece) && (
-        <div className="flex flex-col gap-2">
-          {item && (
-            <label className="flex items-center gap-2">
-              <span className="w-24 text-zinc-500">How many</span> <Num value={qty} onChange={setQty} placeholder={`${item.quantity}`} />
-            </label>
-          )}
-          <label className="flex items-center gap-2">
-            <span className="w-24 text-zinc-500">Start price</span> <Num value={start} onChange={setStart} placeholder="gold" />
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="w-24 text-zinc-500">Buyout</span> <Num value={buyout} onChange={setBuyout} placeholder="optional" />
-          </label>
-          <p>
-            <span className="text-zinc-500">Runs for: </span>
-            {CITY.auctionHours.map((h, i) => (
-              <span key={h}>
-                {i > 0 && " · "}
-                <Act onClick={() => setHours(h)} disabled={hours === h}>
-                  {h} h
-                </Act>
-              </span>
-            ))}
-          </p>
-          <Act onClick={open} disabled={busy || !Number(start) || c.gold < fee}>
-            » Open the auction (fee {fee} g)
-          </Act>
-        </div>
+function YourAuctions({ c, busy, lots, send, here, setAt }: Room & { lots: AuctionLot[] }) {
+  const goods = ownGoods(c, false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [n, setN] = useState(1);
+  const [start, setStart] = useState("");
+  const [buyout, setBuyout] = useState("");
+  const [hours, setHours] = useState<number>(CITY.auctionHours[1]);
+  const [about, setAbout] = useState(false);
+  const own = goods.find((g) => g.id === picked) ?? null;
+  const count = own ? Math.min(n, own.quantity) : 0;
+  const full = lots.length >= CITY.auctionLotsPerSeller;
+  const from = Number(start);
+  const fee = Math.max(1, Math.floor((from * CITY.auctionFeePercent) / 100));
+  const lowBuyout = buyout !== "" && Number(buyout) <= from;
+  return (
+    <>
+      {lots.length === 0 && <Empty>You have no auctions running.</Empty>}
+      <div className="flex flex-col gap-2">
+        {lots.map((l) => {
+          const icon = iconOf(l);
+          return (
+            <Ware
+              key={l.id}
+              icon={icon.name}
+              tint={icon.tint}
+              name={nameOf(l)}
+              count={l.gear ? undefined : l.quantity}
+              notes={<Notes l={l} c={c} />}
+              side={<Standing l={l} />}
+              open={open === l.id}
+              onTap={() => setOpen(open === l.id ? null : l.id)}
+            >
+              {l.buyout !== null && (
+                <p className="flex items-center justify-between gap-2 text-sm text-zinc-400">
+                  <span>Buyout</span>
+                  <Coins gold={l.buyout} />
+                </p>
+              )}
+              {l.bid === null ? (
+                <Small
+                  disabled={busy}
+                  onClick={() => {
+                    setAt("mine");
+                    void send({ action: "cancel", lotId: l.id });
+                  }}
+                >
+                  Close the auction
+                </Small>
+              ) : (
+                <p className="text-sm text-zinc-400">Someone has bid already. It runs to the end.</p>
+              )}
+            </Ware>
+          );
+        })}
+      </div>
+      {here("mine")}
+
+      <Heading title="Open an auction" note={`Fee: ${CITY.auctionFeePercent}% of the start price, at least 1 gold, never returned.`} />
+      {full ? (
+        <Empty>No room for another auction: wait until one ends.</Empty>
+      ) : (
+        <OwnTray
+          goods={goods}
+          picked={own?.id ?? null}
+          taken={count}
+          onPick={(id) => {
+            const next = id === own?.id ? null : goods.find((g) => g.id === id);
+            setPicked(next?.id ?? null);
+            setN(next?.quantity ?? 1);
+            setStart("");
+            setBuyout("");
+            setAbout(false);
+            setAt(null);
+          }}
+        />
       )}
-    </div>
+      {!full && own && (
+        <Bench awake>
+          <OwnInHand own={own} c={c} about={about} setAbout={setAbout} />
+          <Part>
+            {own.quantity > 1 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm text-zinc-400">How many?</span>
+                <Stepper value={count} min={1} max={own.quantity} onChange={setN} />
+              </div>
+            )}
+            <GoldBox label={count > 1 ? "Start price for all" : "Start price"} value={start} max={CITY.maxPrice} placeholder="0" onChange={setStart} />
+            <GoldBox label="Buyout" value={buyout} max={CITY.maxPrice} placeholder="optional" onChange={setBuyout} />
+            {lowBuyout && <p className="text-sm text-rose-300">The buyout price must be higher than the start price.</p>}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-zinc-400">Runs for</span>
+              <span className="flex gap-1.5" role="group">
+                {CITY.auctionHours.map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    aria-pressed={hours === h}
+                    onClick={() => setHours(h)}
+                    className={`h-10 rounded-lg border px-3 text-sm ${hours === h ? "border-amber-400 bg-indigo-900/60 font-bold text-amber-200" : "border-indigo-900 text-zinc-300 hover:border-indigo-500"}`}
+                  >
+                    {h === 1 ? "1 hour" : `${h} hours`}
+                  </button>
+                ))}
+              </span>
+            </div>
+            {from > 0 && fee > c.gold && <p className="text-sm text-rose-300">{`You are ${(fee - c.gold).toLocaleString("en")} gold short.`}</p>}
+            <Do
+              disabled={busy || from < 1 || lowBuyout || fee > c.gold}
+              onClick={async () => {
+                setAt("open");
+                if (await send({ action: "open", ...own.what, quantity: count, start: from, buyout: buyout ? Number(buyout) : undefined, hours })) setPicked(null);
+              }}
+            >
+              {from < 1 ? (
+                "Name your price"
+              ) : (
+                <span className="inline-flex items-center gap-2.5">
+                  <span>Open for a fee of</span>
+                  <Coins gold={fee} />
+                </span>
+              )}
+            </Do>
+          </Part>
+        </Bench>
+      )}
+      {here("open")}
+    </>
   );
 }

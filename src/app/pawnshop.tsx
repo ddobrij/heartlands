@@ -10,8 +10,7 @@ import { gearPawnPrice, pawnPrice } from "@/server/game/city";
 import type { Props } from "./city";
 import { GearDetails, ItemDetails } from "./item-details";
 import { KindChips, useKindFilter } from "./kind-filter";
-import { Icon } from "./ui";
-import { Bench, Do, Empty, Heading, Outcome, Part, Rack, Small, Stepper, Tabs, Tray, Workshop, useAnswer } from "./workshop";
+import { Bench, Coins, Do, Empty, Heading, Outcome, Part, Rack, Small, Stepper, Tabs, Tray, Workshop, useAnswer } from "./workshop";
 
 type Tab = "gear" | "things" | "elixirs";
 const TABS: [Tab, string, string][] = [
@@ -21,15 +20,6 @@ const TABS: [Tab, string, string][] = [
 ];
 
 type Room = Pick<Props, "c" | "busy" | "act"> & { here: (at: string) => ReactNode; setAt: (at: string | null) => void };
-
-function Coins({ gold }: { gold: number }) {
-  return (
-    <span className="font-bold whitespace-nowrap text-amber-300 tabular-nums">
-      <Icon name="two-coins" size="1em" className="mr-1" />
-      <span>{gold}</span>
-    </span>
-  );
-}
 
 export function Pawnshop({ c, busy, act, messages }: Props) {
   const gear = c.gear.some((g) => !g.equipped && !g.listed);

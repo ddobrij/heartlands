@@ -72,7 +72,7 @@ function Lvl({ n, hero }: { n: number; hero: number }) {
   return <span className={n > hero ? "font-semibold text-rose-400" : "text-zinc-300"}>{`lvl ${n}`}</span>;
 }
 
-function gearLine(g: GearView, hero: number, where: string, move: Mover["gear"]): Line {
+export function gearLine(g: GearView, hero: number, where: string, move: Mover["gear"]): Line {
   const def = GEAR[g.kind as GearKind];
   const broken = g.durability <= 0;
   const bonus = Object.keys(g.bonus).length > 0;
@@ -125,7 +125,7 @@ function itemLevel(key: string): number {
   return setStats(key)?.level ?? 0;
 }
 
-function itemFacts(i: StoredItem, hero: number, known: string[]): ReactNode {
+export function itemFacts(i: StoredItem, hero: number, known: string[]): ReactNode {
   const def = itemDef(i.key);
   const worn = wornStats(i.key);
   const gem = setStats(i.key);

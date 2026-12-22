@@ -320,9 +320,8 @@ export async function getMarket() {
         /** An elixir lot: "elixir" or "vial" (a poison vial). */
         elixir: e ? (e.poison > 0 ? "vial" : "elixir") : null,
         name: g ? g.name : e ? elixirName(e) : ITEMS[l.item as ItemKey]?.name ?? l.item ?? "?",
-        gear: g
-          ? { kind: g.kind, power: g.power, level: g.level, durability: g.durability, maxDurability: g.maxDurability, maker: g.maker }
-          : null,
+        /** Everything about the piece, so the buyer sees its stones, runes and wear before paying. */
+        gear: g ? storedGearView(g) : null,
       };
     }),
   });

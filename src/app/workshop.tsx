@@ -4,7 +4,8 @@
 // things, the bench with the work in hand. One way of working for all (tap a thing, choose how
 // many, press the button), and a look of its own for each master. No pictures, only light and stuff:
 // velvet at the Jeweller's, iron and embers at the Forge, steam at the Alchemist's, planks at the
-// Bowyer's, stitched leather at the Tanner's, green baize behind brass bars at the Pawnshop.
+// Bowyer's, stitched leather at the Tanner's, green baize behind brass bars at the Pawnshop, a striped
+// awning and evening lanterns in Market Row.
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GEAR_ICON, itemIcon } from "@/content/icons";
@@ -18,6 +19,8 @@ type Look = {
   sign: string;
   light: string;
   flicker?: boolean;
+  /** A striped awning over the sign: its two cloths (the same in every theme, like real cloth). */
+  awning?: [string, string];
   /** A seam along the edge of leather. */
   seam?: string;
   edge: string;
@@ -234,6 +237,37 @@ const LOOKS = {
     fill: "bg-amber-400",
     answer: "border-amber-500/70",
   },
+  // A striped awning at dusk, lanterns lit over the stalls.
+  market: {
+    sign: "rounded-xl rounded-t-md border border-t-0 border-indigo-800/70 bg-indigo-950/50",
+    light: `radial-gradient(circle at 90% 34%, ${thin("amber-300", 34)}, transparent 30%), radial-gradient(circle at 64% 22%, ${thin("orange-400", 18)}, transparent 24%), radial-gradient(ellipse 90% 70% at 50% 118%, ${thin("indigo-500", 24)}, transparent 72%)`,
+    awning: ["#b23a34", "#f2e2c4"],
+    edge: "hidden",
+    title: "text-amber-200",
+    rule: "border-indigo-800/70",
+    tabs: "gap-1.5",
+    tab: "rounded-xl border",
+    tabOn: "border-amber-400 bg-indigo-900/60 font-bold text-amber-200",
+    tabOff: "border-indigo-900/70 bg-indigo-950/30 text-zinc-400 hover:border-indigo-600 hover:text-indigo-200",
+    heading: "text-indigo-200",
+    thread: "from-amber-500/60",
+    tray: "rounded-xl border border-indigo-900/70 bg-indigo-950/25",
+    tile: "rounded-xl border",
+    tileOn: "border-amber-400 bg-indigo-900/40",
+    tileOff: "border-indigo-900/60 bg-zinc-950/40 hover:border-indigo-500",
+    count: "rounded-full bg-amber-400",
+    bench: "rounded-xl border border-indigo-700/60 bg-gradient-to-b from-indigo-950/70 to-zinc-950/40",
+    main: "rounded-xl border border-amber-500 bg-amber-950 text-amber-200",
+    small: "rounded-lg border border-indigo-600 bg-indigo-950/70 text-indigo-100 hover:border-amber-400",
+    round: "rounded-full border border-indigo-600 bg-indigo-950/70 text-indigo-100",
+    box: "rounded-lg border border-indigo-800 focus:border-amber-400",
+    link: "text-indigo-300",
+    empty: "rounded-xl border border-dashed border-indigo-900",
+    hand: "rounded-xl border border-amber-600/60 bg-amber-950/25",
+    strong: "text-amber-200",
+    fill: "bg-amber-400",
+    answer: "border-amber-500/70",
+  },
 } satisfies Record<string, Look>;
 
 export type Master = keyof typeof LOOKS;
@@ -250,6 +284,7 @@ export function Workshop({ master, name, words, skills, children }: { master: Ma
         <header className={`relative isolate overflow-hidden ${look.sign}`}>
           <div aria-hidden className={`absolute inset-0 -z-10 ${look.flicker ? "tp-pulse" : ""}`} style={{ backgroundImage: look.light }} />
           {look.seam && <div aria-hidden className={`pointer-events-none absolute inset-1 border border-dashed ${look.seam}`} />}
+          {look.awning && <Awning cloth={look.awning} />}
           <div aria-hidden className={look.edge} />
           <div className="flex flex-col gap-2 p-3.5">
             <h2 className={`text-lg font-bold ${look.title}`}>{name}</h2>
@@ -267,6 +302,41 @@ export function Workshop({ master, name, words, skills, children }: { master: Ma
         {children}
       </div>
     </LookOf.Provider>
+  );
+}
+
+/** A striped awning with a scalloped edge: each stripe ends in its own half-circle. */
+function Awning({ cloth: [a, b] }: { cloth: [string, string] }) {
+  const mask = "linear-gradient(#000 0 0), radial-gradient(circle 12px at 12px 0, #000 96%, transparent)";
+  const size = "100% 11px, 24px 12px";
+  const place = "0 0, 0 10px";
+  const repeat = "no-repeat, repeat-x";
+  return (
+    <div
+      aria-hidden
+      className="h-[22px]"
+      style={{
+        backgroundImage: `linear-gradient(rgb(0 0 0 / 0.32), transparent 45%, rgb(0 0 0 / 0.16)), repeating-linear-gradient(90deg, ${a} 0 24px, ${b} 24px 48px)`,
+        maskImage: mask,
+        maskSize: size,
+        maskPosition: place,
+        maskRepeat: repeat,
+        WebkitMaskImage: mask,
+        WebkitMaskSize: size,
+        WebkitMaskPosition: place,
+        WebkitMaskRepeat: repeat,
+      }}
+    />
+  );
+}
+
+/** A price: the coins and the number. */
+export function Coins({ gold }: { gold: number }) {
+  return (
+    <span className="font-bold whitespace-nowrap text-amber-300 tabular-nums">
+      <Icon name="two-coins" size="1em" className="mr-1" />
+      <span>{gold.toLocaleString("en")}</span>
+    </span>
   );
 }
 
@@ -390,6 +460,68 @@ export function Rack({ pieces, picked, onPick }: {
         </button>
       ))}
     </div>
+  );
+}
+
+/** One thing on a stall: a line with its price. Tap it and it unfolds right there, so the eye never leaves it. */
+export function Ware({ icon, tint, name, count, notes, side, open, onTap, children }: {
+  icon: string;
+  tint: string;
+  name: string;
+  /** How many there are; nothing for a single piece. */
+  count?: number;
+  notes: ReactNode;
+  side: ReactNode;
+  open: boolean;
+  onTap: () => void;
+  children?: ReactNode;
+}) {
+  const look = useLook();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  }, [open]);
+  return (
+    <div ref={box} className={`scroll-my-4 transition-colors ${look.tile} ${open ? look.tileOn : look.tileOff}`}>
+      <button type="button" aria-expanded={open} onClick={onTap} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
+        <Icon name={icon} className={tint} size="1.8rem" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-sm leading-tight font-bold text-zinc-100">
+            <span>{name}</span>
+            {count !== undefined && <span className="font-normal whitespace-nowrap text-zinc-400 tabular-nums">{` ×${count}`}</span>}
+          </span>
+          <span className="flex flex-col text-xs leading-snug text-zinc-400">{notes}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end text-sm">{side}</span>
+      </button>
+      {open && <div className={`mx-3 flex flex-col gap-3 border-t py-3 ${look.rule}`}>{children}</div>}
+    </div>
+  );
+}
+
+/** A box for a price in gold. */
+export function GoldBox({ label, value, max, placeholder, onChange }: { label: string; value: string; max: number; placeholder?: string; onChange: (v: string) => void }) {
+  const look = useLook();
+  return (
+    <label className="flex items-center justify-between gap-2">
+      <span className="text-sm text-zinc-400">{label}</span>
+      <span className="relative">
+        <Icon name="two-coins" size="1.1rem" className="pointer-events-none absolute top-3 left-3 text-amber-300" />
+        <input
+          type="text"
+          inputMode="numeric"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
+            onChange(digits && String(Math.min(max, Number(digits))));
+          }}
+          className={`h-10 w-40 bg-zinc-950 pr-3 pl-9 text-right text-base font-bold text-zinc-100 tabular-nums placeholder:font-normal placeholder:text-zinc-500 focus:outline-none ${look.box}`}
+        />
+      </span>
+    </label>
   );
 }
 

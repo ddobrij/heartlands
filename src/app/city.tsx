@@ -5,7 +5,7 @@ import { HeroNameField } from "./hero-name-field";
 
 import { GearCard, ItemCard } from "./loot";
 import { KindChips, useKindFilter } from "./kind-filter";
-import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
+import { GEAR_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
@@ -24,11 +24,11 @@ import { markClanSeen } from "./clan-seen";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { Alchemist } from "./alchemy";
 import { Jeweller } from "./jeweller";
-import { Auction } from "./auction";
 import { GuildHall } from "./guild";
 import { HerbShop } from "./herbshop";
 import { HomeRoads } from "./house";
 import { CastleRoads } from "./castle";
+import { Market } from "./market";
 import { Pawnshop } from "./pawnshop";
 import { Storage } from "./storage";
 import { Field, when } from "./talk";
@@ -447,207 +447,6 @@ export function ElixirMover({
           {action}
         </Btn>
       </div>
-    </div>
-  );
-}
-
-// ---------- Market ----------
-
-type Lot = {
-  id: string;
-  seller: string;
-  mine: boolean;
-  price: number;
-  quantity: number;
-  item: string | null;
-  /** An elixir lot: "elixir" or "vial" (a poison vial). */
-  elixir: "elixir" | "vial" | null;
-  name: string;
-  gear: {
-    kind: string;
-    power: number;
-    level: number;
-    durability: number;
-    maxDurability: number;
-    maker: string;
-  } | null;
-};
-
-function Market({ c, busy, act, messages }: Props) {
-  const queryClient = useQueryClient();
-  const lots = useQuery({
-    queryKey: ["market"],
-    queryFn: () => getJson<{ lots: Lot[] }>("/api/market"),
-  });
-  const [tab, setTab] = useState<"buy" | "sell" | "auction">("buy");
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [amounts, setAmounts] = useState<Record<string, string>>({});
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["market"] });
-  const doAct = async (body: unknown) => {
-    if (await act("/api/market", body)) refresh();
-  };
-  const myLots = lots.data?.lots.filter((l) => l.mine) ?? [];
-  const forSale = lots.data?.lots.filter((l) => !l.mine) ?? [];
-  const sellableGear = c.gear.filter((g) => !g.equipped && !g.listed);
-  const lotKind = (l: Lot) => (l.elixir === "vial" ? VIAL_KEY : l.elixir ? ELIXIR_KEY : (l.item ?? GEAR_KEY));
-  // Things and elixirs (from the first-aid kit) to put on sale.
-  const sellRows = [
-    ...c.items.map((i) => ({ key: i.key, kind: i.key, name: i.name, quantity: i.quantity, what: { item: i.key } as Record<string, string> })),
-    ...c.elixirs.map((e) => ({ key: `e:${e.id}`, kind: e.poison > 0 ? VIAL_KEY : ELIXIR_KEY, name: e.name, quantity: e.quantity, what: { elixirId: e.id } as Record<string, string> })),
-  ];
-  const sellFilter = useKindFilter();
-  const buyFilter = useKindFilter();
-
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-bold">Market Row</h2>
-      <p>
-        <Act onClick={() => setTab("buy")} disabled={tab === "buy"}>
-          Buy
-        </Act>
-        {" · "}
-        <Act onClick={() => setTab("sell")} disabled={tab === "sell"}>
-          Sell ({myLots.length}/{CITY.maxLotsPerSeller})
-        </Act>
-        {" · "}
-        <Act onClick={() => setTab("auction")} disabled={tab === "auction"}>
-          Auction
-        </Act>
-      </p>
-      {messages}
-      {lots.isLoading && <p className="text-zinc-500">Loading…</p>}
-      {lots.error && <p className="text-red-400">{lots.error.message}</p>}
-
-      {tab === "auction" && <Auction c={c} busy={busy} act={act} />}
-      {tab === "buy" && (
-        <>
-          <p className="text-zinc-500">You have {c.gold} gold.</p>
-          {lots.data && forSale.length === 0 && (
-            <p className="text-zinc-500">Nobody is selling anything yet.</p>
-          )}
-          <KindChips keys={forSale.map(lotKind)} value={buyFilter.kind} onChange={buyFilter.setKind} />
-          {buyFilter.keep(forSale, lotKind).map((l) => {
-            const n = l.gear ? 1 : Number(amounts[l.id] || 1);
-            return (
-              <div key={l.id}>
-                <p>
-                  {l.name} <span className="text-zinc-500">×{l.quantity}</span>{" "}
-                  <span className="text-amber-400">
-                    {l.price} g{l.gear ? "" : " each"}
-                  </span>
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Seller {l.seller}
-                  {l.gear &&
-                    ` · +${l.gear.power}, level ${l.gear.level}, forged by ${l.gear.maker}`}
-                </p>
-                <div className="flex items-center gap-3">
-                  {!l.gear && (
-                    <Amount
-                      value={amounts[l.id] ?? ""}
-                      onChange={(v) => setAmounts({ ...amounts, [l.id]: v })}
-                      placeholder="1"
-                    />
-                  )}
-                  <Act
-                    onClick={() =>
-                      doAct({ action: "buy", lotId: l.id, quantity: n })
-                    }
-                    disabled={
-                      busy || n < 1 || n > l.quantity || n * l.price > c.gold
-                    }
-                  >
-                    » Buy for {n * l.price} g
-                  </Act>
-                </div>
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {tab === "sell" && (
-        <>
-          {myLots.map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center gap-x-3">
-              <span>
-                {l.name} ×{l.quantity}{" "}
-                <span className="text-amber-400">{l.price} g</span>
-              </span>
-              <Act
-                onClick={() => doAct({ action: "cancel", lotId: l.id })}
-                disabled={busy}
-              >
-                » Take back
-              </Act>
-            </div>
-          ))}
-          <Divider />
-          <p className="text-zinc-500">
-            Put on sale (price per piece). The gold goes to your bank account.
-          </p>
-          <KindChips keys={sellRows.map((i) => i.kind)} value={sellFilter.kind} onChange={sellFilter.setKind} />
-          {sellFilter.keep(sellRows, (i) => i.kind).map((i) => {
-            const price = Number(prices[i.key] || 0);
-            const n = Number(amounts[i.key] || i.quantity);
-            return (
-              <div
-                key={i.key}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1"
-              >
-                <span className="min-w-40">
-                  {i.name} <span className="text-zinc-500">×{i.quantity}</span>
-                </span>
-                <Amount
-                  value={amounts[i.key] ?? ""}
-                  onChange={(v) => setAmounts({ ...amounts, [i.key]: v })}
-                  placeholder={`${i.quantity}`}
-                />
-                <Amount
-                  value={prices[i.key] ?? ""}
-                  onChange={(v) => setPrices({ ...prices, [i.key]: v })}
-                  placeholder="price"
-                />
-                <Act
-                  onClick={() =>
-                    doAct({ action: "list", ...i.what, quantity: n, price })
-                  }
-                  disabled={busy || price < 1 || n < 1 || n > i.quantity}
-                >
-                  » Sell
-                </Act>
-              </div>
-            );
-          })}
-          {sellableGear.map((g) => {
-            const price = Number(prices[g.id] || 0);
-            return (
-              <div
-                key={g.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1"
-              >
-                <span className="min-w-40">
-                  {g.name} <span className="text-zinc-500">+{g.power}</span>
-                </span>
-                <Amount
-                  value={prices[g.id] ?? ""}
-                  onChange={(v) => setPrices({ ...prices, [g.id]: v })}
-                  placeholder="price"
-                />
-                <Act
-                  onClick={() => doAct({ action: "list", gearId: g.id, price })}
-                  disabled={busy || price < 1}
-                >
-                  » Sell
-                </Act>
-              </div>
-            );
-          })}
-          {sellRows.length === 0 && sellableGear.length === 0 && (
-            <p className="text-zinc-500">Nothing to sell.</p>
-          )}
-        </>
-      )}
     </div>
   );
 }
