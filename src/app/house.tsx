@@ -10,6 +10,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { cityOf, formatCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
 import { WornNote } from "./city";
+import { HeroNameField } from "./hero-name-field";
 import { HouseChat } from "./house-chat";
 import { Storage, type StoredItem } from "./storage";
 import { Act, Btn, Input, Menu, Section } from "./ui";
@@ -289,7 +290,7 @@ export function HousePanel({
               <p className="text-zinc-500">Nobody has a key.</p>
             )}
             <Row>
-              <Input value={guest} onChange={setGuest} placeholder="Hero's name" />
+              <HeroNameField value={guest} onChange={setGuest} className="min-w-0 flex-1" />
               <Btn
                 onClick={async () => (await doAct({ action: "give_key", name: guest })) && setGuest("")}
                 disabled={busy || !guest.trim() || h.freeKeys <= 0}
