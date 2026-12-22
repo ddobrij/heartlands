@@ -9,7 +9,7 @@ import { GEAR_ICON, UI_ICON, itemIcon } from "@/content/icons";
 import { SPELLS, type SpellKey } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { bonusText, isUnique, wearRefusal, wornStats } from "@/server/game/jewels";
-import { signatureBonus } from "@/server/game/runes";
+import { GearDetails, GearExtras } from "./item-details";
 import { Act, Icon } from "./ui";
 
 type Act_ = (url: string, body?: unknown) => Promise<boolean>;
@@ -127,7 +127,7 @@ export function Equipment({ c, busy, act, onBag }: { c: CharacterView; busy: boo
         })}
       </div>
 
-      {cell?.kind === "gear" && <GearSlotPanel c={c} slot={cell.slot} busy={busy} act={act} />}
+      {cell?.kind === "gear" && <GearSlotPanel c={c} slot={cell.slot} busy={busy} act={act} onClose={() => setOpen(null)} />}
       {cell?.kind === "art" && <ArtSlotPanel c={c} slot={cell.slot} busy={busy} act={act} />}
       {cell?.kind === "spells" && <SpellsPanel c={c} />}
     </div>
@@ -141,28 +141,33 @@ function GearLine({ g, c }: { g: Gear; c: CharacterView }) {
       <span className="text-xs text-zinc-500">
         {`${GEAR[g.kind as GearKind]?.stat} +${g.power} · level ${g.level} · ${g.durability}/${g.maxDurability}`}
       </span>
-      {g.gems.length > 0 && <span className="text-xs text-violet-400"> ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
-      {g.signature && <span className="text-xs text-violet-400"> ◆ <span>{bonusText(signatureBonus(g.signature))}</span></span>}
+      <span className="text-xs">
+        <GearExtras g={g} />
+      </span>
       {g.poison > 0 && <span className="text-xs text-lime-400"> ☠ {g.poison}</span>}
       {g.level > c.level && <span className="text-xs text-zinc-500"> (from level {g.level})</span>}
     </>
   );
 }
 
-function GearSlotPanel({ c, slot, busy, act }: { c: CharacterView; slot: GearSlot; busy: boolean; act: Act_ }) {
+function GearSlotPanel({ c, slot, busy, act, onClose }: { c: CharacterView; slot: GearSlot; busy: boolean; act: Act_; onClose: () => void }) {
   const on = c.gear.find((g) => g.equipped && slotOf(g.kind) === slot) ?? null;
   const fits = c.gear.filter((g) => !g.equipped && !g.listed && slotOf(g.kind) === slot);
   return (
     <div className="flex flex-col gap-1.5 rounded border border-zinc-700 p-2">
       <p className="text-amber-400">{SLOT_NAME[slot]}</p>
       {on ? (
-        <p>
-          <Icon name={GEAR_ICON[on.kind]} className="mr-1 text-emerald-300" />
-          <GearLine g={on} c={c} />{" "}
-          <Act onClick={() => act("/api/bag", { action: "takeoff", gear: [on.id] })} disabled={busy}>
-            take off
-          </Act>
-        </p>
+        <div>
+          <p>
+            <Icon name={GEAR_ICON[on.kind]} className="mr-1 text-emerald-300" />
+            <span className={on.durability <= 0 ? "text-red-400" : "text-zinc-100"}>{gearName(on)}</span>{" "}
+            <Act onClick={() => act("/api/bag", { action: "takeoff", gear: [on.id] })} disabled={busy}>
+              take off
+            </Act>
+          </p>
+          {/* The same full card as in the bag: nothing has to be taken off to read it. */}
+          <GearDetails g={on} heroLevel={c.level} onClose={onClose} />
+        </div>
       ) : (
         <p className="text-zinc-500">Nothing is worn here.</p>
       )}

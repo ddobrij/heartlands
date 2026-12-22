@@ -3169,6 +3169,7 @@ export const ES: Dict = {
   "The tree is down. A new one grows here in {0} s.": "El árbol ha caído. Aquí crecerá otro en {0} s.",
   "Your bag is full. Sell something or store it in the bank or at home.": "Tu bolsa está llena. Vende algo o guárdalo en el banco o en casa.",
   "Hide details": "Ocultar",
+  "One of a kind": "Única en su género",
   "Maps, stamina, health and the first steps.": "Mapas, aguante, salud y los primeros pasos.",
   "How blows, misses, criticals and running away work.": "Cómo funcionan los golpes, fallos, críticos y la huida.",
   "Every wild monster by distance, with its drops.": "Todos los monstruos salvajes por distancia, con su botín.",

@@ -3164,6 +3164,7 @@ export const RU: Dict = {
   "The tree is down. A new one grows here in {0} s.": "Дерево срублено. Новое вырастет здесь через {0} с.",
   "Your bag is full. Sell something or store it in the bank or at home.": "Сумка полна. Продайте что-нибудь или уберите в банк или домой.",
   "Hide details": "Скрыть",
+  "One of a kind": "Единственный в своём роде",
   "Maps, stamina, health and the first steps.": "Карты, выносливость, здоровье и первые шаги.",
   "How blows, misses, criticals and running away work.": "Как работают удары, промахи, криты и бегство.",
   "Every wild monster by distance, with its drops.": "Все дикие монстры по удалённости и их добыча.",

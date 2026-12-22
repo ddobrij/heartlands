@@ -70,6 +70,53 @@ function Pips({ n, tone }: { n: number; tone: string }) {
 export const METAL_TONE = { attack: "text-red-400", defense: "text-sky-400", any: "text-amber-300" } as const;
 const HERB_LABEL = { life: "Life", mana: "Mana", attack: "Attack", defense: "Defense", stamina: "Stamina", poison: "Poison" } as const;
 
+/** "Strength +200, Experience +100%", each part in its own span so that it is translated. */
+function BonusParts({ text }: { text: string }) {
+  return text.split(", ").map((p, k) => (
+    <span key={k}>
+      {k > 0 && ", "}
+      <span>{p}</span>
+    </span>
+  ));
+}
+
+/** Everything a piece gives besides its power, in one line: its own bonus, its gems with their stats, its signature. */
+export function GearExtras({ g }: { g: Pick<GearView, "bonus" | "gems" | "signature"> }) {
+  const own = bonusText(g.bonus);
+  const signed = bonusText(signatureBonus(g.signature));
+  return (
+    <>
+      {own && (
+        <span className="text-amber-300">
+          {" ◆ "}
+          <BonusParts text={own} />
+        </span>
+      )}
+      {g.gems.map((s, i) => {
+        const st = setStats(s.key);
+        return (
+          <span key={i} className="text-violet-400">
+            {" ◆ "}
+            <span>{s.name}</span>
+            {st && (
+              <>
+                {" "}
+                <span>{STAT_LABEL[st.stat]}</span> +{st.bonus}
+              </>
+            )}
+          </span>
+        );
+      })}
+      {signed && (
+        <span className="text-violet-400">
+          {" ◆ "}
+          <BonusParts text={signed} />
+        </span>
+      )}
+    </>
+  );
+}
+
 export function GearDetails({ g, heroLevel, onClose, where = "in the bag" }: { g: GearView; heroLevel: number; onClose: () => void; /** Where it lies when not worn: the bag, the vault, the chest. */ where?: string }) {
   const def = GEAR[g.kind as GearKind];
   const broken = g.durability <= 0;

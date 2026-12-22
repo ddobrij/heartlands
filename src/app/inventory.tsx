@@ -17,8 +17,7 @@ import { GEAR_KEY, itemKind } from "@/content/item-kinds";
 import { KindChips, type KindChoice } from "./kind-filter";
 import { BagMeter } from "./bag-meter";
 import { useNameMatch } from "./translator";
-import { GearDetails, ItemDetails, METAL_TONE } from "./item-details";
-import { signatureBonus } from "@/server/game/runes";
+import { GearDetails, GearExtras, ItemDetails, METAL_TONE } from "./item-details";
 import { STAT_LABEL } from "@/content/jewels";
 
 /** Whether the first-aid kit is folded; remembered on this device. */
@@ -140,8 +139,7 @@ export function Inventory({
           line: (
             <>
               {GEAR[g.kind as GearKind] && <span>{STAT_LABEL[GEAR[g.kind as GearKind].stat]}</span>} +{g.power} · <span>{`level ${g.level}`}</span>
-              {g.gems.length > 0 && <span className="text-violet-400"> · ◆ {g.gems.map((x) => x.name).join(", ")}</span>}
-              {g.signature && <span className="text-violet-400"> · ◆ <span>{bonusText(signatureBonus(g.signature))}</span></span>}
+              <GearExtras g={g} />
               {g.poison > 0 && <span className="text-lime-400"> · ☠ {`poison ${g.poison}`}</span>}
               {broken && <span className="font-semibold text-rose-400"> · broken</span>}
             </>
@@ -311,7 +309,8 @@ export function Inventory({
           </span>
           <div className="min-w-0 flex-1">
             <p className={`truncate text-sm font-semibold leading-tight ${r.color ?? ""}`}>{r.name}</p>
-            <p className="truncate text-[11px] leading-tight text-zinc-500">{r.line}</p>
+            {/* Gear may give many things: its line wraps, so no bonus is cut off. */}
+            <p className={`${r.gear ? "" : "truncate "}text-[11px] leading-tight text-zinc-500`}>{r.line}</p>
           </div>
           {r.quantity !== undefined && r.quantity > 1 && <span className="shrink-0 text-xs font-bold text-zinc-400">×{r.quantity}</span>}
           {!selecting && r.primary}
