@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { foodOf, foodText } from "@/content/food";
 import { BAG, bagSize } from "@/content/bag";
-import { NATURE, regrowSeconds } from "@/content/nature";
+import { NATURE, regrowSeconds, waitText } from "@/content/nature";
+import { ES } from "@/lib/i18n/es";
+import { RU } from "@/lib/i18n/ru";
+import { makeTranslator } from "@/lib/i18n/translate";
 import { ITEMS } from "@/content/items";
 
 describe("eating", () => {
@@ -47,5 +50,27 @@ describe("regrowth", () => {
     expect(regrowSeconds("herbs", 1000)).toBe(NATURE.herbRegrowMinSeconds);
     expect(regrowSeconds("herbs", 2000)).toBe(60);
     expect(regrowSeconds("wood", 1000)).toBe(1500);
+  });
+});
+
+describe("regrowth on the screen", () => {
+  it("shows seconds, so a few points of Herbalism are seen", () => {
+    expect(waitText(regrowSeconds("herbs", 10))).toBe("10 min");
+    expect(waitText(regrowSeconds("herbs", 22))).toBe("9 min 25 s");
+    expect(waitText(59)).toBe("59 s");
+  });
+  it("reads well in Russian and Spanish", () => {
+    const ru = makeTranslator(RU);
+    const es = makeTranslator(ES);
+    expect(ru("grows back in 9 min 25 s")).toBe("отрастёт через 9 мин 25 с");
+    expect(ru("grows back in 10 min")).toBe("отрастёт через 10 мин");
+    expect(ru("grows back in 45 s")).toBe("отрастёт через 45 с");
+    expect(es("grows back in 9 min 25 s")).toBe("vuelve a crecer en 9 min 25 s");
+    for (const line of ["The herbs here are picked. They grow back in", "The tree here is felled. A new one grows in", "The patch is bare now. It grows back in", "The tree is down. A new one grows here in"]) {
+      expect(ru(`${line} 9 min 25 s.`)).toMatch(/через 9 мин 25 с\.$/);
+      expect(ru(`${line} 25 min.`)).toMatch(/через 25 мин\.$/);
+      expect(ru(`${line} 45 s.`)).toMatch(/через 45 с\.$/);
+      expect(es(`${line} 9 min 25 s.`)).toMatch(/en 9 min 25 s\.$/);
+    }
   });
 });

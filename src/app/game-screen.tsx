@@ -40,7 +40,7 @@ import { Forge } from "./forge";
 import { Ahead } from "./ahead";
 import { HeroMenu } from "./hero";
 import { TREASURE } from "@/content/treasure";
-import { NATURE } from "@/content/nature";
+import { NATURE, waitText } from "@/content/nature";
 import type { Craft } from "@/content/smithing";
 import type { DisplayKey } from "@/content/display";
 import { MINES, SKILLS, type MineKey } from "@/content/gathering";
@@ -1365,7 +1365,7 @@ function WildAction({
     return (
       <p className="text-zinc-500">
         <Icon name={icon} className="mr-1" />
-        <span>{text}</span> <span>{`grows back in ${formatWait(grow)}`}</span>
+        <span>{text}</span> <span>{`grows back in ${waitText(grow)}`}</span>
       </p>
     );
   }

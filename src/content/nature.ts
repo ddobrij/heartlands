@@ -283,6 +283,14 @@ export const NATURE = {
   regrowSkillMax: 300,
 };
 
+/** A wait to the second, "9 min 25 s": rounded up to minutes, a few points of Herbalism would not show. */
+export function waitText(seconds: number) {
+  const min = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (min === 0) return `${s} s`;
+  return s === 0 ? `${min} min` : `${min} min ${s} s`;
+}
+
 /** Seconds until a picked tile (herbs) or a felled tree (wood) grows back, by the gatherer's skill. */
 export function regrowSeconds(kind: "herbs" | "wood", skill: number) {
   if (kind === "herbs") {

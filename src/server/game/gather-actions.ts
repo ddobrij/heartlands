@@ -20,7 +20,7 @@ import { luckyRngFor } from "./luck";
 import { auraNow } from "./auras";
 import { wornBoost, wornSkill } from "./smithing";
 import { BagFull, ensureRoom } from "./inventory";
-import { harvestKey, patchAt, regrowSeconds } from "@/content/nature";
+import { harvestKey, patchAt, regrowSeconds, waitText } from "@/content/nature";
 
 import { Conflict, loadView } from "./view";
 
@@ -262,8 +262,8 @@ export async function gatherWild(request: Request) {
   if (harvest) {
     const row = await db.harvest.findUnique({ where: { key: harvest } });
     if (row && row.readyAt > now) {
-      const left = Math.ceil((row.readyAt.getTime() - now.getTime()) / 60_000);
-      return jsonError(action === "herbs" ? `The herbs here are picked. They grow back in ${left} min.` : `The tree here is felled. A new one grows in ${left} min.`, 400);
+      const left = waitText(Math.ceil((row.readyAt.getTime() - now.getTime()) / 1000));
+      return jsonError(action === "herbs" ? `The herbs here are picked. They grow back in ${left}.` : `The tree here is felled. A new one grows in ${left}.`, 400);
     }
   }
   const stamina = settleStamina(character, now);
@@ -336,8 +336,8 @@ export async function gatherWild(request: Request) {
     throw err;
   }
   if (result.item && harvest) {
-    const min = Math.ceil(regrowSeconds(action as "herbs" | "wood", action === "herbs" ? worn : skill) / 60);
-    log.push(action === "herbs" ? `The patch is bare now. It grows back in ${min} min.` : `The tree is down. A new one grows here in ${min} min.`);
+    const left = waitText(regrowSeconds(action as "herbs" | "wood", action === "herbs" ? worn : skill));
+    log.push(action === "herbs" ? `The patch is bare now. It grows back in ${left}.` : `The tree is down. A new one grows here in ${left}.`);
   }
   await placeNews(character, [
     ...(result.item ? [`found: ${ITEMS[result.item].name}`] : []),
