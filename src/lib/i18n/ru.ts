@@ -4522,6 +4522,7 @@ export const RU: Dict = {
   "From level {0} each class branches into two masteries, trained in far corners of the world; the price is a trial, not gold.": "С {0} уровня каждый класс делится на два мастерства, их наставники живут в дальних углах мира; цена — испытание, а не золото.",
   "more experience (%) from monsters; everything worn adds up, auras come on top": "больше опыта (%) с монстров; всё надетое складывается, ауры сверху",
   "Stamina +{0}": "Выносливость +{0}",
+  "Armor of Endless Thirst": "Доспех Вечной Жажды",
   "Gauntlets of Endless Thirst": "Рукавицы Вечной Жажды",
   "Gnome's Pickaxe": "Кирка Гнома",
   "Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines.": "Так же выпадают редкие инструменты. Кирка Гнома (оружие, уровень 50, атака +11): надетая, даёт Горное дело +11 и Подземные работы +11 в шахтах.",
