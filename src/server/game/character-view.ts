@@ -145,6 +145,7 @@ export function characterView(
   regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
   clanRequests = 0,
   forumPosts: { at: number; topicId: string; section: string }[] = [],
+  clanTalk: number[] = [],
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
@@ -225,6 +226,8 @@ export function characterView(
     unreadMail,
     /** Latest forum posts by others, newest first (only for the forum watcher). */
     forumPosts,
+    /** When clanmates spoke in the clan chat lately, newest first (empty without a clan). */
+    clanTalk,
     /** Heroes asking to join your clan (only for its leader and deputies). */
     clanRequests,
     skills: {

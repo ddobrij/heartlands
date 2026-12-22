@@ -1,5 +1,6 @@
 import "server-only";
-import { CLAN } from "@/content/clans";
+import { CITY } from "@/content/city";
+import { CLAN, clanRoom } from "@/content/clans";
 import { FORUM_WATCHER } from "@/content/forum";
 import { db } from "@/server/db/client";
 import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./character-view";
@@ -63,6 +64,17 @@ export async function loadView(characterId: string, now = new Date()) {
           })
         ).map((p) => ({ at: p.createdAt.getTime(), topicId: p.topic.id, section: p.topic.section }))
       : [];
+  // What clanmates said in the clan chat lately (the browser counts what this hero has not read yet).
+  const clanTalk = fresh.clanId
+    ? (
+        await db.chatMessage.findMany({
+          where: { room: clanRoom(fresh.clanId), authorId: { not: fresh.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
+          orderBy: { createdAt: "desc" },
+          take: CITY.chatShown,
+          select: { createdAt: true },
+        })
+      ).map((m) => m.createdAt.getTime())
+    : [];
   const clanRequests =
     fresh.clanId && (fresh.clanRank === "leader" || fresh.clanRank === "officer")
       ? await db.clanRequest.count({ where: { clanId: fresh.clanId, createdAt: { gte: new Date(now.getTime() - CLAN.inviteDays * 86_400_000) } } })
@@ -83,7 +95,7 @@ export async function loadView(characterId: string, now = new Date()) {
   // In a city: is this city's treasure map on the cartographer's counter right now?
   const stall = fresh.inCity ? await db.treasureStall.findUnique({ where: { city: fresh.city } }) : null;
   const treasureMapForSale = !stall || stall.readyAt <= now;
-  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts);
+  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts, clanTalk);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

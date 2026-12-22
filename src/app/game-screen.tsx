@@ -1,6 +1,7 @@
 "use client";
 
 import { useForumSeen } from "./forum-seen";
+import { useClanFresh } from "./clan-seen";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -117,7 +118,7 @@ export function GameScreen({
   /** Bumped by the ✉ mark: opens Info straight on the Mail page (a new key starts it afresh). */
   const [mailOpen, setMailOpen] = useState(0);
   /** Whether Info was opened by the ✉ mark (then it starts on Mail) or from the menu. */
-  const [toMail, setToMail] = useState(false);
+  const [toPage, setToPage] = useState<"mail" | "clanchat" | null>(null);
   const [toForum, setToForum] = useState<{ id: string; section: string } | null>(null);
   // Inside a house: only the house is shown; stepping anywhere leaves it.
   const [houseAt, setHouseAt] = useState<string | null>(null);
@@ -254,13 +255,20 @@ export function GameScreen({
         onMail={() => {
           setMailOpen((n) => n + 1);
           setToForum(null);
-          setToMail(true);
+          setToPage("mail");
+          setView("talk");
+          window.scrollTo({ top: 0 });
+        }}
+        onClanChat={() => {
+          setMailOpen((n) => n + 1);
+          setToForum(null);
+          setToPage("clanchat");
           setView("talk");
           window.scrollTo({ top: 0 });
         }}
         onForum={(t) => {
           setMailOpen((n) => n + 1);
-          setToMail(false);
+          setToPage(null);
           setToForum(t);
           setView("talk");
           window.scrollTo({ top: 0 });
@@ -344,7 +352,7 @@ export function GameScreen({
       {!c.fight && view === "talk" && (
         <Talk
           key={mailOpen}
-          start={toMail ? "mail" : toForum ? { topic: toForum.id, section: toForum.section } : undefined}
+          start={toPage ?? (toForum ? { topic: toForum.id, section: toForum.section } : undefined)}
           c={c}
           busy={busy}
           act={act}
@@ -471,7 +479,7 @@ export function GameScreen({
           onTreasure={() => act("/api/treasure")}
           onWild={(action) => act("/api/wild", { action })}
           onView={(v) => {
-            setToMail(false);
+            setToPage(null);
             setToForum(null);
             setView(v);
           }}
@@ -740,9 +748,10 @@ function CrierLine({ minutes }: { minutes: number }) {
   );
 }
 
-function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => void; onForum: (t: { id: string; section: string }) => void }) {
+function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMail: () => void; onClanChat: () => void; onForum: (t: { id: string; section: string }) => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
+  const clanFresh = useClanFresh(c.name, c.clanTalk);
   const seen = useForumSeen();
   // Before the first visit on this device, only the day before the newest post counts as new.
   const since = seen || (c.forumPosts[0]?.at ?? 0) - 86_400_000;
@@ -781,6 +790,18 @@ function StatusLine({ c, onMail, onForum }: { c: CharacterView; onMail: () => vo
           >
             <span aria-hidden>✉</span>
             <span>+{c.unreadMail}</span>
+          </button>
+        )}
+        {clanFresh > 0 && (
+          <button
+            type="button"
+            onClick={onClanChat}
+            title="New in the clan chat"
+            aria-label={`New in the clan chat: ${clanFresh}`}
+            className="inline-flex items-center gap-1 rounded-full border border-sky-500/70 bg-sky-950/60 px-2 font-bold text-sky-400 hover:border-sky-400 active:scale-95"
+          >
+            <span aria-hidden>✉</span>
+            <span>+{clanFresh}</span>
           </button>
         )}
         {fresh.length > 0 && (

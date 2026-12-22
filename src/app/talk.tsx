@@ -28,6 +28,7 @@ import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
 import { markForumSeen } from "./forum-seen";
+import { useClanFresh } from "./clan-seen";
 
 type Page =
   | { kind: "menu" }
@@ -44,15 +45,17 @@ type Page =
   | { kind: "bath" }
   | { kind: "chat" }
   | { kind: "clan" }
+  | { kind: "clanchat" }
   | { kind: "ratings" }
   | { kind: "online" }
   | { kind: "top" }
   | { kind: "hero"; name: string; from: "ratings" | "online" | "top" };
 
-export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | { topic: string; section: string } }) {
+export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | "clanchat" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
+  const clanFresh = useClanFresh(props.c.name, props.c.clanTalk);
   const [page, setPage] = useState<Page>(
-    start === "mail" ? { kind: "mail" } : start ? { kind: "topic", id: start.topic, section: start.section as ForumSection } : { kind: "menu" },
+    start === "mail" || start === "clanchat" ? { kind: start } : start ? { kind: "topic", id: start.topic, section: start.section as ForumSection } : { kind: "menu" },
   );
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
@@ -83,6 +86,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
             </Act>
             <Act onClick={() => setPage({ kind: "clan" })}>
               » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}
+              {clanFresh > 0 && <span className="text-sky-400"> (✉ {clanFresh} new)</span>}
             </Act>
             <Act onClick={() => setPage({ kind: "online" })}>» Online</Act>
             <Act onClick={() => setPage({ kind: "top" })}>» Top heroes</Act>
@@ -117,6 +121,12 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       {page.kind === "bath" && <ChatRoom room="bath" busy={props.busy} act={props.act} />}
       {page.kind === "chat" && <ChatRoom room="tavern" busy={props.busy} act={props.act} />}
       {page.kind === "clan" && <ClanPage {...props} />}
+      {page.kind === "clanchat" && (
+        <>
+          {props.messages}
+          <ChatRoom room="clan" hero={props.c.name} busy={props.busy} act={props.act} />
+        </>
+      )}
       {page.kind === "mail" && <Mail to={page.to} />}
       {page.kind === "forum" && <ForumSections open={(section) => setPage({ kind: "section", section })} />}
       {page.kind === "section" && (
@@ -135,6 +145,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
             « {FORUM_SECTIONS[page.section].name}
           </Act>
         )}
+        {page.kind === "clanchat" && <Act home={false} onClick={() => setPage({ kind: "clan" })}>« Clan</Act>}
         {page.kind === "book" && <Act home={false} onClick={() => setPage({ kind: "library" })}>« Library</Act>}
         {page.kind !== "menu" && toMenu}
         {back}

@@ -415,7 +415,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
           <Divider />
           <ClanCastles data={castles.data} />
           <Divider />
-          <ChatRoom room="clan" busy={busy} act={act} />
+          <ChatRoom room="clan" hero={c.name} busy={busy} act={act} />
           <Divider />
           {isLeader(d.rank) ? (
             <div className="flex flex-wrap items-center gap-3 text-sm">

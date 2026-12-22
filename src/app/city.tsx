@@ -7,7 +7,7 @@ import { GearCard, ItemCard } from "./loot";
 import { KindChips, useKindFilter } from "./kind-filter";
 import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
 import type { ItemKey } from "@/content/items";
 import type { BuildingKey } from "@/content/world";
@@ -22,6 +22,7 @@ import {
   type CityKey,
 } from "@/content/world";
 import { getJson } from "./lib/api";
+import { markClanSeen } from "./clan-seen";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { Alchemist } from "./alchemy";
 import { Jeweller } from "./jeweller";
@@ -304,14 +305,21 @@ export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
 /** A chat room: the tavern chat (spoken in the tavern) or the Bathhouse (from anywhere). */
 export function ChatRoom({
   room,
+  hero,
   busy,
   act,
 }: {
   room: "tavern" | "bath" | "clan";
+  /** Who reads the clan chat: reading it clears this hero's blue clan mark. */
+  hero?: string;
   busy: boolean;
   act: Props["act"];
 }) {
   const { chat, text, setText, say } = useChat(room, act);
+  const newest = chat.data?.messages[0]?.at;
+  useEffect(() => {
+    if (room === "clan" && hero && newest) markClanSeen(hero, new Date(newest).getTime());
+  }, [room, hero, newest]);
 
   return (
     <div className="flex flex-col gap-3">
