@@ -18,6 +18,7 @@ type Hero = {
   clan: { tag: string; name: string } | null;
   online: boolean;
   stats: Record<"health" | "mana" | "strength" | "agility" | "attack" | "defense" | "knowledge" | "energy", number>;
+  gearKnowledge: number;
   arena: { rating: number };
   crafts: Record<"smithing" | "tailoring" | "carpentry" | "alchemy" | "jewelcraft" | "enchanting", number>;
   gear: { kind: string; name: string; title: string | null; power: number; grade: number; level: number }[];
@@ -135,6 +136,7 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
         {(Object.keys(STAT_LABEL) as (keyof Hero["stats"])[]).map((k) => (
           <p key={k}>
             <span className="text-zinc-500">{STAT_LABEL[k]}:</span> {h.stats[k]}
+            {k === "knowledge" && h.gearKnowledge > 0 && <span className="text-emerald-400"> (+{h.gearKnowledge})</span>}
           </p>
         ))}
       </div>

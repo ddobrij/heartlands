@@ -5,6 +5,7 @@ import { getCurrentPlayer } from "@/server/auth/session";
 import { classTitle, CLASSES, MASTERIES } from "@/content/classes";
 import { ITEMS } from "@/content/items";
 import { ARTIFACT_SLOTS } from "@/content/jewels";
+import { gearBonus } from "./smithing";
 
 /** Players count as online if they acted in the last minutes. */
 const ONLINE_MINUTES = 15;
@@ -39,6 +40,8 @@ export async function getHero(request: Request) {
         knowledge: h.knowledge,
         energy: h.energy,
       },
+      /** Knowledge from everything worn, shown beside the hero's own (the other stats stay bare). */
+      gearKnowledge: gearBonus(h.gear, 1, h).knowledge,
       arena: { rating: h.arenaRating },
       crafts: {
         smithing: h.smithing,
