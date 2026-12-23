@@ -109,7 +109,7 @@ export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
   const chat = useQuery({
     queryKey: ["chat", room],
     queryFn: () => getJson<ChatData>(`/api/chat?room=${room}`),
-    refetchInterval: (q) => (q.state.error ? false : 10_000),
+    refetchInterval: (q) => (q.state.error ? false : 20_000),
   });
   const [text, setText] = useState("");
 

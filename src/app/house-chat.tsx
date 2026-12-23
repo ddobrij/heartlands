@@ -169,7 +169,7 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
   const { data, error } = useQuery({
     queryKey,
     queryFn: () => getJson<HouseChatData>(house ? `/api/house/chat?house=${encodeURIComponent(house)}` : "/api/house/chat"),
-    refetchInterval: (q) => (q.state.error ? false : 10_000),
+    refetchInterval: (q) => (q.state.error ? false : 20_000),
   });
   const [text, setText] = useState("");
   /** The line being answered. */

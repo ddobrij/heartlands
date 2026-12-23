@@ -37,7 +37,7 @@ export function CharacterPanel() {
     },
     // Health and mana of some classes come back over time; refresh now and then (also after a failed try).
     // Every action already returns a fresh hero, so this is only for idle screens: keep it rare to save the server.
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
   });
 
   if (character.isPending) return <p className="text-sm text-zinc-500">Loading character…</p>;
