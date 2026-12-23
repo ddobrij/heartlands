@@ -59,7 +59,8 @@ describe("runes and poison", () => {
       expect(poisonBlock({ kind, poison: 0, signature: null })).toBeNull();
     }
     expect(poisonBlock({ kind: "gloves", poison: 0, signature: null })).toBeNull();
-    expect(poisonBlock({ kind: "gloves", poison: 15, signature: null })).toBe("It is already poisoned.");
+    expect(poisonBlock({ kind: "gloves", poison: 500, signature: null })).toBeNull();
+    expect(poisonBlock({ kind: "gloves", poison: 1000, signature: null })).toMatch(/most poison/);
     expect(poisonBlock({ kind: "hat", poison: 0, signature: null })).not.toBeNull();
     expect(canSign({ kind: "weapon", gems: [], signature: null, poison: 10 }, sig)).toBe("Poisoned pieces cannot be signed.");
   });

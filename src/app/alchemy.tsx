@@ -10,7 +10,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { STAT_LABEL } from "@/content/jewels";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
 import { brewChance, brewResult, elixirName, isIngredient, vialChance } from "@/server/game/alchemy";
-import { isGearKind, oilStrength, poisonBlock, poisonChance, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
+import { isGearKind, coatStrength, coated, oilStrength, poisonBlock, poisonChance, temperChance, temperGain } from "@/server/game/smithing";
 import { buildingName, cityOf } from "@/server/game/world";
 import type { Props } from "./city";
 import { Chance } from "./forge";
@@ -219,26 +219,24 @@ function Poison({ c, busy, act, here, setAt }: Room) {
   const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !poisonBlock(g));
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const poisonOf = (key: string) => Math.abs(herbOf(key).power);
-  const strength = Math.min(
-    POISONING.maxStrength,
-    Object.entries(laid).reduce((sum, [key, n]) => sum + n * poisonOf(key), 0),
-  );
+  const strength = coatStrength(Object.entries(laid).reduce((sum, [key, n]) => sum + n * poisonOf(key), 0));
+  const after = piece && coated(piece, strength);
 
   return (
     <section className="flex flex-col gap-3">
       <Heading
         title="Poison a weapon"
-        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for 1 up to the poison's whole strength, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed, and signed ones cannot be poisoned.`}
+        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for 1 up to the poison's whole strength, through any armour. One coat takes up to ${POISONING.maxHerbs} herbs or fish and gives a quarter of their poison; coat a piece again to make it stronger, up to ${POISONING.maxStrength}. The piece's level grows by strength / ${POISONING.levelDivisor}. The stronger the piece's poison becomes, the harder the coat; a failure loses only the herbs. Poisoned pieces cannot be signed, and signed ones cannot be poisoned.`}
       />
       {things.length === 0 && <Empty>No poisons. Hemlock, henbane and death cap grow in the wild; pufferfish swim in the river.</Empty>}
       {things.length > 0 && !piece && (
         <>
           <WornHint />
           {pieces.length === 0 ? (
-            <Empty>No clean weapons or gloves.</Empty>
+            <Empty>No weapons or gloves that can take poison.</Empty>
           ) : (
             <Rack
-              pieces={pieces.map((g) => ({ id: g.id, kind: g.kind, name: g.name, notes: [`power ${g.power}`, `level ${g.level}`] }))}
+              pieces={pieces.map((g) => ({ id: g.id, kind: g.kind, name: g.name, notes: [`power ${g.power}`, `level ${g.level}`, ...(g.poison ? [`poison ${g.poison}`] : [])] }))}
               onPick={(id) => {
                 setGearId(id);
                 setAt(null);
@@ -247,23 +245,21 @@ function Poison({ c, busy, act, here, setAt }: Room) {
           )}
         </>
       )}
-      {things.length > 0 && piece && (
+      {things.length > 0 && piece && after && (
         <>
-          <InHand name={piece.name} level={piece.level} onChange={() => setGearId(null)} />
+          <InHand name={piece.name} level={piece.level} note={`poison ${piece.poison}/${POISONING.maxStrength}`} onChange={() => setGearId(null)} />
           <Tray things={things} taken={laid} onTap={bowl.add} note={(k) => `Poison ${poisonOf(k)}`} tint={() => KIND_COLOR.poison} />
           <Bench awake={count > 0}>
             <Materials title="In the mortar" hint="The mortar is clean. Tap a poison above." limit={POISONING.maxHerbs} laid={laid} names={bowl.names} have={bowl.have} onChange={bowl.put} onClear={bowl.clear} />
             {count > 0 && (
               <Part>
                 <Outcome icon={GEAR_ICON[piece.kind]} tint="text-lime-500" name={piece.name}>
-                  <span>{`+1 to ${strength} damage per blow`}</span>
-                  <span className="text-zinc-500"> · </span>
-                  <span className="text-zinc-400">
-                    <span>level</span> {piece.level} → {piece.level + poisonLevel(strength)}
-                  </span>
-                  <span className="block text-xs text-zinc-400">{`Poison strength: ${strength}`}</span>
+                  <span className="block">{`Level after poisoning: ${after.level} (now ${piece.level})`}</span>
+                  <span className="block">{`Poison after this coat: ${after.poison} of ${POISONING.maxStrength} (now ${piece.poison})`}</span>
+                  <span className="block text-zinc-400">{`+1 to ${after.poison} damage per blow`}</span>
                 </Outcome>
-                <Chance pct={poisonChance(c.skills.alchemy, strength)} />
+                {after.level > c.level && <p className="text-sm text-rose-300">{`You are level ${c.level}: you can wear it only from level ${after.level}.`}</p>}
+                <Chance pct={poisonChance(c.skills.alchemy, after.poison)} />
                 <Do
                   disabled={busy}
                   onClick={async () => {

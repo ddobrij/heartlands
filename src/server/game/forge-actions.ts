@@ -20,9 +20,9 @@ import {
   checkMetals,
   checkNuts,
   checkPoisons,
+  coated,
   poisonBlock,
   poisonChance,
-  poisonLevel,
   forge,
   forgeChance,
   gearDurability,
@@ -255,10 +255,10 @@ export async function changeGear(request: Request) {
       if (!herbs.ok) return jsonError(herbs.reason, 400);
       let data: Record<string, unknown> = {};
       let done = false;
-      if (lucky.chance(poisonChance(character.alchemy, herbs.strength))) {
+      const after = coated(piece, herbs.strength);
+      if (lucky.chance(poisonChance(character.alchemy, after.poison))) {
         done = true;
-        const level = piece.level + poisonLevel(herbs.strength);
-        log = `You coat the ${piece.name} with poison (strength ${herbs.strength}). Each blow will burn for 1 to ${herbs.strength}. Level ${level}.`;
+        log = `You coat the ${piece.name} with poison (strength ${after.poison}). Each blow will burn for 1 to ${after.poison}. Level ${after.level}.`;
         // As in the old game, a good poisoning trains the weaponsmith, not the alchemist.
         if (serverRng.chance(skillUpChance(character.smithing, SMITHING.maxSkill))) {
           const xp = skillUpXp(character.smithing + 1);
@@ -268,15 +268,17 @@ export async function changeGear(request: Request) {
           if (p.levelsGained > 0) extra.push(`Level up! You are now level ${p.level}.`);
         }
       } else {
-        log = `The poison dries to useless dust. The ${piece.name} is clean as before.`;
+        log = piece.poison
+          ? `The poison dries to useless dust. The ${piece.name} keeps its old poison.`
+          : `The poison dries to useless dust. The ${piece.name} is clean as before.`;
       }
       await db.$transaction(async (tx) => {
         await saveCharacter(tx, character, data);
         await takeItems(tx, character.id, herbs.counts);
         if (done) {
           const ok = await tx.gear.updateMany({
-            where: { id: piece.id, poison: 0, signature: null },
-            data: { poison: herbs.strength, level: piece.level + poisonLevel(herbs.strength) },
+            where: { id: piece.id, poison: piece.poison, level: piece.level, signature: null },
+            data: after,
           });
           if (ok.count !== 1) throw new Conflict();
         }

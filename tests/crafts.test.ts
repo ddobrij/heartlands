@@ -110,13 +110,16 @@ describe("upgrading and tempering", () => {
   });
 });
 
-import { checkPoisons, poisonChance, poisonDamage, poisonLevel, wornPoison } from "@/server/game/smithing";
+import { checkPoisons, coated, poisonChance, poisonDamage, poisonLevel, wornPoison } from "@/server/game/smithing";
 import { attackRound } from "@/server/game/combat";
 
 describe("poisoned weapons", () => {
   it("strength, chance, level and damage", () => {
-    expect(checkPoisons({ hemlock: 2, henbane: 1 })).toMatchObject({ ok: true, strength: 55 });
-    expect(checkPoisons({ death_cap: 20 })).toMatchObject({ ok: true, strength: 500 });
+    // One coat is a quarter of the herbs' poison: 20 Pufferfish of 100 give 500.
+    expect(checkPoisons({ hemlock: 2, henbane: 1 })).toMatchObject({ ok: true, strength: 13 });
+    expect(checkPoisons({ hemlock: 1 })).toMatchObject({ ok: true, strength: 1 });
+    expect(checkPoisons({ pufferfish: 20 })).toMatchObject({ ok: true, strength: 500 });
+    expect(checkPoisons({ pufferfish: 21 })).toMatchObject({ ok: false });
     expect(checkPoisons({ yarrow: 1 })).toMatchObject({ ok: false });
     expect(poisonChance(10, 30)).toBe(10);
     expect(poisonChance(30, 30)).toBe(20);
@@ -126,6 +129,15 @@ describe("poisoned weapons", () => {
     expect(poisonDamage(30, { int: (min) => min })).toBe(1);
     expect(poisonDamage(30, { int: (_min, max) => max })).toBe(30);
     expect(poisonDamage(0, { int: (_min, max) => max })).toBe(0);
+  });
+
+  it("a second coat adds up to 1000, and the level follows the whole poison", () => {
+    const first = coated({ poison: 0, level: 100 }, 500);
+    expect(first).toEqual({ poison: 500, level: 150 });
+    expect(coated(first, 500)).toEqual({ poison: 1000, level: 200 });
+    expect(coated({ poison: 900, level: 190 }, 500)).toEqual({ poison: 1000, level: 200 });
+    // Odd coats never lose a level to rounding: 15 + 15 = 30 is 3 levels.
+    expect(coated(coated({ poison: 0, level: 10 }, 15), 15)).toEqual({ poison: 30, level: 13 });
   });
 
   it("only worn, unbroken pieces burn, and only on a landed blow", () => {

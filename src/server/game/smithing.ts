@@ -233,7 +233,10 @@ export function checkNuts(input: unknown): { ok: true; counts: Record<string, nu
   return { ok: true, counts, sum };
 }
 
-/** Checks a { herb: count } choice of poisons. Strength is the summed poison. */
+/** How strong one coat is: a share of the herbs' summed poison. */
+export const coatStrength = (sum: number) => (sum > 0 ? Math.max(1, Math.floor(sum / POISONING.herbDivisor)) : 0);
+
+/** Checks a { herb: count } choice of poisons. Strength is what the coat adds. */
 export function checkPoisons(input: unknown): { ok: true; counts: Record<string, number>; strength: number } | { ok: false; reason: string } {
   if (!input || typeof input !== "object") return { ok: false, reason: "Choose the poisons first." };
   const counts: Record<string, number> = {};
@@ -250,13 +253,13 @@ export function checkPoisons(input: unknown): { ok: true; counts: Record<string,
   }
   if (n === 0) return { ok: false, reason: "Choose the poisons first." };
   if (n > POISONING.maxHerbs) return { ok: false, reason: `At most ${POISONING.maxHerbs} at once.` };
-  return { ok: true, counts, strength: Math.min(POISONING.maxStrength, strength) };
+  return { ok: true, counts, strength: coatStrength(strength) };
 }
 
 /** Why this piece cannot be coated with poison, or null. Runes and poison never share a weapon; gloves take no runes, so they always can. */
 export function poisonBlock(piece: { kind: string; poison: number; signature?: string | null }): string | null {
   if (!(POISONING.kinds as string[]).includes(piece.kind)) return "Only weapons, bows, staves and gloves take poison.";
-  if (piece.poison > 0) return "It is already poisoned.";
+  if (piece.poison >= POISONING.maxStrength) return `It holds the most poison already: ${POISONING.maxStrength}.`;
   if (piece.signature) return "Signed pieces cannot be poisoned.";
   return null;
 }
@@ -267,6 +270,12 @@ export function poisonChance(alchemy: number, strength: number) {
 }
 
 export const poisonLevel = (strength: number) => Math.floor(strength / POISONING.levelDivisor);
+
+/** The piece after one more coat: its whole poison, and its level with that poison instead of the old one. */
+export function coated(piece: { poison: number; level: number }, strength: number) {
+  const poison = Math.min(POISONING.maxStrength, piece.poison + strength);
+  return { poison, level: piece.level - poisonLevel(piece.poison) + poisonLevel(poison) };
+}
 
 /** What poison burns on a landed blow, ignoring defense: anything from 1 to its whole strength. */
 export const poisonDamage = (strength: number, rng: { int: (min: number, max: number) => number }) => (strength > 0 ? rng.int(1, Math.max(1, Math.floor(strength))) : 0);

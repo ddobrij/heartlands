@@ -239,11 +239,14 @@ export const IMPROVE = {
 /** Poisoning weapons and gloves at the Alchemist's Lab with poisonous herbs and fish. */
 export const POISONING = {
   kinds: ["weapon", "bow", "staff", "gloves"] as GearKind[],
-  /** Chance = Alchemy × chanceFactor / poison strength, within [min, max]. */
+  /** Chance = Alchemy × chanceFactor / the piece's whole poison after the coat, within [min, max]. */
   chanceFactor: 20,
   chanceMin: 10,
   chanceMax: 90,
-  maxStrength: 500,
+  /** The most poison one piece holds; it takes several coats to get there. */
+  maxStrength: 1000,
+  /** One coat = summed poison of the herbs / herbDivisor: 20 Pufferfish of 100 give 500. */
+  herbDivisor: 4,
   maxHerbs: 20,
   /** The piece's level grows by strength / levelDivisor. */
   levelDivisor: 10,

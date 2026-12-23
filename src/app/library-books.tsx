@@ -17,7 +17,7 @@ import { BREAKDOWN, RECIPES, recipeId } from "@/content/jewels";
 import { RUNECRAFT, SIGNATURES } from "@/content/runes";
 import { SETS, SET_PIECES } from "@/content/sets";
 import { SHOP_GOODS, goodName } from "@/content/shop";
-import { ALL_ORES, SMITHING } from "@/content/smithing";
+import { ALL_ORES, POISONING, SMITHING } from "@/content/smithing";
 import { FORM, SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
 
 const XP_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll && s.aura?.xp);
@@ -375,7 +375,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <P>
           Herbs and fish make elixirs; each herb gives its power × {ALCHEMY.brewFactor}. Never mix a poisonous herb with others: the pot explodes. Poisonous
           herbs alone make a poison vial instead: their poison adds up (at most {ALCHEMY.vialMaxPoison}), and the stronger the vial, the harder the brew
-          (chance = Alchemy × 20 / poison, 10% to 90%). The strongest poisons: Black Lotus (−80), Pufferfish (−60), Death Cap (−50), Wolfsbane (−40).
+          (chance = Alchemy × 20 / poison, 10% to 90%). The strongest poisons: Pufferfish (−100), Black Lotus (−80), Death Cap (−50), Wolfsbane (−40).
+        </P>
+        <P>
+          Weapons, bows, staves and gloves can be poisoned here. One coat takes up to {POISONING.maxHerbs} herbs or fish and gives a quarter of their poison: {POISONING.maxHerbs} Pufferfish of 100 give 500. Coat the piece again to make it stronger, up to {POISONING.maxStrength}. Its level grows by poison / {POISONING.levelDivisor}, so 1000 poison adds 100 levels. Chance = Alchemy × 20 / the piece&apos;s poison after the coat, 10% to 90%; a failure loses only the herbs. Signed pieces cannot be poisoned, poisoned ones cannot be signed.
         </P>
         <P>
           In a fight, throw a vial from your first-aid kit. The poison eats the monster at once for the vial&apos;s full strength, through any hide; if it
