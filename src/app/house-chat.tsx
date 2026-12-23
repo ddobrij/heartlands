@@ -3,10 +3,11 @@
 // The house chat: a talk by the fireplace for the owner, friends with a key and the tenants the owner lets in.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CITY } from "@/content/city";
 import { HOUSE, type HouseChatAccess } from "@/content/houses";
 import type { ChatData } from "./city";
+import { houseSeenKey, markChatSeen } from "./chat-seen";
 import { getJson } from "./lib/api";
 import { when } from "./talk";
 import { bySpeaker, hueOf } from "./tavern";
@@ -15,6 +16,9 @@ import { Btn, ClanTag, Smileys } from "./ui";
 type Member = { name: string; level: number; role: "owner" | "friend" | "tenant" };
 
 type HouseChatData = {
+  house: string;
+  /** Standing at the house; from elsewhere the chat can only be read. */
+  canSpeak: boolean;
   access: Exclude<HouseChatAccess, "locked">;
   askAgainAt: string | null;
   members: Member[];
@@ -120,15 +124,67 @@ function Knock({ data, busy, onAsk }: { data: HouseChatData; busy: boolean; onAs
   );
 }
 
-export function HouseChat({ hero, place, busy, act }: { hero: string; place: string; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
+/** A house chat the hero is in, as Info lists it. */
+export type HouseChatLink = { id: string; name: string | null; owner: string; mine: boolean; place: string; recent: number; answers: number[] };
+
+/** House chats in Info: read from anywhere. With keys to several houses, their names stand on top. */
+export function HouseChats({ houses, hero, busy, act }: { houses: HouseChatLink[]; hero: string; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const on = houses.find((h) => h.id === picked) ?? houses[0];
+  if (!on) return <p className="text-zinc-500">You are not in any house chat.</p>;
+  const title = (h: HouseChatLink) => (h.name ? <span data-notr>{h.name}</span> : <span>{`${h.owner}'s house`}</span>);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-bold">House chat</h2>
+      {houses.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {houses.map((h) => (
+            <button
+              key={h.id}
+              type="button"
+              role="tab"
+              aria-selected={h.id === on.id}
+              onClick={() => setPicked(h.id)}
+              className={`max-w-full rounded-lg border px-3 py-1.5 text-sm break-words ${
+                h.id === on.id ? "border-amber-500 bg-amber-950 font-bold text-amber-200" : "border-zinc-700 bg-zinc-900/50 text-zinc-300 hover:border-amber-600"
+              }`}
+            >
+              {title(h)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="text-sm text-zinc-400">
+        <span aria-hidden>🏠</span> {title(on)} <span className="text-zinc-500">· </span>
+        <span className="text-zinc-500">{on.place}</span>
+      </p>
+      <HouseChat key={on.id} hero={hero} place={on.id} house={on.id} busy={busy} act={act} />
+    </section>
+  );
+}
+
+export function HouseChat({ hero, place, house, busy, act }: { hero: string; place: string; /** This house's chat, from anywhere; without it, the house the hero stands at. */ house?: string; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
   const queryClient = useQueryClient();
   const queryKey = ["house", "chat", place];
   const { data, error } = useQuery({
     queryKey,
-    queryFn: () => getJson<HouseChatData>("/api/house/chat"),
+    queryFn: () => getJson<HouseChatData>(house ? `/api/house/chat?house=${encodeURIComponent(house)}` : "/api/house/chat"),
     refetchInterval: (q) => (q.state.error ? false : 10_000),
   });
   const [text, setText] = useState("");
+  /** The line being answered. */
+  const [reply, setReply] = useState<ChatData["messages"][number] | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const answer = (m: ChatData["messages"][number]) => {
+    setReply(m);
+    input.current?.focus();
+  };
+  const houseId = data?.house;
+  const newest = data?.messages[0]?.at;
+  // Reading the talk puts out the yellow mark in Info.
+  useEffect(() => {
+    if (houseId && newest) markChatSeen("house", houseSeenKey(hero, houseId), new Date(newest).getTime());
+  }, [hero, houseId, newest]);
   const box = useRef<HTMLDivElement>(null);
   /** Scrolled up to older lines: the newest line's id at that moment ("" for none), so later ones can be announced. */
   const [left, setLeft] = useState<string | null>(null);
@@ -143,8 +199,9 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
   const speak = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !text.trim()) return;
-    if (await send({ action: "say", text })) {
+    if (await send({ action: "say", text, replyTo: reply?.id })) {
       setText("");
+      setReply(null);
       toNewest();
     }
   };
@@ -166,7 +223,9 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
   );
 
   if (!data) return error ? frame(<p className="p-3 text-red-400">{error.message}</p>) : null;
-  const { access, members, requests, messages } = data;
+  const { access, canSpeak, members, messages } = data;
+  // The owner minds the door only at the house.
+  const requests = canSpeak ? data.requests : [];
   if (access !== "owner" && access !== "friend" && access !== "tenant")
     return frame(<Knock data={data} busy={busy} onAsk={() => void send({ action: "ask" })} />);
 
@@ -208,7 +267,7 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
               {m.name}
             </span>
             <span aria-hidden>{ROLE[m.role].mark}</span>
-            {access === "owner" && m.role === "tenant" && (
+            {access === "owner" && canSpeak && m.role === "tenant" && (
               <button type="button" onClick={() => setOut(m.name)} disabled={busy} aria-label="Remove from the chat" title="Remove from the chat" className="-my-1 -mr-1 px-1.5 py-1 text-zinc-500 hover:text-rose-300">
                 ✕
               </button>
@@ -262,17 +321,29 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
                     <span className="text-zinc-500">[{level}]</span>
                   </p>
                   {[...group].reverse().map((m) => (
-                    <p
+                    <div
                       key={m.id}
                       className={`max-w-full rounded-2xl border px-3 py-1.5 break-words ${
-                        mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/70" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/70"
+                        mine
+                          ? "rounded-tr-sm border-amber-700/60 bg-amber-950/70"
+                          : `rounded-tl-sm bg-zinc-900/70 ${m.replyTo?.name === hero ? "border-yellow-400/80" : "border-zinc-700/70"}`
                       }`}
                     >
+                      {m.replyTo && (
+                        <p data-notr className="mb-1 truncate border-l-2 border-amber-500 pl-2 text-xs text-zinc-400">
+                          <span className={`font-bold ${m.replyTo.name === hero ? "text-amber-300" : "text-sky-400"}`}>{m.replyTo.name}</span>: {m.replyTo.text}
+                        </p>
+                      )}
                       <span data-notr className="text-zinc-200">
                         {m.text}
                       </span>{" "}
                       <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                    </p>
+                      {!mine && canSpeak && (
+                        <button type="button" onClick={() => answer(m)} className="ml-2 py-1 text-xs whitespace-nowrap text-amber-400 hover:text-amber-200">
+                          Reply
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -290,23 +361,44 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
         )}
       </div>
 
-      <form onSubmit={speak} className="flex flex-col gap-2">
-        <div className="flex gap-2">
-          <input
-            value={text}
-            maxLength={CITY.chatLength}
-            placeholder="Say something"
-            aria-label="Say something"
-            onChange={(e) => setText(e.target.value)}
-            className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
-          />
-          <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
-            Say
-          </button>
-        </div>
-        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
-      </form>
-      {access === "owner" && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
+      {canSpeak ? (
+        <form onSubmit={speak} className="flex flex-col gap-2">
+          {reply && (
+            <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
+              <p className="min-w-0 flex-1 truncate">
+                <span className="text-zinc-400">Reply to</span>{" "}
+                <span data-notr className="font-bold text-sky-400">
+                  {reply.name}
+                </span>
+                <span data-notr className="text-zinc-400">
+                  : {reply.text}
+                </span>
+              </p>
+              <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
+                ✕
+              </button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input
+              ref={input}
+              value={text}
+              maxLength={CITY.chatLength}
+              placeholder="Say something"
+              aria-label="Say something"
+              onChange={(e) => setText(e.target.value)}
+              className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+            />
+            <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
+              Say
+            </button>
+          </div>
+          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
+        </form>
+      ) : (
+        <p className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5 text-sm text-zinc-400">You can read from here. To speak, come to the house.</p>
+      )}
+      {access === "owner" && canSpeak && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
     </div>,
   );
 }

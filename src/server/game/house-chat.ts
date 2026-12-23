@@ -11,41 +11,87 @@ import { loadView } from "./view";
 
 type Hero = { id: string; inCity: boolean; insideMine: string | null; city: string | null; x: number; y: number };
 
-/** The house the hero stands at, with its living keys, and where the hero stands with its chat. Null: no one lives here. */
-async function chatHere(me: Hero, now: Date) {
+/** The house the hero stands at (or the one with this id), with its living keys, and where the hero stands with its chat. Null: no one lives here. */
+async function chatHere(me: Hero, now: Date, id?: string | null) {
   const plot = plotHere(me);
-  if (!plot) return null;
+  if (!id && !plot) return null;
   const who = { select: { name: true, level: true } };
   const house = await db.house.findUnique({
-    where: { city_x_y: plot },
+    where: id ? { id } : { city_x_y: plot! },
     include: { owner: who, keys: { where: liveKey(now), include: { character: who }, orderBy: { createdAt: "asc" } } },
   });
   if (!house?.owner) return null;
   const key = house.keys.find((k) => k.characterId === me.id) ?? null;
-  return { house, owner: house.owner, key, access: houseChatAccess(house.ownerId === me.id, key, now) };
+  const present = plot !== null && plot.city === house.city && plot.x === house.x && plot.y === house.y;
+  return { house, owner: house.owner, key, present, access: houseChatAccess(house.ownerId === me.id, key, now) };
 }
 
-/** GET /api/house/chat — the chat of the house you stand at: who is in it, what was said, and (for the owner) who asks to join. */
-export async function getHouseChat() {
+/** The house chats this hero is in (their own house first), with what was said lately and when others answered the hero there. For Info. */
+async function myHouseChats(me: Hero, now: Date) {
+  const houses = await db.house.findMany({
+    where: {
+      ownerId: { not: null },
+      OR: [{ ownerId: me.id }, { keys: { some: { characterId: me.id, OR: [{ expiresAt: null }, { expiresAt: { gt: now }, chat: "in" }] } } }],
+    },
+    include: { owner: { select: { name: true } } },
+    orderBy: { id: "asc" },
+  });
+  if (!houses.length) return [];
+  const rooms = houses.map((h) => houseRoom(h.id));
+  const [recent, answers] = await Promise.all([
+    db.chatMessage.groupBy({ by: ["room"], where: { room: { in: rooms }, createdAt: { gte: new Date(now.getTime() - 600_000) } }, _count: { _all: true } }),
+    db.chatMessage.findMany({
+      where: { room: { in: rooms }, replyTo: { authorId: me.id }, authorId: { not: me.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
+      orderBy: { createdAt: "desc" },
+      take: CITY.chatShown,
+      select: { room: true, createdAt: true },
+    }),
+  ]);
+  return houses
+    .map((h) => ({
+      id: h.id,
+      name: h.name,
+      owner: h.owner!.name,
+      mine: h.ownerId === me.id,
+      place: where(h),
+      recent: recent.find((r) => r.room === houseRoom(h.id))?._count._all ?? 0,
+      answers: answers.filter((a) => a.room === houseRoom(h.id)).map((a) => a.createdAt.getTime()),
+    }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine));
+}
+
+/**
+ * GET /api/house/chat — the chat of the house you stand at: who is in it, what was said, and (for the owner) who asks to join.
+ * ?house=<id> — a chat you are in, read from anywhere. ?list=1 — the chats you are in.
+ */
+export async function getHouseChat(request: Request) {
   const player = await getCurrentPlayer();
   const me = player && (await db.character.findUnique({ where: { playerId: player.id } }));
   if (!me) return jsonError("not logged in", 401);
   const now = new Date();
-  const here = await chatHere(me, now);
+  const query = new URL(request.url).searchParams;
+  if (query.get("list")) return Response.json({ houses: await myHouseChats(me, now) });
+  const here = await chatHere(me, now, query.get("house"));
   if (!here || here.access === "locked") return jsonError("The door is locked.", 403);
-  const { house, owner, key, access } = here;
+  const { house, owner, key, present, access } = here;
   // Those outside the chat learn only their own standing, not who is in it or what is said.
   if (!inHouseChat(access)) {
-    return Response.json({ access, askAgainAt: access === "declined" ? chatAskAgainAt(key!.chatAskedAt, now) : null, members: [], requests: [], messages: [] });
+    return Response.json({ house: house.id, canSpeak: false, access, askAgainAt: access === "declined" ? chatAskAgainAt(key!.chatAskedAt, now) : null, members: [], requests: [], messages: [] });
   }
   const messages = await db.chatMessage.findMany({
     where: { room: houseRoom(house.id) },
     orderBy: { createdAt: "desc" },
     take: CITY.chatShown,
-    include: { author: { select: { name: true, level: true, clan: { select: { tag: true } } } } },
+    include: {
+      author: { select: { name: true, level: true, clan: { select: { tag: true } } } },
+      replyTo: { select: { text: true, author: { select: { name: true } } } },
+    },
   });
   const hero = (k: (typeof house.keys)[number]) => ({ name: k.character.name, level: k.character.level });
   return Response.json({
+    house: house.id,
+    // As in the tavern: read from anywhere, speak only at the house.
+    canSpeak: present,
     access,
     askAgainAt: null,
     members: [
@@ -54,12 +100,12 @@ export async function getHouseChat() {
       ...house.keys.filter((k) => k.expiresAt && k.chat === "in").map((k) => ({ ...hero(k), role: "tenant" })),
     ],
     requests: access === "owner" ? house.keys.filter((k) => k.expiresAt && k.chat === "asked").map(hero) : [],
-    messages: messages.map((m) => ({ id: m.id, name: m.author.name, level: m.author.level, tag: m.author.clan?.tag ?? null, text: m.text, at: m.createdAt })),
+    messages: messages.map((m) => ({ id: m.id, name: m.author.name, level: m.author.level, tag: m.author.clan?.tag ?? null, text: m.text, at: m.createdAt, replyTo: m.replyTo && { name: m.replyTo.author.name, text: m.replyTo.text } })),
   });
 }
 
 /**
- * POST /api/house/chat — { action: "say", text }, a tenant's { action: "ask" }, or the owner's
+ * POST /api/house/chat — { action: "say", text, replyTo? } (replyTo: the id of the line it answers), a tenant's { action: "ask" }, or the owner's
  * { action: "accept" | "decline" | "remove", name }.
  */
 export async function houseChatAction(request: Request) {
@@ -79,7 +125,14 @@ export async function houseChatAction(request: Request) {
     const last = await db.chatMessage.findFirst({ where: { authorId: character.id }, orderBy: { createdAt: "desc" } });
     const wait = waitSeconds(last?.createdAt, now, CITY.chatCooldownSeconds);
     if (wait > 0) return jsonError(`Not so fast — wait ${wait} s.`, 429);
-    await db.chatMessage.create({ data: { authorId: character.id, room: houseRoom(house.id), text: text.text.replace(/\n+/g, " ") } });
+    let replyToId: string | null = null;
+    if (typeof body.replyTo === "string") {
+      // Only a line of this very house: other talks must not be quoted here.
+      const line = await db.chatMessage.findFirst({ where: { id: body.replyTo, room: houseRoom(house.id) }, select: { id: true } });
+      if (!line) return jsonError("That message is gone.", 404);
+      replyToId = line.id;
+    }
+    await db.chatMessage.create({ data: { authorId: character.id, replyToId, room: houseRoom(house.id), text: text.text.replace(/\n+/g, " ") } });
     return done([]);
   }
 

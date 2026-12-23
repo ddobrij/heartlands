@@ -99,7 +99,7 @@ export type ChatData = {
     tag?: string | null;
     text: string;
     at: string;
-    /** The line it answers (tavern only). */
+    /** The line it answers (tavern and house). */
     replyTo?: { name: string; text: string } | null;
   }[];
 };

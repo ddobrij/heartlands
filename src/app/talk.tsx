@@ -30,7 +30,8 @@ import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
 import { markForumSeen } from "./forum-seen";
-import { useChatFresh } from "./chat-seen";
+import { useChatFresh, useHouseFresh } from "./chat-seen";
+import { HouseChats, type HouseChatLink } from "./house-chat";
 
 type Page =
   | { kind: "menu" }
@@ -46,12 +47,15 @@ type Page =
   | { kind: "ignore" }
   | { kind: "bath" }
   | { kind: "chat" }
+  | { kind: "housechat" }
   | { kind: "clan" }
   | { kind: "clanchat" }
   | { kind: "ratings" }
   | { kind: "online" }
   | { kind: "top" }
   | { kind: "hero"; name: string; from: "ratings" | "online" | "top" };
+
+const NO_HOUSES: HouseChatLink[] = [];
 
 export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | "clanchat" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
@@ -63,6 +67,14 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
   );
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
+  /** The chats of the houses this hero lives in or has a key to. */
+  const houseChats = useQuery({
+    queryKey: ["house", "chats", props.c.name],
+    queryFn: () => getJson<{ houses: HouseChatLink[] }>("/api/house/chat?list=1"),
+    enabled: page.kind === "menu" || page.kind === "housechat",
+  });
+  const houses = houseChats.data?.houses ?? NO_HOUSES;
+  const houseAnswers = useHouseFresh(props.c.name, houses);
 
   return (
     <>
@@ -92,6 +104,17 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
               » <span className={answers > 0 ? "font-bold text-yellow-300" : undefined}>Tavern chat</span>{" "}
               {answers > 0 ? <span className="font-bold text-yellow-300">(answered you: {answers})</span> : <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>}
             </Act>
+            {houses.length > 0 && (
+              <Act onClick={() => setPage({ kind: "housechat" })}>
+                <Icon name={UI_ICON.house} />
+                » <span className={houseAnswers > 0 ? "font-bold text-yellow-300" : undefined}>House chat</span>{" "}
+                {houseAnswers > 0 ? (
+                  <span className="font-bold text-yellow-300">(answered you: {houseAnswers})</span>
+                ) : (
+                  <span className="text-zinc-500">({houses.reduce((n, h) => n + h.recent, 0)})</span>
+                )}
+              </Act>
+            )}
             <Act onClick={() => setPage({ kind: "clan" })}>
               <Icon name={UI_ICON.clan} />
               » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}
@@ -129,6 +152,12 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       )}
       {page.kind === "bath" && <ChatRoom room="bath" busy={props.busy} act={props.act} />}
       {page.kind === "chat" && <TavernTalk {...props} />}
+      {page.kind === "housechat" && houseChats.data && (
+        <>
+          {props.messages}
+          <HouseChats houses={houses} hero={props.c.name} busy={props.busy} act={props.act} />
+        </>
+      )}
       {page.kind === "clan" && <ClanPage {...props} />}
       {page.kind === "clanchat" && (
         <>

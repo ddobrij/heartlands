@@ -1,10 +1,10 @@
 "use client";
 
-// Up to which message this browser has read the clan chat (for the blue clan mark) and the tavern chat (for the yellow "answered you" mark). Kept on the device, per hero.
+// Up to which message this browser has read the clan chat (for the blue clan mark) and the tavern and house chats (for the yellow "answered you" mark). Kept on the device, per hero.
 
 import { useSyncExternalStore } from "react";
 
-type Room = "clan" | "tavern";
+type Room = "clan" | "tavern" | "house";
 const key = (room: Room, hero: string) => `hl_${room}_seen:${hero}`;
 const listeners = new Set<() => void>();
 
@@ -27,17 +27,35 @@ export function markChatSeen(room: Room, hero: string, at: number) {
   listeners.forEach((l) => l());
 }
 
-/** How many of these messages (times, newest first) the hero has not read yet. */
-export function useChatFresh(room: Room, hero: string, talk: number[]): number {
-  const seen = useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => read(room, hero),
-    () => 0,
-  );
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+function unread(seen: number, talk: number[]): number {
   // Before the first visit on this device, only the day before the newest message counts as new.
   const since = seen || (talk[0] ?? 0) - 86_400_000;
   return talk.filter((at) => at > since).length;
+}
+
+/** How many of these messages (times, newest first) the hero has not read yet. */
+export function useChatFresh(room: Room, hero: string, talk: number[]): number {
+  const seen = useSyncExternalStore(
+    subscribe,
+    () => read(room, hero),
+    () => 0,
+  );
+  return unread(seen, talk);
+}
+
+/** Each house chat is read on its own. */
+export const houseSeenKey = (hero: string, house: string) => `${hero}:${house}`;
+
+/** How many answers in all these house chats the hero has not read yet. */
+export function useHouseFresh(hero: string, houses: { id: string; answers: number[] }[]): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => houses.reduce((n, h) => n + unread(read("house", houseSeenKey(hero, h.id)), h.answers), 0),
+    () => 0,
+  );
 }

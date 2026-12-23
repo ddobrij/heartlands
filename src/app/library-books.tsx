@@ -581,6 +581,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         lets them in or turns them down. A tenant who was turned down or removed may ask again after {HOUSE.chatAskHours} hours. When the house gets a new owner,
         the old talk is gone.
       </Small>
+      <Small>
+        Any line of the house chat can be answered. From anywhere the talk can be read in Info, House chat; to speak, come to the house.
+      </Small>
       <H>Castles</H>
       <Small>
         {CASTLE_KEYS.length} castles stand on the map, levels 1 to {CASTLE_KEYS.length}. The clan that holds a castle gives every member luck equal to its
