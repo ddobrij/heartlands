@@ -17,7 +17,7 @@ import { currentTask, TUTORIAL } from "@/content/tutorial";
 import type { SkillKey } from "@/content/gathering";
 import { COMBAT, MONSTERS } from "@/content/monsters";
 import { isMonsterKey } from "./combat";
-import { auraNow, formAttack, summonOf } from "./auras";
+import { auraNow, castPoison, formAttack, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext, regenSettle, regenSettleTwoPaces } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
@@ -284,7 +284,7 @@ export function characterView(
     lifeBonus: c.lifeBonus,
     manaBonus: c.manaBonus,
     staminaBonus: c.staminaBonus,
-    gear: (c.gear ?? [])
+    gear: castPoison(c, c.gear ?? [], now)
       .map((g) => gearView(g))
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || b.power - a.power),
     /** Gear kept in the bank vault. */

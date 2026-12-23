@@ -2,12 +2,29 @@ import { describe, expect, it } from "vitest";
 import { ITEMS } from "@/content/items";
 import { SCROLL_SPELLS, SPELLS, duelSpell, knownSpells, scrollItem, scrollSpell, spellText, type SpellDef } from "@/content/spells";
 import { attackRound, rollScroll } from "@/server/game/combat";
-import { auraNow, formAttack, summonOf } from "@/server/game/auras";
+import { auraNow, castPoison, formAttack, summonOf } from "@/server/game/auras";
 
 const fixed = (int: number, chance: boolean) => ({ int: (a: number, b: number) => Math.min(b, Math.max(a, int)), chance: () => chance });
 const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxHp: 200 };
 
 describe("scrolls", () => {
+  it("the owner's test cast: +230% and poison on the two worn pieces, only for that cast and only until it fades", () => {
+    const until = new Date("2026-12-23T08:37:15.591Z");
+    const during = new Date("2026-12-23T08:20:00Z");
+    const cast = { aura: "war_school", auraUntil: until };
+    const gear = [
+      { id: "cmxximywm004o08jurprutx7g", equipped: true, poison: 0 },
+      { id: "cmxz2cwq3002b08kxv6zb7r7f", equipped: false, poison: 0 },
+      { id: "other", equipped: true, poison: 0 },
+    ];
+    expect(auraNow(cast, during)).toEqual({ xp: 230 });
+    expect(castPoison(cast, gear, during).map((g) => g.poison)).toEqual([500, 0, 0]);
+    expect(castPoison(cast, gear, until)).toBe(gear);
+    const other = { aura: "war_school", auraUntil: new Date(until.getTime() + 1) };
+    expect(auraNow(other, during)).toEqual({ xp: 50 });
+    expect(castPoison(other, gear, during)).toBe(gear);
+  });
+
   it("every scroll spell has its scroll item, and back", () => {
     expect(SCROLL_SPELLS.length).toBe(6);
     for (const k of SCROLL_SPELLS) {

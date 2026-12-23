@@ -1,5 +1,5 @@
 
-import { auraNow, formAttack, summonOf } from "./auras";
+import { auraNow, castPoison, formAttack, summonOf } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
 import { bagRoom, fitLoot } from "./inventory";
@@ -182,7 +182,7 @@ export function armed(character: Character, hp: number, arrows = 0) {
       defense: character.defense + bonus.defense + character.buffDefense,
       agility: character.agility + bonus.agility,
       strength: character.strength + bonus.strength,
-      poison: wornPoison(character.gear) + bonus.poison,
+      poison: wornPoison(castPoison(character, character.gear)) + bonus.poison,
       accuracy: bonus.accuracy,
       block: bonus.block + (aura.block ?? 0),
       reflect: bonus.reflect + (aura.reflect ?? 0),
