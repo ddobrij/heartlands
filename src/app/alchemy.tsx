@@ -10,7 +10,7 @@ import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { STAT_LABEL } from "@/content/jewels";
 import { GEAR, IMPROVE, POISONING, type GearKind } from "@/content/smithing";
 import { brewChance, brewResult, elixirName, isIngredient, vialChance } from "@/server/game/alchemy";
-import { isGearKind, oilStrength, poisonChance, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
+import { isGearKind, oilStrength, poisonBlock, poisonChance, poisonLevel, temperChance, temperGain } from "@/server/game/smithing";
 import { buildingName, cityOf } from "@/server/game/world";
 import type { Props } from "./city";
 import { Chance } from "./forge";
@@ -216,7 +216,7 @@ function Poison({ c, busy, act, here, setAt }: Room) {
   const things = c.items.filter((i) => defOf(i.key)?.herb?.kind === "poison");
   const bowl = useLaid(things, POISONING.maxHerbs);
   const { laid, count } = bowl;
-  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.poison && POISONING.kinds.includes(g.kind as GearKind));
+  const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !poisonBlock(g));
   const piece = pieces.find((g) => g.id === gearId) ?? null;
   const poisonOf = (key: string) => Math.abs(herbOf(key).power);
   const strength = Math.min(
@@ -228,7 +228,7 @@ function Poison({ c, busy, act, here, setAt }: Room) {
     <section className="flex flex-col gap-3">
       <Heading
         title="Poison a weapon"
-        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for 1 up to the poison's whole strength, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed.`}
+        note={`Coat a weapon, bow, staff or gloves with poisonous herbs or fish. Every blow that lands burns the foe for 1 up to the poison's whole strength, through any armour. The piece's level grows by strength / ${POISONING.levelDivisor}. Stronger poison is harder to apply; a failure loses the herbs. Poisoned pieces cannot be signed, and signed ones cannot be poisoned.`}
       />
       {things.length === 0 && <Empty>No poisons. Hemlock, henbane and death cap grow in the wild; pufferfish swim in the river.</Empty>}
       {things.length > 0 && !piece && (

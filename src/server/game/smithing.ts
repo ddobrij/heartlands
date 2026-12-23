@@ -253,6 +253,14 @@ export function checkPoisons(input: unknown): { ok: true; counts: Record<string,
   return { ok: true, counts, strength: Math.min(POISONING.maxStrength, strength) };
 }
 
+/** Why this piece cannot be coated with poison, or null. Runes and poison never share a weapon; gloves take no runes, so they always can. */
+export function poisonBlock(piece: { kind: string; poison: number; signature?: string | null }): string | null {
+  if (!(POISONING.kinds as string[]).includes(piece.kind)) return "Only weapons, bows, staves and gloves take poison.";
+  if (piece.poison > 0) return "It is already poisoned.";
+  if (piece.signature) return "Signed pieces cannot be poisoned.";
+  return null;
+}
+
 export function poisonChance(alchemy: number, strength: number) {
   const raw = Math.floor((alchemy * POISONING.chanceFactor) / Math.max(1, strength));
   return Math.min(POISONING.chanceMax, Math.max(POISONING.chanceMin, raw));

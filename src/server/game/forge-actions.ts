@@ -2,7 +2,7 @@ import "server-only";
 import { wearOps } from "./bag-actions";
 import { currentTask } from "@/content/tutorial";
 import { progressTutorial } from "./tutorial-progress";
-import { CRAFTING, CRAFTS, IMPROVE, GEAR, MATERIAL_NAME, POISONING, SMITHING, type Craft, type GearKind } from "@/content/smithing";
+import { CRAFTING, CRAFTS, IMPROVE, GEAR, MATERIAL_NAME, SMITHING, type Craft, type GearKind } from "@/content/smithing";
 import { atBuilding } from "./world";
 import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
@@ -20,6 +20,7 @@ import {
   checkMetals,
   checkNuts,
   checkPoisons,
+  poisonBlock,
   poisonChance,
   poisonLevel,
   forge,
@@ -248,8 +249,8 @@ export async function changeGear(request: Request) {
       return await growPiece(character, { ...piece, kind: piece.kind }, body.metals, lucky);
     } else if (body.action === "poison") {
       if (!atBuilding(character, "alchemist")) return jsonError("Poison it at the Alchemist's Lab.", 400);
-      if (!POISONING.kinds.includes(piece.kind)) return jsonError("Only weapons, bows, staves and gloves take poison.", 400);
-      if (piece.poison > 0) return jsonError("It is already poisoned.", 400);
+      const why = poisonBlock(piece);
+      if (why) return jsonError(why, 400);
       const herbs = checkPoisons(body.herbs);
       if (!herbs.ok) return jsonError(herbs.reason, 400);
       let data: Record<string, unknown> = {};
@@ -274,7 +275,7 @@ export async function changeGear(request: Request) {
         await takeItems(tx, character.id, herbs.counts);
         if (done) {
           const ok = await tx.gear.updateMany({
-            where: { id: piece.id, poison: 0 },
+            where: { id: piece.id, poison: 0, signature: null },
             data: { poison: herbs.strength, level: piece.level + poisonLevel(herbs.strength) },
           });
           if (ok.count !== 1) throw new Conflict();

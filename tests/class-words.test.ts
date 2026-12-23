@@ -49,6 +49,22 @@ describe("Nightblade gear", () => {
   });
 });
 
+describe("runes and poison", () => {
+  it("never share a weapon, whichever comes first; gloves still take poison", async () => {
+    const { poisonBlock } = await import("@/server/game/smithing");
+    const { canSign } = await import("@/server/game/runes");
+    const sig = classWords.find((s) => s.word.startsWith("QUIET CURVED KNIFE"))!;
+    for (const kind of ["weapon", "bow", "staff"]) {
+      expect(poisonBlock({ kind, poison: 0, signature: sig.word })).toBe("Signed pieces cannot be poisoned.");
+      expect(poisonBlock({ kind, poison: 0, signature: null })).toBeNull();
+    }
+    expect(poisonBlock({ kind: "gloves", poison: 0, signature: null })).toBeNull();
+    expect(poisonBlock({ kind: "gloves", poison: 15, signature: null })).toBe("It is already poisoned.");
+    expect(poisonBlock({ kind: "hat", poison: 0, signature: null })).not.toBeNull();
+    expect(canSign({ kind: "weapon", gems: [], signature: null, poison: 10 }, sig)).toBe("Poisoned pieces cannot be signed.");
+  });
+});
+
 describe("rare gear bonuses", () => {
   const always = { int: (a: number) => a, chance: () => true };
   const never = { int: (a: number) => a, chance: () => false };
