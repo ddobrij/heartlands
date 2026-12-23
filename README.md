@@ -2,7 +2,7 @@
 
 A text RPG in the browser: explore an open world, fight monsters, gather and craft, trade, duel other heroes, join clans and storm castles.
 
-**Play the open test:** https://dragons-game-omega.vercel.app
+**Play the open test:** https://heartlands.quest
 
 The full source code of the game is here, so anyone can check how it works.
 
