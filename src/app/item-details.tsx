@@ -12,7 +12,7 @@ import { ITEMS, type ItemDef } from "@/content/items";
 import { isRareGearName } from "@/content/loot";
 import { SPELLS, scrollSpell } from "@/content/spells";
 import { STAT_LABEL } from "@/content/jewels";
-import { bonusText, isUnique, setStats, wornStats } from "@/server/game/jewels";
+import { KEEPERS_GIFTS, bonusText, isUnique, setStats, wornStats } from "@/server/game/jewels";
 import { foodOf, foodText } from "@/content/food";
 import { signatureBonus, signatureOf } from "@/server/game/runes";
 
@@ -298,6 +298,7 @@ export function ItemDetails({ i, known, heroLevel = Infinity, onClose, countLabe
             {wear.level}
           </Row>
           {isUnique(i.key) && <Row label="Rarity" tone="text-violet-300">unique</Row>}
+          {KEEPERS_GIFTS.includes(i.key) && <Row label="Origin">{"A gift of the realm's keepers"}</Row>}
         </>
       )}
       {sp && (

@@ -73,7 +73,9 @@ export function canSet(gems: string[], gem: string, signature: string | null = n
 /** All worn-artifact keys, by level. */
 /** Rare-recipe artifacts never come out of melting. */
 /** One-of-a-kind artifacts (boss drops and custom pieces): not made, melted or broken, one worn at a time. */
-export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", "star_of_heaven", "heartstone", "ring_of_fair_balance"];
+/** Artifacts given by the realm's keepers to the first heroes past level 50: their details say so. */
+export const KEEPERS_GIFTS: readonly string[] = ["star_of_heaven", "heartstone", "ring_of_fair_balance"];
+export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", ...KEEPERS_GIFTS];
 export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && !ONE_OF_A_KIND.includes(k) && !RECIPES.some((r) => r.make === k));
 
 /** Melting 3 identical artifacts: a random artifact up to Jewelcraft / 2 levels. */
