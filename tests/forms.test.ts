@@ -26,7 +26,11 @@ describe("forms", () => {
       starseer: 30, stormcaller: 30, soulbinder: 30, spiritcaller: 30, truthseeker: 30,
     });
     expect(forms.length).toBe(Object.keys(MASTERIES).length);
-    for (const s of forms) expect([s.cost, s.level]).toEqual([40, 100]);
+    for (const s of forms) expect(s.level).toBe(100);
+    expect(Object.fromEntries(forms.map((s) => [s.for, s.cost]))).toEqual({
+      truthseeker: 100, spiritcaller: 100, soulbinder: 100, stormcaller: 100, starseer: 100, pitfighter: 100,
+      nightblade: 110, hexlord: 120, bonelord: 130, duskwarden: 130, ironknight: 130, pathfinder: 145,
+    });
   });
   it("opens at level 100 for its mastery only and stays out of duels", () => {
     const at = (level: number, mastery: string | null) => knownSpells({ level, heroClass: "wildborn", mastery }).filter((k) => SPELLS[k].kind === "form");

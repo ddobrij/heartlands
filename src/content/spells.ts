@@ -60,9 +60,9 @@ export const SPELL_RULES = {
   scrollLevelGap: 10,
 };
 
-/** Every form costs the same and opens at the same level; only the health differs. */
-export const FORM = { cost: 40, level: 100 };
-const form = (name: string, power: number, who: MasteryKey, description: string): SpellDef => ({ name, kind: "form", power, cost: FORM.cost, level: FORM.level, for: who, description });
+/** Every form opens at the same level; the health and the price in mana are each mastery's own. */
+export const FORM = { level: 100 };
+const form = (name: string, power: number, cost: number, who: MasteryKey, description: string): SpellDef => ({ name, kind: "form", power, cost, level: FORM.level, for: who, description });
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
 
@@ -140,18 +140,18 @@ export const SPELLS = {
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
 
   // Forms, one for each mastery: cast before a fight, at full health. The health above the full stays until it is knocked off.
-  starlit_mantle: form("Starlit Mantle", 30, "starseer", "The night sky settles on your shoulders."),
-  heart_of_the_storm: form("Heart of the Storm", 30, "stormcaller", "Thunder beats where your heart was."),
-  borrowed_souls: form("Borrowed Souls", 30, "soulbinder", "They will die before you do."),
-  bear_spirit: form("Bear Spirit", 30, "spiritcaller", "An old bear lends you its hide."),
-  armour_of_faith: form("Armour of Faith", 30, "truthseeker", "What is true cannot be broken."),
-  hide_of_hexes: form("Hide of Hexes", 40, "hexlord", "Every curse you ever spoke, worn as skin."),
-  blood_of_the_arena: form("Blood of the Arena", 40, "pitfighter", "It boils when the gates open."),
-  flesh_of_shadow: form("Flesh of Shadow", 50, "nightblade", "The knife goes in and finds only dark."),
-  walking_bastion: form("Walking Bastion", 70, "ironknight", "Walls do not step back."),
-  night_colossus: form("Night Colossus", 70, "duskwarden", "Your shadow stands up, and you stand in it."),
-  wall_of_bones: form("Wall of Bones", 70, "bonelord", "The dead lend you their bones."),
-  spirit_of_the_wilds: form("Spirit of the Wilds", 95, "pathfinder", "The forest breathes with you."),
+  starlit_mantle: form("Starlit Mantle", 30, 100, "starseer", "The night sky settles on your shoulders."),
+  heart_of_the_storm: form("Heart of the Storm", 30, 100, "stormcaller", "Thunder beats where your heart was."),
+  borrowed_souls: form("Borrowed Souls", 30, 100, "soulbinder", "They will die before you do."),
+  bear_spirit: form("Bear Spirit", 30, 100, "spiritcaller", "An old bear lends you its hide."),
+  armour_of_faith: form("Armour of Faith", 30, 100, "truthseeker", "What is true cannot be broken."),
+  hide_of_hexes: form("Hide of Hexes", 40, 120, "hexlord", "Every curse you ever spoke, worn as skin."),
+  blood_of_the_arena: form("Blood of the Arena", 40, 100, "pitfighter", "It boils when the gates open."),
+  flesh_of_shadow: form("Flesh of Shadow", 50, 110, "nightblade", "The knife goes in and finds only dark."),
+  walking_bastion: form("Walking Bastion", 70, 130, "ironknight", "Walls do not step back."),
+  night_colossus: form("Night Colossus", 70, 130, "duskwarden", "Your shadow stands up, and you stand in it."),
+  wall_of_bones: form("Wall of Bones", 70, 130, "bonelord", "The dead lend you their bones."),
+  spirit_of_the_wilds: form("Spirit of the Wilds", 95, 145, "pathfinder", "The forest breathes with you."),
 
   // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter;
   // anyone else can learn it from its scroll. Learning: every mastery, never from a scroll.
