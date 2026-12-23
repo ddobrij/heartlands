@@ -52,7 +52,7 @@ export const SPECIAL = {
   /** Poison works like alchemy poison: each landed blow burns for 1 up to the whole sum of poison. */
   /** Block: chance (%) to stop an enemy blow completely; never above blockMax. */
   blockMax: 40,
-  /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. */
+  /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. A killing blow is not thrown back. */
   reflectMax: 40,
   /** Gold (%) from gold mines that all worn things together can add; auras come on top. Experience has no cap. */
   goldMax: 100,

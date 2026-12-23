@@ -110,7 +110,8 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
         theirs.hp -= dmg;
         const drink = spell?.leech ? Math.min(me.maxHp - mine.hp, Math.floor((dmg * spell.leech) / 100)) : 0;
         mine.hp += drink;
-        const back = reflected(foe, dmg);
+        // A killing blow is not thrown back: only a foe still standing (or held up by Last Stand) reflects.
+        const back = theirs.hp <= 0 && theirs.lastStand === 0 ? 0 : reflected(foe, dmg);
         mine.hp -= back;
         log.push(`${name}${me.name} ${s.result === "crit" ? "lands a critical hit" : "hits"}: ${dmg} damage.${drink ? ` +${drink} health.` : ""}${back ? ` ${foe.name}'s gear throws ${back} back.` : ""}`);
       }
