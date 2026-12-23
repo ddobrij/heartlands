@@ -5291,4 +5291,5 @@ export const ES: Dict = {
   "A blade in each hand: a second weapon instead of the shield adds {0}% of its power to Attack; its runes work in full.": "Una hoja en cada mano: una segunda arma en lugar del escudo añade el {0}% de su poder al Ataque; sus runas funcionan por completo.",
   "Second hand": "Segunda mano",
   "The weapon slips out of your second hand and goes into the bag.": "El arma se te resbala de la segunda mano y va a la bolsa.",
+  "Show earlier messages ({0})": "Mostrar mensajes anteriores ({0})",
 };

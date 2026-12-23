@@ -5286,4 +5286,5 @@ export const RU: Dict = {
   "A blade in each hand: a second weapon instead of the shield adds {0}% of its power to Attack; its runes work in full.": "Клинок в каждой руке: второе оружие вместо щита добавляет {0}% своей силы к Атаке; руны на нём работают полностью.",
   "Second hand": "Вторая рука",
   "The weapon slips out of your second hand and goes into the bag.": "Оружие выскальзывает из второй руки и ложится в сумку.",
+  "Show earlier messages ({0})": "Показать более ранние сообщения ({0})",
 };

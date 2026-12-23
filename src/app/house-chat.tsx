@@ -12,6 +12,9 @@ import { when } from "./talk";
 import { bySpeaker, hueOf } from "./tavern";
 import { Btn, ClanTag, Smileys } from "./ui";
 
+/** Lines shown at first. */
+const SHOWN = 10;
+
 type Member = { name: string; level: number; role: "owner" | "friend" | "tenant" };
 
 type HouseChatData = {
@@ -129,6 +132,8 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
     refetchInterval: (q) => (q.state.error ? false : 10_000),
   });
   const [text, setText] = useState("");
+  /** Earlier lines are opened by a tap, so the chest and the rest of the house stay near. */
+  const [all, setAll] = useState(false);
   /** The tenant the owner is about to show out: asked once more. */
   const [out, setOut] = useState<string | null>(null);
   const send = async (body: unknown) => {
@@ -221,14 +226,31 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
         </div>
       )}
 
-      {/* Newest at the bottom: the reversed column keeps the list there by itself. */}
-      <div className="flex max-h-96 min-h-32 flex-col-reverse gap-3 overflow-y-auto overscroll-contain rounded-lg border border-zinc-800 bg-zinc-950/50 p-2.5" role="log" tabIndex={0} aria-label="House chat">
+      <form onSubmit={speak} className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          <input
+            value={text}
+            maxLength={CITY.chatLength}
+            placeholder="Say something"
+            aria-label="Say something"
+            onChange={(e) => setText(e.target.value)}
+            className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
+            Say
+          </button>
+        </div>
+        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
+      </form>
+
+      {/* Newest on top, right under the line one types; the talk grows with the page, with no scrolling window of its own. */}
+      <div className="flex flex-col gap-3" role="log" aria-label="House chat">
         {messages.length === 0 && (
-          <p className="m-auto text-center text-zinc-500">
+          <p className="py-6 text-center text-zinc-500">
             <span aria-hidden>🔥</span> <span>Only the fire crackles. Say the first word!</span>
           </p>
         )}
-        {bySpeaker(messages).map((group) => {
+        {bySpeaker(all ? messages : messages.slice(0, SHOWN)).map((group) => {
           const { id, name, level, tag } = group[0];
           const mine = name === hero;
           const role = members.find((m) => m.name === name)?.role;
@@ -243,7 +265,7 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
                   </span>
                   <span className="text-zinc-500">[{level}]</span>
                 </p>
-                {[...group].reverse().map((m) => (
+                {group.map((m) => (
                   <p
                     key={m.id}
                     className={`max-w-full rounded-2xl border px-3 py-1.5 break-words ${
@@ -261,23 +283,12 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
           );
         })}
       </div>
+      {!all && messages.length > SHOWN && (
+        <Btn onClick={() => setAll(true)} className="w-full text-sm">
+          {`Show earlier messages (${messages.length - SHOWN})`}
+        </Btn>
+      )}
 
-      <form onSubmit={speak} className="flex flex-col gap-2">
-        <div className="flex gap-2">
-          <input
-            value={text}
-            maxLength={CITY.chatLength}
-            placeholder="Say something"
-            aria-label="Say something"
-            onChange={(e) => setText(e.target.value)}
-            className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
-          />
-          <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
-            Say
-          </button>
-        </div>
-        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
-      </form>
       {access === "owner" && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
     </div>,
   );
