@@ -33,7 +33,7 @@ import { SPECIAL, SPECIAL_HELP, SPECIAL_STATS, STAT_LABEL } from "@/content/jewe
 import { MAX_LEVEL, STAT_POINTS_PER_LEVEL, totalXpForLevel } from "@/server/game/leveling";
 import { goodPrice } from "@/server/game/shop-rules";
 
-const FORM_COSTS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "form").map((s) => s.cost);
+const FORM_COSTS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "form" && !s.beforeMastery).map((s) => s.cost);
 
 export const MORE_BOOKS = {
   stats: "Hero stats",
@@ -254,6 +254,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <H>Forms</H>
         <P>
           <span>{`Every mastery has a form of its own from level ${FORM.level}, for ${Math.min(...FORM_COSTS)} to ${Math.max(...FORM_COSTS)} mana by the mastery. Cast it before a fight, at full health: it puts more health on top of the full, and that health stays until it is knocked off you. It does not add up with itself, healing does not bring it back, and taking off a thing that gives Life ends it. It works in the wilds, against heroes, at castles and against the Horned Champion, not in tournaments.`}</span>
+        </P>
+        <P>
+          <span>{`Grovekeepers, Lightwardens and Gravecallers have a weaker form from level ${FORM.classLevel}: ${FORM.classPower}% more health for ${FORM.classCost} mana. It works the same way and goes once they take a mastery.`}</span>
         </P>
         <H>Summons</H>
         <P>

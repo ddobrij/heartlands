@@ -5337,4 +5337,11 @@ export const ES: Dict = {
   "Walking Bastion": "Bastión Andante",
   "Wall of Bones": "Muro de Huesos",
   "Auras add more during a fight.": "Las auras añaden más durante el combate.",
+  "Oaken Hide": "Piel de Roble",
+  "Dawnlit Mail": "Cota del Alba",
+  "Grave Shroud": "Sudario de la Tumba",
+  "Bark closes over you, ring by ring.": "La corteza se cierra sobre ti, anillo a anillo.",
+  "The light lies on you like mail.": "La luz te cubre como una cota de malla.",
+  "The cold earth does not let its own go.": "La tierra fría no suelta a los suyos.",
+  "Grovekeepers, Lightwardens and Gravecallers have a weaker form from level {0}: {1}% more health for {2} mana. It works the same way and goes once they take a mastery.": "Los Druidas, los Paladines y los Nigromantes tienen una forma más débil desde el nivel {0}: {1}% más de salud por {2} de maná. Funciona igual y desaparece cuando eligen una maestría.",
 };

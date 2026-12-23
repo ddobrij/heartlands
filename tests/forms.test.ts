@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { MASTERIES } from "@/content/classes";
+import { MASTERIES, isMasteryKey } from "@/content/classes";
 import { SPECIAL } from "@/content/jewels";
 import { SIGNATURES } from "@/content/runes";
-import { SPELLS, duelSpell, hpCeiling, knownSpells, spellText, type SpellDef } from "@/content/spells";
+import { SPELLS, duelSpell, hpCeiling, knownSpells, spellSchool, spellText, type SpellDef } from "@/content/spells";
 import { ES } from "@/lib/i18n/es";
 import { RU } from "@/lib/i18n/ru";
 import { makeTranslator } from "@/lib/i18n/translate";
@@ -15,7 +15,9 @@ import { signatureBonus } from "@/server/game/runes";
 
 vi.mock("server-only", () => ({}));
 
-const forms = (Object.values(SPELLS) as SpellDef[]).filter((s) => s.kind === "form");
+const all = (Object.values(SPELLS) as SpellDef[]).filter((s) => s.kind === "form");
+const forms = all.filter((s) => isMasteryKey(s.for));
+const classForms = all.filter((s) => !isMasteryKey(s.for));
 const armour = (cls: string) => SIGNATURES.find((s) => s.cls === cls && s.kinds.includes("armor"))!;
 
 describe("forms", () => {
@@ -38,6 +40,24 @@ describe("forms", () => {
     expect(at(100, "pathfinder")).toEqual(["spirit_of_the_wilds"]);
     expect(at(300, null)).toEqual([]);
     for (const s of forms) expect(duelSpell(s)).toBe(false);
+  });
+  it("Grovekeepers, Lightwardens and Gravecallers have a weaker one from level 50, until a mastery", () => {
+    expect(classForms.map((s) => [s.for, s.power, s.cost, s.level])).toEqual([
+      ["grovekeeper", 20, 40, 50],
+      ["lightwarden", 20, 40, 50],
+      ["gravecaller", 20, 40, 50],
+    ]);
+    const at = (level: number, heroClass: string, mastery: string | null = null) => knownSpells({ level, heroClass, mastery }).filter((k) => SPELLS[k].kind === "form");
+    expect([at(49, "grovekeeper"), at(50, "grovekeeper"), at(150, "lightwarden"), at(99, "gravecaller")]).toEqual([[], ["oaken_hide"], ["dawnlit_mail"], ["grave_shroud"]]);
+    expect(at(99, "wildborn")).toEqual([]);
+    // A mastery takes the class form away and brings its own.
+    expect(at(100, "grovekeeper", "stormcaller")).toEqual(["heart_of_the_storm"]);
+    expect(hpCeiling({ maxHp: 1000, heroClass: "grovekeeper", mastery: null })).toBe(1200);
+    expect(hpCeiling({ maxHp: 1000, heroClass: "grovekeeper", mastery: "stormcaller" })).toBe(1300);
+    expect(hpCeiling({ maxHp: 1000, heroClass: "wildborn", mastery: null })).toBe(1000);
+    expect(hpCeiling({ maxHp: 1000, heroClass: null, mastery: null })).toBe(1000);
+    for (const s of classForms) expect(duelSpell(s)).toBe(false);
+    expect(classForms.map(spellSchool)).toEqual(["Grovekeeper", "Lightwarden", "Gravecaller"]);
   });
   it("health above the maximum stays, and never passes the form's own top", async () => {
     const { hpSettle } = await import("@/server/game/character-view");
@@ -90,6 +110,6 @@ describe("Absorption", () => {
 describe("texts", () => {
   it("are in Russian and Spanish", () => {
     for (const tr of [makeTranslator(RU), makeTranslator(ES)])
-      for (const s of forms) for (const t of [s.name, s.description, spellText(s), `${spellText(s)}.`, `${s.name}: +120 health, until it is knocked off you.`]) expect(tr(t), t).not.toBeNull();
+      for (const s of all) for (const t of [s.name, s.description, spellText(s), `${spellText(s)}.`, `${s.name}: +120 health, until it is knocked off you.`]) expect(tr(t), t).not.toBeNull();
   });
 });

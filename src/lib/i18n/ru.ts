@@ -5332,4 +5332,11 @@ export const RU: Dict = {
   "Walking Bastion": "Живой бастион",
   "Wall of Bones": "Костяная стена",
   "Auras add more during a fight.": "Ауры добавляют ещё — во время боя.",
+  "Oaken Hide": "Дубовая кожа",
+  "Dawnlit Mail": "Рассветная кольчуга",
+  "Grave Shroud": "Могильный саван",
+  "Bark closes over you, ring by ring.": "Кора смыкается на вас, кольцо за кольцом.",
+  "The light lies on you like mail.": "Свет ложится на вас, как кольчуга.",
+  "The cold earth does not let its own go.": "Холодная земля не отпускает своих.",
+  "Grovekeepers, Lightwardens and Gravecallers have a weaker form from level {0}: {1}% more health for {2} mana. It works the same way and goes once they take a mastery.": "У Друидов, Паладинов и Некромантов с {0} уровня есть форма слабее: +{1}% здоровья за {2} маны. Она работает так же и пропадает, когда они берут мастерство.",
 };

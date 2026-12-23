@@ -60,9 +60,10 @@ export const SPELL_RULES = {
   scrollLevelGap: 10,
 };
 
-/** Every form opens at the same level; the health and the price in mana are each mastery's own. */
-export const FORM = { level: 100 };
+/** Every mastery's form opens at the same level; the health and the price in mana are each mastery's own. A class form is weaker and goes once a mastery is taken. */
+export const FORM = { level: 100, classLevel: 50, classPower: 20, classCost: 40 };
 const form = (name: string, power: number, cost: number, who: MasteryKey, description: string): SpellDef => ({ name, kind: "form", power, cost, level: FORM.level, for: who, description });
+const classForm = (name: string, who: ClassKey, description: string): SpellDef => ({ name, kind: "form", power: FORM.classPower, cost: FORM.classCost, level: FORM.classLevel, for: who, description, beforeMastery: [who] });
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
 
@@ -153,6 +154,11 @@ export const SPELLS = {
   wall_of_bones: form("Wall of Bones", 70, 130, "bonelord", "The dead lend you their bones."),
   spirit_of_the_wilds: form("Spirit of the Wilds", 95, 145, "pathfinder", "The forest breathes with you."),
 
+  // Class forms, only until a mastery is taken: the three classes that lost most attacks in the wilds.
+  oaken_hide: classForm("Oaken Hide", "grovekeeper", "Bark closes over you, ring by ring."),
+  dawnlit_mail: classForm("Dawnlit Mail", "lightwarden", "The light lies on you like mail."),
+  grave_shroud: classForm("Grave Shroud", "gravecaller", "The cold earth does not let its own go."),
+
   // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter;
   // anyone else can learn it from its scroll. Learning: every mastery, never from a scroll.
   war_school: {
@@ -216,9 +222,10 @@ export const scrollSpell = (item: string): SpellKey | null => {
   return isSpellKey(k) && (SPELLS[k] as SpellDef).scroll ? k : null;
 };
 
-/** The most health this hero can hold: the maximum, and above it what the form of their mastery gives. */
-export function hpCeiling(c: { maxHp: number; mastery: string | null }) {
-  const own = c.mastery ? (Object.values(SPELLS) as SpellDef[]).find((s) => s.kind === "form" && s.for === c.mastery) : undefined;
+/** The most health this hero can hold: the maximum, and above it what the form of their mastery (or, before one, of their class) gives. */
+export function hpCeiling(c: { maxHp: number; heroClass: string | null; mastery: string | null }) {
+  const who = c.mastery ?? c.heroClass;
+  const own = who ? (Object.values(SPELLS) as SpellDef[]).find((s) => s.kind === "form" && s.for === who) : undefined;
   return own ? Math.round((c.maxHp * (100 + own.power)) / 100) : c.maxHp;
 }
 
@@ -256,7 +263,7 @@ export function spellText(s: SpellDef) {
 /** Who teaches it (for the book). */
 export function spellSchool(s: SpellDef) {
   if (s.anyMastery) return "Masteries";
-  if (s.beforeMastery) return "Class lines, scroll";
+  if (s.beforeMastery && s.scroll) return "Class lines, scroll";
   if (s.scroll) return "Scroll";
   if (s.for === "all") return "Everyone";
   if (isClassKey(s.for)) return CLASSES[s.for].name;

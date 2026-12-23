@@ -8,7 +8,7 @@ const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxH
 
 describe("spells", () => {
   it("every class and mastery has its own spells", () => {
-    for (const k of Object.keys(CLASSES) as ClassKey[]) expect(Object.values(SPELLS).filter((s: SpellDef) => s.for === k && s.kind !== "aura").length).toBe(3);
+    for (const k of Object.keys(CLASSES) as ClassKey[]) expect(Object.values(SPELLS).filter((s: SpellDef) => s.for === k && s.kind !== "aura" && s.kind !== "form").length).toBe(3);
     for (const k of Object.keys(MASTERIES) as MasteryKey[]) expect(Object.values(SPELLS).filter((s: SpellDef) => s.for === k).length).toBeGreaterThanOrEqual(2);
   });
 
