@@ -31,6 +31,15 @@ describe("class signatures", () => {
   });
 });
 
+describe("Starseer and Stormcaller gear", () => {
+  it("each full set gives Life +300 and Agility +300 besides its own bonus", () => {
+    for (const cls of ["starseer", "stormcaller"]) {
+      const sum = (k: "life" | "agility") => classWords.filter((s) => s.cls === cls).reduce((n, s) => n + (s.bonus[k] ?? 0), 0);
+      expect([sum("life"), sum("agility")]).toEqual([300, 300]);
+    }
+  });
+});
+
 describe("rare gear bonuses", () => {
   const always = { int: (a: number) => a, chance: () => true };
   const never = { int: (a: number) => a, chance: () => false };

@@ -123,8 +123,8 @@ export const SIGNATURES: Signature[] = [
   { word: "UNBREAKABLE WARD OF THE CRUEL HEX WEAVER", boost: 50, bonus: { mana: 333 }, kinds: ["shield"], cls: "hexlord", description: "Hexlords' shield. Works only for Hexlords." },
   // Starseers
   { word: "SILVER STAR STAFF OF ONE WHO READS SKIES", boost: 60, bonus: { knowledge: 40 }, kinds: ["staff"], cls: "starseer", description: "Starseers' staff. Works only for Starseers." },
-  { word: "FINE NIGHT ROBE OF THE ELDEST STARSEERS", boost: 75, bonus: { mana: 300 }, kinds: ["armor"], cls: "starseer", description: "Starseers' armour. Works only for Starseers." },
-  { word: "LAST GUARD OF THE FALLING STARS CHOIRS", boost: 25, bonus: { knowledge: 50 }, kinds: ["shield"], cls: "starseer", description: "Starseers' shield. Works only for Starseers." },
+  { word: "FINE NIGHT ROBE OF THE ELDEST STARSEERS", boost: 75, bonus: { mana: 300, life: 300 }, kinds: ["armor"], cls: "starseer", description: "Starseers' armour. Works only for Starseers." },
+  { word: "LAST GUARD OF THE FALLING STARS CHOIRS", boost: 25, bonus: { knowledge: 50, agility: 300 }, kinds: ["shield"], cls: "starseer", description: "Starseers' shield. Works only for Starseers." },
   // Nightblades
   { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { poison: 300 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
   { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { poison: 200 }, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
@@ -165,8 +165,8 @@ export const SIGNATURES: Signature[] = [
   { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 80, bonus: { ripper: 100 }, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
   { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 90, bonus: { agility: 300 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
   // Stormcallers
-  { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 50, bonus: { knowledge: 60 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },
-  { word: "FLAWLESS ROBE OF THE THUNDERING CALLERS", boost: 50, bonus: { knowledge: 50 }, kinds: ["armor"], cls: "stormcaller", description: "Stormcallers' armour. Works only for Stormcallers." },
+  { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 50, bonus: { knowledge: 60, life: 300 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },
+  { word: "FLAWLESS ROBE OF THE THUNDERING CALLERS", boost: 50, bonus: { knowledge: 50, agility: 300 }, kinds: ["armor"], cls: "stormcaller", description: "Stormcallers' armour. Works only for Stormcallers." },
   { word: "SKY SHIELD OF THE LIGHTNINGS OF THESSALY", boost: 70, bonus: { mana: 333 }, kinds: ["shield"], cls: "stormcaller", description: "Stormcallers' shield. Works only for Stormcallers." },
 ];
 
