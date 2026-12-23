@@ -138,12 +138,12 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         </P>
         <P>
           From level {CLASS_RULES.masteryLevel} you can take one of its two masteries for free. First you
-          must win the trial at the mastery trainer: take off everything, gear and artifacts alike, and at full health beat the {MONSTERS[TRIAL.monster].name} (level{" "}
-          {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there, and there is no running away. Its stone hide lets through only{" "}
+          must win the trial at the mastery trainer: take off everything, gear and artifacts alike, and at full health beat your mastery&apos;s own foe (level{" "}
+          {MONSTERS[TRIAL.monster].level}, {TRIAL.hpMin}–{TRIAL.hpMax} health) bare-handed. No pet helps you there, and there is no running away. His hide lets through only{" "}
           {MONSTERS[TRIAL.monster].hide}% of your blows and spells, so bring the strongest poison vials from the Alchemist and throw them from your first-aid kit:
-          poison goes through any hide. It hits terribly hard: {TRIAL.firstStrike}% of the time it strikes as you step in, and half of those blows are critical
-          and kill at once. Its first blow takes most of your health, the second always kills, whatever you drink or cast: you get two moves at most. Losing the trial is a death like any other: you lose the experience of your current level. A Pitfighter-to-be
-          meets no stone warden but a living one on the sand: Varro the Unbroken, Brakka&apos;s old champion, just as strong and just as hard to wound. A Spiritcaller-to-be faces Ahto the Drum-Keeper and the spirits of his drum; a Pathfinder-to-be, Kell the Silent in the rainy woods; a Stormcaller-to-be, Old Corwen in his tower; a Nightblade-to-be, Vesper the Unseen on the castle roofs.
+          poison goes through any hide. He hits terribly hard: {TRIAL.firstStrike}% of the time he strikes as you step in, and half of those blows are critical
+          and kill at once. His first blow takes most of your health, the second always kills, whatever you drink or cast: you get two moves at most. Losing the trial is a death like any other: you lose the experience of your current level. Every mastery
+          has its own foe, and all of them are equally strong. A Pitfighter-to-be meets Varro the Unbroken, Brakka&apos;s old champion, on the sand; a Spiritcaller-to-be, Ahto the Drum-Keeper and the spirits of his drum; a Pathfinder-to-be, Kell the Silent in the rainy woods; a Stormcaller-to-be, Old Corwen in his tower; a Nightblade-to-be, Vesper the Unseen on the castle roofs; a Hexlord-to-be, Valdric the Renegade in the ruined crypt; a Starseer-to-be, Orian the Grey in the broken observatory; an Ironknight-to-be, Roland the Last Guard on the wall of an empty castle; a Duskwarden-to-be, Kael of the Dusk among the misty ruins; a Truthseeker-to-be, Ignatius the Merciless in the abandoned cathedral; a Bonelord-to-be, Helgar the Unburied on the snowy graveyard; a Soulbinder-to-be, King Mortis in the icy tomb.
         </P>
         <P>
           Whenever you take a class, take a mastery or go to {UNBINDER.name} at {at(UNBINDER.x, UNBINDER.y)}, your stats go back to a fresh
@@ -317,8 +317,8 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         ))}
         <H>Class and mastery words</H>
         <P>
-          Long words for one class line only: only a hero of that class (or its mastery) can sign them, and only they get the bonus. They do not raise
-          the piece&apos;s level; the piece takes the word as its name.
+          Long words made for one class line. Any hero can sign them, whatever their own class, but only a hero of that class (or its mastery) gets the
+          bonus. They do not raise the piece&apos;s level; the piece takes the word as its name.
         </P>
         <H>Rare bonuses</H>
         <P>
@@ -397,9 +397,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         <H>Weaponsmith&apos;s Forge</H>
         <P>
           Gear never wears out. You can give any piece your own name. An Adamant Ingot is smelted from one of each of the {ALL_ORES.length} ores
-          (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 120) drops from the Horned Champion.
+          (Smithing {SMITHING.adamantSkill}+): power 30, fits blades and armour. Champion&apos;s Hide (leather 125) drops from the Horned Champion.
         </P>
-        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality / 10: 10 Champion's Hides (120) sew +120, 40 at most give +480. Level = power / 10, rounded up (weapons, armour, shields, bows and staves too). An upgrade, at the forge and the Bowyer's Workshop too, takes any materials of the same kind and adds the power they would give a new piece, up to 5 times; the level follows the whole power. The first has the making chance, each next 35% lower, never under 10%. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
+        <Small>{"Tanner's Workshop: a hat, gloves, a cloak or boots get the sum of the pelts' quality / 10: 10 Champion's Hides (125) sew +125, 40 at most give +500. Level = power / 10, rounded up (weapons, armour, shields, bows and staves too). An upgrade, at the forge and the Bowyer's Workshop too, takes any materials of the same kind and adds the power they would give a new piece, up to 5 times; the level follows the whole power. The first has the making chance, each next 35% lower, never under 10%. Gems, runes and poison add their levels on top. Chance: Tailoring / pelts %."}</Small>
         <H>Jeweller</H>
         <P>
           Combine gems, melt three identical rings into a new one, or break a ring, bracelet or amulet into gems of its main stone and shards:
@@ -458,8 +458,11 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       </Small>
       <Small>
         A picked herb tile grows back in {NATURE.herbRegrowMinutes} minutes up to Herbalism 10; every point above takes 0.5% off that time (about 8 minutes at
-        50, 6½ at 100, 4 at 200, 1 minute from 468; rings and amulets of the trade count too). Which herb you find depends only on how far from the capital you are, not on the skill. A
-        felled tree grows back in {NATURE.treeRegrowMinutes} minutes, whatever your skill.
+        50, 6½ at 100, 4 at 200, 1 minute from 468; rings and amulets of the trade count too). Which herb you find depends only on how far from the capital you are, not on the skill.
+      </Small>
+      <Small>
+        A felled tree grows back in {NATURE.treeRegrowMinutes} minutes up to Woodcutting 10 and sooner with every point above, in the same proportion as herbs (about 20
+        minutes at 50, 16 at 100, 10 at 200, 2½ from 470). Until then a stump stands in its place on the small map, whoever felled it.
       </Small>
       <Small>
         Herbs and nuts can be eaten straight from the bag: a herb gives its own power (health, mana, stamina, or attack or defense for the next fight), a
@@ -553,6 +556,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         Found a clan in any Guild Hall: {CLAN.foundPrice.toLocaleString("en")} gold, from level {CLAN.foundLevel}. A clan has a name, a tag of{" "}
         {CLAN.tagMin}–{CLAN.tagMax} Latin letters or digits shown before every member&apos;s name, any number of heroes, a description and rules, a treasury and its own
         chat (Info → Clan).
+      </Small>
+      <Small>
+        The clan chat is read and spoken from anywhere: Info, Clan chat. Any line can be answered, and whoever is answered sees a blue letter beside their stamina.
       </Small>
       <Small>
         The leader names officers, takes gold from the treasury, hands the clan over or disbands it. The leader and officers invite heroes (an invitation

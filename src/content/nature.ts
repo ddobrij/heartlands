@@ -268,22 +268,20 @@ export const NATURE = {
   /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds (our own, faster than the old game's 300). */
   fishSeconds: 120,
   fishMinSeconds: 10,
-  /** A picked herb tile grows back after this many minutes at Herbalism herbRegrowFullSkill or less, a felled tree after these (ours; the old game had an hour)… */
+  /** A picked herb tile and a felled tree grow back after this many minutes at skill regrowFullSkill or less (ours; the old game had an hour)… */
   herbRegrowMinutes: 10,
-  /** Herbalism only speeds up regrowth (owner's word): every point above herbRegrowFullSkill takes herbRegrowStepPct % off the time left,
-   *  at least herbRegrowMinSeconds. 10 → 600 s, 11 → 597, 12 → 594, 50 → 491, 100 → 382, 200 → 231, 468 and up → 60. */
-  herbRegrowFullSkill: 10,
-  herbRegrowStepPct: 0.5,
-  herbRegrowMinSeconds: 60,
+  treeRegrowMinutes: 25,
+  /** …and faster with Herbalism / Woodcutting (owner's word), both in the same proportion: every point above regrowFullSkill takes regrowStepPct % off
+   *  the time left, down to regrowMinShare of the whole. Herbs: 10 → 600 s, 11 → 597, 50 → 491, 100 → 382, 200 → 231, 468 and up → 60.
+   *  Trees: 10 → 1500 s, 50 → 1227, 100 → 955, 200 → 579, 470 and up → 150. */
+  regrowFullSkill: 10,
+  regrowStepPct: 0.5,
+  regrowMinShare: 0.1,
   /** In a herb glade this share (%) of finds comes from every herb in the land, whatever the distance: so newcomers too now and then find the rarest (owner's word). */
   gladeAnyHerbPct: 5,
-  treeRegrowMinutes: 25,
-  /** Trees: faster with Woodcutting, at regrowSkillMax only this share of the time. 1 = never faster, as in the old game. */
-  regrowMinShare: 1,
-  regrowSkillMax: 300,
 };
 
-/** A wait to the second, "9 min 25 s": rounded up to minutes, a few points of Herbalism would not show. */
+/** A wait to the second, "9 min 25 s": rounded up to minutes, a few points of skill would not show. */
 export function waitText(seconds: number) {
   const min = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -293,15 +291,13 @@ export function waitText(seconds: number) {
 
 /** Seconds until a picked tile (herbs) or a felled tree (wood) grows back, by the gatherer's skill. */
 export function regrowSeconds(kind: "herbs" | "wood", skill: number) {
-  if (kind === "herbs") {
-    const steps = Math.max(0, skill - NATURE.herbRegrowFullSkill);
-    const full = NATURE.herbRegrowMinutes * 60 * (1 - NATURE.herbRegrowStepPct / 100) ** steps;
-    return Math.max(NATURE.herbRegrowMinSeconds, Math.round(full));
-  }
-  const base = NATURE.treeRegrowMinutes * 60;
-  const share = 1 - (1 - NATURE.regrowMinShare) * (Math.min(Math.max(skill, 0), NATURE.regrowSkillMax) / NATURE.regrowSkillMax);
-  return Math.round(base * share);
+  const full = (kind === "herbs" ? NATURE.herbRegrowMinutes : NATURE.treeRegrowMinutes) * 60;
+  const steps = Math.max(0, skill - NATURE.regrowFullSkill);
+  return Math.round(full * Math.max(NATURE.regrowMinShare, (1 - NATURE.regrowStepPct / 100) ** steps));
 }
+
+/** How far the small map on the screen shows, in tiles each way. */
+export const MAP_RADIUS = 4;
 
 export const harvestKey = (kind: "herbs" | "wood", x: number, y: number) => `${kind}:${x}:${y}`;
 

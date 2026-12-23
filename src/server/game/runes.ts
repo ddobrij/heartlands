@@ -24,7 +24,7 @@ export function setSkillUpChance(enchanting: number, gemLevel: number) {
 
 export const signatureOf = (word: string | null | undefined): Signature | null => SIGNATURES.find((s) => s.word === word) ?? null;
 
-/** Can this hero use (and sign) this signature? Class words only for their class line or mastery. */
+/** Does this signature work for this hero? Class words only for their class line or mastery. Anyone may sign them. */
 export const sigFor = (sig: Signature | null, hero: { heroClass?: string | null; mastery?: string | null }) =>
   !!sig && (!sig.cls || sig.cls === hero.heroClass || sig.cls === hero.mastery);
 

@@ -17,7 +17,8 @@ import { takesPlace } from "@/content/bag";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
 import { cleanText, waitSeconds } from "./talk";
-import { clanRoom } from "@/content/clans";
+import { clanRoom, rankOf } from "@/content/clans";
+import { ONLINE_MINUTES } from "./clan-actions";
 import { mailBlocked } from "./social-actions";
 import { Conflict, loadView } from "./view";
 
@@ -97,15 +98,27 @@ function chatRoom(value: unknown) {
   return value === "bath" ? "bath" : value === "clan" ? "clan" : "tavern";
 }
 
-/** GET /api/chat?room=tavern|bath — anyone can read; recent = said in the last 10 minutes. */
+/** GET /api/chat?room=tavern|bath|clan — the clan's only for its members, with who of them is in the game; recent = said in the last 10 minutes. */
 export async function getChat(request: Request) {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
   const room = chatRoom(new URL(request.url).searchParams.get("room"));
   if (room === "clan" && !me.clanId) return jsonError("You are not in a clan.", 400);
-  const recent = await db.chatMessage.count({ where: { room: "tavern", createdAt: { gte: new Date(Date.now() - 600_000) } } });
+  const key = room === "clan" ? clanRoom(me.clanId!) : room;
+  const recent = await db.chatMessage.count({ where: { room: key, createdAt: { gte: new Date(Date.now() - 600_000) } } });
+  const clan =
+    room === "clan"
+      ? await db.clan.findUnique({
+          where: { id: me.clanId! },
+          select: {
+            name: true,
+            tag: true,
+            members: { where: { updatedAt: { gt: new Date(Date.now() - ONLINE_MINUTES * 60_000) } }, select: { name: true, clanRank: true }, orderBy: { level: "desc" } },
+          },
+        })
+      : null;
   const messages = await db.chatMessage.findMany({
-    where: { room: room === "clan" ? clanRoom(me.clanId!) : room },
+    where: { room: key },
     orderBy: { createdAt: "desc" },
     take: CITY.chatShown,
     include: {
@@ -116,11 +129,12 @@ export async function getChat(request: Request) {
   return Response.json({
     room,
     recent,
+    clan: clan && { name: clan.name, tag: clan.tag, online: clan.members.map((m) => ({ name: m.name, rank: rankOf(m.clanRank) })) },
     messages: messages.map((m) => ({ id: m.id, name: m.author.name, level: m.author.level, tag: m.author.clan?.tag ?? null, text: m.text, at: m.createdAt, replyTo: m.replyTo && { name: m.replyTo.author.name, text: m.replyTo.text } })),
   });
 }
 
-/** POST /api/chat — { text, room, replyTo? }. In the tavern a line can answer another one (replyTo: its id). Every room is spoken in from anywhere. */
+/** POST /api/chat — { text, room, replyTo? }. In the tavern and in a clan a line can answer another one (replyTo: its id). Every room is spoken in from anywhere. */
 export async function postChat(request: Request) {
   const raw = await request.clone().json().catch(() => ({}));
   const room = chatRoom((raw as { room?: unknown }).room);
@@ -134,14 +148,15 @@ export async function postChat(request: Request) {
   const wait = waitSeconds(last?.createdAt, new Date(), CITY.chatCooldownSeconds);
   if (wait > 0) return jsonError(`Not so fast — wait ${wait} s.`, 429);
   let replyToId: string | null = null;
-  if (room === "tavern" && typeof body.replyTo === "string") {
-    // Only a line of the tavern: what is said in a clan or a house must not be quoted here.
-    const line = await db.chatMessage.findFirst({ where: { id: body.replyTo, room: "tavern" }, select: { id: true } });
+  const key = room === "clan" ? clanRoom(character.clanId!) : room;
+  if (room !== "bath" && typeof body.replyTo === "string") {
+    // Only a line of this very room: what is said in another clan or in a house must not be quoted here.
+    const line = await db.chatMessage.findFirst({ where: { id: body.replyTo, room: key }, select: { id: true } });
     if (!line) return jsonError("That message is gone.", 404);
     replyToId = line.id;
   }
   await db.chatMessage.create({
-    data: { authorId: character.id, replyToId, room: room === "clan" ? clanRoom(character.clanId!) : room, text: text.text.replace(/\n+/g, " ") },
+    data: { authorId: character.id, replyToId, room: key, text: text.text.replace(/\n+/g, " ") },
   });
   const log = await progressTutorial(character.id, "chat");
   return Response.json({ character: await loadView(character.id), log });

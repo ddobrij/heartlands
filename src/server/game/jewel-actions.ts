@@ -11,7 +11,7 @@ import { ONE_OF_A_KIND, canSet, combineChance, gemOf, setStats, meltArtifacts, r
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
 import { luckyRngFor, luckyTriesFor } from "./luck";
-import { boosted, canSign, carveChance, isLetter, runesFor, setSkillUpChance, signChance, signLevel, signSkillUpChance, signatureOf, sigFor, titleWord } from "./runes";
+import { boosted, canSign, carveChance, isLetter, runesFor, setSkillUpChance, signChance, signLevel, signSkillUpChance, signatureOf, titleWord } from "./runes";
 import { RUNECRAFT, runeKey } from "@/content/runes";
 import { GATHERING } from "@/content/gathering";
 import { Conflict, loadView } from "./view";
@@ -310,7 +310,6 @@ async function runework(character: Loaded, body: Record<string, unknown>, tries:
     if (piece.equipped) return jsonError(WORN_TEXT, 400);
     const why = canSign(piece, sig);
     if (why) return jsonError(why, 400);
-    if (!sigFor(sig, character)) return jsonError("Only a hero of that class can sign this word.", 400);
     take = runesFor(sig.word);
     if (lucky.chance(signChance(character.enchanting, sig.word))) {
       const name = sig.cls ? titleWord(sig.word) : `${piece.name} of ${titleWord(sig.word)}`;

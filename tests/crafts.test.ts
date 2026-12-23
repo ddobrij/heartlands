@@ -17,9 +17,9 @@ describe("tailoring and carpentry", () => {
   });
 
   it("power rules: pelts / 10, staves weaker, bows full", () => {
-    // Pelts: sum of quality / 10, rounded down. 10 Champion's Hides (120) → 120; 40 → 480.
-    expect(gearPower("hat", 1200)).toBe(120);
-    expect(gearPower("boots", 4800)).toBe(480);
+    // Pelts: sum of quality / 10, rounded down. 10 Champion's Hides (125) → 125; 40 → 500.
+    expect(gearPower("hat", 1250)).toBe(125);
+    expect(gearPower("boots", 5000)).toBe(500);
     expect(gearPower("gloves", 75)).toBe(7);
     expect(gearPower("cloak", 5)).toBe(1);
     expect(gearPower("staff", 50)).toBe(30);

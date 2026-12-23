@@ -35,7 +35,7 @@ export const ITEMS = {
   troll_hide: { name: "Troll Hide", description: "Grey, stinking and almost unbreakable.", price: 30, hide: 25 },
   wyvern_hide: { name: "Wyvern Hide", description: "Scaly leather that shrugs off claws.", price: 42, hide: 35 },
   drake_scale: { name: "Drake Scales", description: "Hot to the touch, harder than iron.", price: 60, hide: 50 },
-  champion_hide: { name: "Champion's Hide", description: "Cut from the Horned Champion's cloak. The best leather there is.", price: 300, hide: 120 },
+  champion_hide: { name: "Champion's Hide", description: "Cut from the Horned Champion's cloak. The best leather there is.", price: 300, hide: 125 },
   chimera_hide: { name: "Chimera Hide", description: "Three beasts' worth of leather.", price: 75, hide: 60 },
   // Gems (Glimmerdeep, the river; jewellers combine 5 into a bigger one).
   tiny_ruby: { name: "Tiny Ruby", description: "A red chip. Set into gear for life.", price: 20, group: "artifact", gem: { stone: "ruby", size: 0 } },

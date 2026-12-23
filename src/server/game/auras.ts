@@ -5,7 +5,7 @@ import type { Helper } from "./combat";
  *  The exact moment it fades marks the cast; nothing is written to the gear, and it does nothing afterwards. */
 const TEST_CAST = {
   aura: "war_school",
-  until: Date.parse("2026-12-23T18:13:51.140Z"),
+  until: Date.parse("2026-12-23T21:50:05.458Z"),
   effect: { xp: 230 } satisfies AuraEffect,
   poison: { cmxximywm004o08jurprutx7g: 500, cmxz2cwq3002b08kxv6zb7r7f: 500 } as Record<string, number>,
 };

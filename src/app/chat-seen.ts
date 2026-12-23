@@ -1,6 +1,6 @@
 "use client";
 
-// Up to which message this browser has read the clan chat (for the blue clan mark) and the tavern and house chats (for the yellow "answered you" mark). Kept on the device, per hero.
+// Up to which message this browser has read the clan chat (for the blue "answered you" letter) and the tavern and house chats (for the yellow "answered you" mark). Kept on the device, per hero.
 
 import { useSyncExternalStore } from "react";
 

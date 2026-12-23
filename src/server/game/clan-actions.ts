@@ -16,7 +16,7 @@ import { Conflict, loadView } from "./view";
 import { cleanText } from "./talk";
 import { atBuilding } from "./world";
 
-const ONLINE_MINUTES = 15;
+export const ONLINE_MINUTES = 15;
 
 /** Thrown inside a transaction with a message for the player. */
 class Refuse extends Error {}

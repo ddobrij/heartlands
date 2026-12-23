@@ -573,6 +573,62 @@ export const MONSTERS = {
     hide: 5,
     trial: true,
   },
+  // The Soulbinder's trial: a dead king in his icy tomb.
+  trial_lich: {
+    ...wild("King Mortis", 50, "A king who bargained with death and won. His kingdom turned to dust, and he still sits in the icy tomb and counts other people's souls. Blows only rattle his bones; only poison reaches what is left of him."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Bonelord's trial: the Pale Rider's dead companion on the snowy graveyard.
+  trial_deathknight: {
+    ...wild("Helgar the Unburied", 50, "He fell a hundred winters ago, but no grave would keep him. He rode beside the Pale Rider and forgot how to die. The ice on his plate turns every blow; only poison eats through it."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Truthseeker's trial: Judge Corvane's oldest inquisitor in the abandoned cathedral.
+  trial_inquisitor: {
+    ...wild("Ignatius the Merciless", 50, "Judge Corvane's oldest inquisitor. In all his years he has not pardoned anyone, himself least of all. His faith is thicker than his plate: blows do not move him, only poison does."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Duskwarden's trial: Dame Ysolde's old companion, lost beyond the border.
+  trial_dusk: {
+    ...wild("Kael of the Dusk", 50, "He once stood watch beside Dame Ysolde, until one night he stepped over the border and stayed there. The dusk has grown into his plate: blows drown in it, and only poison finds the way."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Ironknight's trial: the last guard of an empty castle.
+  trial_knight: {
+    ...wild("Roland the Last Guard", 50, "The last of the garrison of an empty castle. The others left long ago; he still walks the wall, and nobody has seen him lift his visor. Blows ring off his plate; only poison seeps through."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Starseer's trial: the old keeper of the broken observatory.
+  trial_stargazer: {
+    ...wild("Orian the Grey", 50, "The last keeper of the broken observatory in the mountains. He taught Sabeth to read the sky and knows where every blow will land before it is struck; only poison is not written in the stars."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
+  // The Hexlord's trial: the Hex Queen's first pupil in the ruined crypt.
+  trial_warlock: {
+    ...wild("Valdric the Renegade", 50, "The Hex Queen's first pupil. He walked out on her with her black book, read it to the end, and it has been reading him ever since. Blows sink into his curses; only poison gets through."),
+    hp: 2100,
+    xp: 1050,
+    hide: 5,
+    trial: true,
+  },
   // The Nightblade's trial: the Masked One's best knife on the castle roofs.
   trial_rogue: {
     ...wild("Vesper the Unseen", 50, "The Masked One's best knife, a shadow on the wet castle roofs. He is never where your blow lands; only poison catches him."),

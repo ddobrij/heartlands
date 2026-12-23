@@ -253,7 +253,7 @@ export const POISONING = {
 };
 
 export const CRAFTING = {
-  /** Hats, gloves, cloaks, boots: power = sum of pelts / peltDivisor, rounded down (10 Champion's Hides of 120 → 120; 40 at most → 480). */
+  /** Hats, gloves, cloaks, boots: power = sum of pelts / peltDivisor, rounded down (10 Champion's Hides of 125 → 125; 40 at most → 500). */
   peltDivisor: 10,
   /** Staves: power = staffShare × sum of wood (staves need no arrows). */
   staffShare: 0.6,

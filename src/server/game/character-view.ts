@@ -20,7 +20,7 @@ import { isMonsterKey } from "./combat";
 import { auraNow, castPoison, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext, regenSettle, regenSettleTwoPaces } from "./regen";
-import { currentStamina, secondsToNextStamina } from "./world";
+import { currentStamina, secondsToNextStamina, type Regrow } from "./world";
 
 /** Seconds per health point without an aura: only the Wildborn line heals by itself (Infinity = never). */
 const ownHpPeriod = (heroClass: string | null, mastery: string | null) => {
@@ -143,7 +143,7 @@ export function characterView(
   mine: MineInfo | null = null,
   nearby: Nearby[] = [],
   unreadMail = 0,
-  regrow: { herbs: number; wood: number } = { herbs: 0, wood: 0 },
+  regrow: Regrow = { herbs: 0, wood: 0, felled: [] },
   clanRequests = 0,
   forumPosts: { at: number; topicId: string; section: string }[] = [],
   clanTalk: number[] = [],
@@ -151,7 +151,7 @@ export function characterView(
 ) {
   const atMax = c.level >= MAX_LEVEL;
   return {
-    /** Seconds until the herbs / the tree on this tile grow back (0 = ready). */
+    /** Seconds until the herbs / the tree on this tile grow back (0 = ready), and the felled trees on the small map. */
     regrow,
     /** Places taken in the bag and its size (every piece of every thing + gear not worn and not on the market). */
     bag: {
@@ -228,8 +228,9 @@ export function characterView(
     unreadMail,
     /** Latest forum posts by others, newest first (only for the forum watcher). */
     forumPosts,
-    /** When clanmates spoke in the clan chat lately, newest first (empty without a clan). */
+    /** When clanmates answered this hero in the clan chat lately, newest first (empty without a clan). */
     clanTalk,
+    inClan: c.clanId !== null,
     /** When others answered this hero in the tavern chat lately, newest first. */
     tavernReplies,
     /** Heroes asking to join your clan (only for its leader and deputies). */

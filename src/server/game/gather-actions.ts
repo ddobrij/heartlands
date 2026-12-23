@@ -325,7 +325,7 @@ export async function gatherWild(request: Request) {
           update: { quantity: { increment: 1 } },
         });
         if (harvest) {
-          const readyAt = new Date(now.getTime() + regrowSeconds(action as "herbs" | "wood", action === "herbs" ? worn : skill) * 1000);
+          const readyAt = new Date(now.getTime() + regrowSeconds(action as "herbs" | "wood", worn) * 1000);
           await tx.harvest.upsert({ where: { key: harvest }, create: { key: harvest, readyAt }, update: { readyAt } });
         }
       }
@@ -336,7 +336,7 @@ export async function gatherWild(request: Request) {
     throw err;
   }
   if (result.item && harvest) {
-    const left = waitText(regrowSeconds(action as "herbs" | "wood", action === "herbs" ? worn : skill));
+    const left = waitText(regrowSeconds(action as "herbs" | "wood", worn));
     log.push(action === "herbs" ? `The patch is bare now. It grows back in ${left}.` : `The tree is down. A new one grows here in ${left}.`);
   }
   await placeNews(character, [

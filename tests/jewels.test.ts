@@ -39,7 +39,7 @@ describe("gems and artifacts", () => {
     expect(setStats("heart_of_an_angel")).toEqual({ stat: "life", bonus: 75, level: 40 });
     expect(setStats("soul_of_a_demon")).toEqual({ stat: "strength", bonus: 150, level: 50 });
     expect(setStats("troll_hide")).toEqual({ stat: "defense", bonus: 25, level: 25 });
-    expect(setStats("champion_hide")).toEqual({ stat: "defense", bonus: 120, level: 50 });
+    expect(setStats("champion_hide")).toEqual({ stat: "defense", bonus: 125, level: 50 });
     expect(setStats("ring_of_life")).toBeNull();
     expect(gemBonus([{ equipped: true, gems: ["heart_of_an_angel"] }, { equipped: true, gems: ["wolf_pelt"] }])).toMatchObject({ life: 75, strength: 0, defense: 6 });
   });

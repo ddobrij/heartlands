@@ -22,9 +22,10 @@ import { UI_ICON, monsterIcon } from "@/content/icons";
 import { ThingCatalog } from "./thing-catalog";
 import { H, P } from "./library-ui";
 import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
-import { ChatRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
+import { BathRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
 import { TavernTalk } from "./tavern";
 import { ClanPage } from "./clan";
+import { ClanTalk } from "./clan-chat";
 import { Online } from "./hero";
 import { Top } from "./ahead";
 import { ScrollDown } from "./scroll-down";
@@ -59,6 +60,7 @@ const NO_HOUSES: HouseChatLink[] = [];
 
 export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | "clanchat" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
+  /** Unread answers to this hero in the clan chat: the link glows blue, like the letter by stamina. */
   const clanFresh = useChatFresh("clan", props.c.name, props.c.clanTalk);
   /** Unread answers to this hero in the tavern: the link glows yellow. */
   const answers = useChatFresh("tavern", props.c.name, props.c.tavernReplies);
@@ -67,6 +69,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
   );
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
+  const clanChat = useQuery({ queryKey: ["chat", "clan"], queryFn: () => getJson<ChatData>("/api/chat?room=clan"), enabled: page.kind === "menu" && props.c.inClan });
   /** The chats of the houses this hero lives in or has a key to. */
   const houseChats = useQuery({
     queryKey: ["house", "chats", props.c.name],
@@ -115,10 +118,16 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
                 )}
               </Act>
             )}
+            {props.c.inClan && (
+              <Act onClick={() => setPage({ kind: "clanchat" })}>
+                <Icon name={UI_ICON.talk} />
+                » <span className={clanFresh > 0 ? "font-bold text-sky-400" : undefined}>Clan chat</span>{" "}
+                {clanFresh > 0 ? <span className="font-bold text-sky-400">{`(answered you: ${clanFresh})`}</span> : <span className="text-zinc-500">({clanChat.data?.recent ?? 0})</span>}
+              </Act>
+            )}
             <Act onClick={() => setPage({ kind: "clan" })}>
               <Icon name={UI_ICON.clan} />
               » Clan{props.c.clanRequests > 0 && <span className="text-amber-400"> ({props.c.clanRequests} {props.c.clanRequests === 1 ? "request" : "requests"} to join)</span>}
-              {clanFresh > 0 && <span className="text-sky-400"> (✉ {clanFresh} new)</span>}
             </Act>
             <Act onClick={() => setPage({ kind: "online" })}><Icon name={UI_ICON.character} />» Online</Act>
             <Act onClick={() => setPage({ kind: "top" })}><Icon name={UI_ICON.top} />» Top heroes</Act>
@@ -150,7 +159,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       {(page.kind === "friends" || page.kind === "ignore") && (
         <Contacts kind={page.kind === "friends" ? "friend" : "ignore"} onWrite={(to) => setPage({ kind: "mail", to })} />
       )}
-      {page.kind === "bath" && <ChatRoom room="bath" busy={props.busy} act={props.act} />}
+      {page.kind === "bath" && <BathRoom busy={props.busy} act={props.act} />}
       {page.kind === "chat" && <TavernTalk {...props} />}
       {page.kind === "housechat" && houseChats.data && (
         <>
@@ -162,7 +171,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       {page.kind === "clanchat" && (
         <>
           {props.messages}
-          <ChatRoom room="clan" hero={props.c.name} busy={props.busy} act={props.act} />
+          <ClanTalk hero={props.c.name} busy={props.busy} act={props.act} />
         </>
       )}
       {page.kind === "mail" && <Mail to={page.to} />}
@@ -1120,7 +1129,7 @@ function Book({ book }: { book: BookKey }) {
           </P>
           <P>
             Strongest materials: Adamant Ingot (power 30, from one of each of the 20 ores, Smithing {SMITHING.adamantSkill}+) and Champion&apos;s Hide
-            (leather 120, from the Horned Champion). Gear sets: see «Runes, signatures and sets».
+            (leather 125, from the Horned Champion). Gear sets: see «Runes, signatures and sets».
           </P>
           {GEAR_KINDS.map((k) => (
             <p key={k} className="text-xs text-zinc-500">

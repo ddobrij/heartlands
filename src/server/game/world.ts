@@ -1,5 +1,5 @@
 import { HERB_TERRAINS, TREE_TERRAINS, isRiver, wildSpot } from "./nature";
-import { RIVER_NAME, patchAt } from "@/content/nature";
+import { MAP_RADIUS, RIVER_NAME, patchAt } from "@/content/nature";
 // World rules: tiles, walking, stamina. Pure functions, easy to test.
 
 import {
@@ -303,4 +303,15 @@ export function exits(pos: Pos) {
 /** Text for coordinates, e.g. "3N / 2W". */
 export function formatCoords(x: number, y: number) {
   return `${Math.abs(y)}${y >= 0 ? "N" : "S"} / ${Math.abs(x)}${x >= 0 ? "E" : "W"}`;
+}
+
+/** What grows back around the hero, in seconds: the herbs and the tree underfoot (0 = ready), and every felled tree on the small map. */
+export type Regrow = { herbs: number; wood: number; felled: { x: number; y: number; seconds: number }[] };
+
+/** The tiles of the small map around this one where trees for chopping stand. */
+export function treesAround(x: number, y: number) {
+  const out: { x: number; y: number }[] = [];
+  for (let dy = -MAP_RADIUS; dy <= MAP_RADIUS; dy++)
+    for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) if (worldTile(x + dx, y + dy).trees) out.push({ x: x + dx, y: y + dy });
+  return out;
 }

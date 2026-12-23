@@ -40,7 +40,7 @@ import { Forge } from "./forge";
 import { Ahead } from "./ahead";
 import { HeroMenu } from "./hero";
 import { TREASURE } from "@/content/treasure";
-import { NATURE, waitText } from "@/content/nature";
+import { MAP_RADIUS, NATURE, waitText } from "@/content/nature";
 import type { Craft } from "@/content/smithing";
 import type { DisplayKey } from "@/content/display";
 import { MINES, SKILLS, type MineKey } from "@/content/gathering";
@@ -793,8 +793,8 @@ function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMa
           <button
             type="button"
             onClick={onClanChat}
-            title="New in the clan chat"
-            aria-label={`New in the clan chat: ${clanFresh}`}
+            title="You were answered in the clan chat"
+            aria-label={`You were answered in the clan chat: ${clanFresh}`}
             className="inline-flex items-center gap-1 rounded-full border border-sky-500/70 bg-sky-950/60 px-2 font-bold text-sky-400 hover:border-sky-400 active:scale-95"
           >
             <span aria-hidden>✉</span>
@@ -1102,7 +1102,7 @@ function Here({
         onMove={onMove}
         diagonal={show("diagonal")}
       />
-      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass, c.mastery)} />}
+      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass, c.mastery)} felled={c.regrow.felled} />}
       {players}
       {messages}
       {kit}
@@ -1356,6 +1356,14 @@ function WildAction({
     }, 1000);
     return () => clearInterval(id);
   }, []);
+  if (grow > 0 && icon === UI_ICON.wood) {
+    return (
+      <p className="text-zinc-500">
+        <Icon name={UI_ICON.stump} className="mr-1" />
+        <span>{`The tree here is felled. A new one grows in ${waitText(grow)}.`}</span>
+      </p>
+    );
+  }
   if (grow > 0) {
     return (
       <p className="text-zinc-500">
@@ -1497,8 +1505,6 @@ function Compass({
   );
 }
 
-const MAP_RADIUS = 4;
-
 /** Class and mastery trainers and the Unbinder, by tile. */
 const TRAINER_TILES = new Set(
   [UNBINDER, ...Object.values(CLASSES).map((k) => k.trainer), ...Object.values(MASTERIES).map((m) => m.trainer)].map((t) => `${t.x}:${t.y}`),
@@ -1546,19 +1552,31 @@ function cellSymbol(
   return { s: "·", cls: "text-zinc-600" };
 }
 
-function MiniMap({ pos, mark }: { pos: Pos; mark: string }) {
+/** A stump where a tree was felled; it turns into a tree by itself when the time comes. */
+function Stump({ seconds }: { seconds: number }) {
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setGrown(true), seconds * 1000);
+    return () => clearTimeout(id);
+  }, [seconds]);
+  return grown ? "♣" : <Icon name={UI_ICON.stump} size="0.95em" className="align-[-0.1em] text-amber-600" />;
+}
+
+function MiniMap({ pos, mark, felled = [] }: { pos: Pos; mark: string; felled?: { x: number; y: number; seconds: number }[] }) {
   const { data } = useHouses(pos.inCity, `map:${pos.city}`, 60_000);
   const taken = new Map(
     (data?.taken ?? []).map((h) => [`${h.x}:${h.y}`, h.mine]),
   );
+  const stumps = new Map(felled.map((t) => [`${t.x}:${t.y}`, t.seconds]));
   const rows = [];
   for (let dy = MAP_RADIUS; dy >= -MAP_RADIUS; dy--) {
     const cells = [];
     for (let dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
+      const stump = stumps.get(`${pos.x + dx}:${pos.y + dy}`);
       const cell: { s: string; cls: string; icon?: string; city?: CityKey } = cellSymbol(pos.x + dx, pos.y + dy, pos, taken, mark);
       cells.push(
         <span key={dx} className={`inline-block w-4 text-center ${cell.cls}`}>
-          {cell.city ? <CityIcon city={cell.city} size="1.4em" className="-mx-1 -my-1" style={{ verticalAlign: "-0.1em" }} /> : cell.icon ? <Icon name={cell.icon} size="0.95em" className="align-[-0.1em]" /> : cell.s}
+          {cell.city ? <CityIcon city={cell.city} size="1.4em" className="-mx-1 -my-1" style={{ verticalAlign: "-0.1em" }} /> : cell.icon ? <Icon name={cell.icon} size="0.95em" className="align-[-0.1em]" /> : cell.s === "♣" && stump ? <Stump key={`${pos.x + dx}:${pos.y + dy}`} seconds={stump} /> : cell.s}
         </span>,
       );
     }
@@ -1691,7 +1709,7 @@ function WorldList({ pos }: { pos: Pos }) {
       <p className="text-xs text-zinc-500">
         The world map is 600 × 600; the capital is its centre [0, 0]. The
         further from it, the stronger the monsters. Legend: @ you (or your
-        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper; masteries: ⛧ Hexlord, ☾ Starseer, ‡ Nightblade, ♞ Ironknight, ☯︎ Duskwarden, ☀︎ Truthseeker, ♰ Bonelord, ⚰︎ Soulbinder, ж Pitfighter, ᛟ Spiritcaller, ➶ Pathfinder, ϟ Stormcaller), ■ building, a little castle of its own for every city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, = city wall.
+        class sign: ✧ Spellweaver, † Sworn Blade, ✚ Lightwarden, ☠︎ Gravecaller, Ψ Wildborn, ❦ Grovekeeper; masteries: ⛧ Hexlord, ☾ Starseer, ‡ Nightblade, ♞ Ironknight, ☯︎ Duskwarden, ☀︎ Truthseeker, ♰ Bonelord, ⚰︎ Soulbinder, ж Pitfighter, ᛟ Spiritcaller, ➶ Pathfinder, ϟ Stormcaller), ■ building, a little castle of its own for every city, ◆ mine, ♜ castle, Ω the Proving Grounds, ! class trainer, $ trader (merchant quests), ✦ opens later, + road, ~ river, ♣ forest, a stump where a tree was felled, = city wall.
       </p>
     </div>
   );

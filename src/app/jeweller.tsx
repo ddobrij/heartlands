@@ -5,6 +5,7 @@
 // Everywhere the same way: tap a thing, choose how many with − / + or by typing, press the button.
 
 import { useState, type ReactNode } from "react";
+import { CLASSES, MASTERIES } from "@/content/classes";
 import { itemKind } from "@/content/item-kinds";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import { JEWELS, RECIPES, STAT_LABEL, recipeId, type Recipe } from "@/content/jewels";
@@ -391,7 +392,12 @@ function Runes({ c, busy, run, here }: Room) {
   const pieces = c.gear.filter((g) => !g.listed && !g.equipped && !g.tempered && !g.poison);
   const enhanced = (g: (typeof pieces)[number]) => isEnhanced({ gems: g.gems.map((x) => x.key), signature: g.signature });
   const piece = pieces.find((g) => g.id === gearId) ?? null;
-  const words = piece && !enhanced(piece) ? SIGNATURES.filter((sig) => !canSign({ kind: piece.kind, gems: [], signature: null }, sig) && sigFor(sig, c)) : [];
+  /** Whose class words are shown: "" is the hero's own and the common ones. Anyone can sign for any class. */
+  const [whose, setWhose] = useState("");
+  const fitting = piece && !enhanced(piece) ? SIGNATURES.filter((sig) => !canSign({ kind: piece.kind, gems: [], signature: null }, sig)) : [];
+  const classes = Object.entries({ ...CLASSES, ...MASTERIES }).filter(([k]) => fitting.some((sig) => sig.cls === k));
+  const cls = classes.some(([k]) => k === whose) ? whose : "";
+  const words = fitting.filter((sig) => (cls ? sig.cls === cls : sigFor(sig, c)));
   const ready = (word: string) => Object.entries(runesFor(word)).every(([k, need]) => have(k) >= (need ?? 0));
 
   return (
@@ -476,6 +482,20 @@ function Runes({ c, busy, run, here }: Room) {
           ))}
         {piece && <InHand name={piece.name} level={piece.level} onChange={() => setGearId(null)} />}
         {piece && enhanced(piece) && <p className="text-amber-400">{ENHANCED_TEXT}</p>}
+        {fitting.length > 0 && (
+          <label className="flex items-center gap-2 text-sm text-zinc-300">
+            <span className="shrink-0">Words for</span>
+            <select value={cls} onChange={(e) => setWhose(e.target.value)} className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-2">
+              <option value="">my hero</option>
+              {classes.map(([k, x]) => (
+                <option key={k} value={k}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {cls && <p className="text-xs text-zinc-400">You can sign for any class, but the bonus works only for a hero of that class.</p>}
         {here("sign")}
         {piece &&
           [...words]

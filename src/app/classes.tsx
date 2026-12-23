@@ -2,7 +2,8 @@
 
 // A class trainer, a mastery trainer or the Unbinder on your tile.
 
-import { CLASSES, CLASS_RULES, MASTERIES, UNBINDER, bonusLine, classTrainerAt, freeRespecOn, type ClassBonus } from "@/content/classes";
+import { CLASSES, CLASS_RULES, MASTERIES, TRIAL_SCENES, UNBINDER, bonusLine, classTrainerAt, freeRespecOn, trialMonster, type ClassBonus, type TrialScene } from "@/content/classes";
+import { MONSTERS } from "@/content/monsters";
 import type { CharacterView } from "@/server/game/character-view";
 import { LivingPortrait } from "./living-portrait";
 import { TRAINER_IMAGES, TRAINER_LORE, type TrainerKey } from "@/content/trainer-lore";
@@ -15,8 +16,11 @@ const n = (v: number) => v.toLocaleString("en");
 /** "Become a Grovekeeper" as one text, so the translator sees the whole line. */
 const becomeLine = (name: string) => `Become ${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 
-/** Portrait, name and what the trainer says. After the rite the picture glows and the trainer says the rite words. */
-function TrainerHead({ k, name, icon, title, done }: { k: TrainerKey; name: string; icon: string; title: string; done: boolean }) {
+/**
+ * Portrait, name and what the trainer says. After the rite the picture glows and the trainer says the rite words.
+ * foe: before the trial is won, its painted foe stands here instead of the trainer's shadow, and the trainer's name goes under the picture.
+ */
+function TrainerHead({ k, name, icon, title, done, foe }: { k: TrainerKey; name: string; icon: string; title: string; done: boolean; foe?: TrialScene }) {
   const lore = TRAINER_LORE[k];
   const image = TRAINER_IMAGES[k];
   return (
@@ -25,20 +29,30 @@ function TrainerHead({ k, name, icon, title, done }: { k: TrainerKey; name: stri
         className={`relative mx-auto aspect-[3/4] w-full max-w-[18rem] overflow-hidden rounded border border-zinc-800 ${done ? "tp-rite" : ""}`}
         style={{ ["--tp-glow" as string]: lore.look.glow }}
       >
-        {image ? (
+        {foe ? (
+          <LivingPortrait src={foe.before} glows={[]} fx={[]} color={foe.glow} alive={false} seed={k} />
+        ) : image ? (
           <LivingPortrait src={image.src} glows={image.glows} fx={image.fx} color={lore.look.glow} alive={done} seed={k} />
         ) : (
           <TrainerPortrait k={k} look={lore.look} glowing={done} style="shadow" className="absolute inset-0 h-full w-full" />
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent px-3 pt-10 pb-2">
           <p className="font-bold" style={{ color: lore.look.trim }}>
-            <span>{name}</span>
+            <span>{foe ? MONSTERS[foe.monster].name : name}</span>
           </p>
           <p className="text-xs text-zinc-400">
-            {icon} <span>{title}</span>
+            {foe ? "⚔" : icon} <span>{foe ? "Your foe in the trial" : title}</span>
           </p>
         </div>
       </div>
+      {foe && (
+        <p>
+          <span className="font-bold text-amber-200">{name}</span>{" "}
+          <span className="text-xs text-zinc-400">
+            {icon} <span>{title}</span>
+          </span>
+        </p>
+      )}
       <p className="rounded border border-zinc-700 bg-zinc-900/70 p-2 text-zinc-200 italic">
         <span>{done ? lore.rite : lore.greet}</span>
       </p>
@@ -168,7 +182,7 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
   const bare = !c.gear.some((g) => g.equipped) && !c.worn.art1 && !c.worn.art2 && !c.worn.art3;
   return (
     <div className="flex flex-col gap-2 rounded border border-amber-800 p-2 text-sm">
-      <TrainerHead k={who.key} name={def.trainer.name} icon="★" title={`${def.name} trainer`} done={c.mastery === who.key} />
+      <TrainerHead k={who.key} name={def.trainer.name} icon="★" title={`${def.name} trainer`} done={c.mastery === who.key} foe={c.mastery === who.key || passed ? undefined : TRIAL_SCENES[who.key]} />
       <p className="text-zinc-300">{def.description}</p>
       <p className="text-emerald-400/90">
         <BonusLine b={def.bonus} />
@@ -182,8 +196,8 @@ export function ClassTrainer({ c, busy, act }: { c: CharacterView; busy: boolean
         Only for: {CLASSES[def.from].name}. Needs level {CLASS_RULES.masteryLevel} (you are level {c.level}). No gold: the trial is the price.
       </p>
       <p className="text-zinc-500">
-        First win the trial: fight the Warden of the Trial with nothing on, no gear and no artifacts, at full health. Blows barely scratch it and it
-        hits terribly hard: you get two moves at most. Bring the strongest poison vials from the Alchemist. Losing is a death like any other. Your
+        First win the trial. Your foe is {MONSTERS[trialMonster(who.key)].name}: fight with nothing on, no gear and no artifacts, at full health. Blows
+        barely scratch him and he hits terribly hard: you get two moves at most. Bring the strongest poison vials from the Alchemist. Losing is a death like any other. Your
         stat points come back when you take the mastery.
       </p>
       {c.mastery === who.key ? (

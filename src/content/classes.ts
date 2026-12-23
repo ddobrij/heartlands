@@ -43,11 +43,11 @@ export const TRIAL = {
 
 /**
  * Masteries whose trial has its own foe (same strength as the Warden) and
- * painted scenes: the foe before the fight (public/trials/<key>.webp), fallen
+ * painted scenes: the foe before the fight (public/trials/<key>.webp, shown at the trainer until the trial is won), fallen
  * after it, and the words of the victory.
  */
 export type TrialScene = {
-  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter" | "trial_sage" | "trial_rogue";
+  monster: "trial_gladiator" | "trial_shaman" | "trial_hunter" | "trial_sage" | "trial_rogue" | "trial_warlock" | "trial_stargazer" | "trial_knight" | "trial_dusk" | "trial_inquisitor" | "trial_deathknight" | "trial_lich";
   /** What happens as the foe comes out (after the trainer's words). */
   intro: string;
   before: string;
@@ -160,6 +160,152 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
       "Vesper sinks down against the wet parapet. His knives ring on the stones and slide away into the rain.",
       "He pulls down the mask. Under it is a tired face with a fresh cut across the cheek — and, for the first time, a smile.",
       "«Nobody has ever seen me fall,» he says. «Go to the Masked One. From now on the shadows will hide you too.»",
+    ],
+  },
+  hexlord: {
+    monster: "trial_warlock",
+    intro: "One by one the candles in the crypt burn violet. Valdric the Renegade looks up from the open book, and black smoke coils around his fingers.",
+    before: "/trials/hexlord.webp",
+    after: "/trials/hexlord-down.webp",
+    // The last candle on the altar, the candles by the statue, his smoking palm and the burnt book.
+    glows: [
+      { x: 48, y: 39, r: 6 },
+      { x: 83, y: 46, r: 8 },
+      { x: 25, y: 80, r: 7 },
+      { x: 22, y: 90, r: 8 },
+    ],
+    fx: ["fog", "souls"],
+    glow: "#c4b5fd",
+    ratio: 738 / 982,
+    win: [
+      "Valdric slides down against the altar. The knife rings on the flagstones, and the black smoke in his palm thins to a grey thread.",
+      "The book falls open beside him, and its pages blacken by themselves. For the first time in years the crypt is quiet: no one is whispering.",
+      "«It has let me go,» he breathes, staring at his empty hand. «Go to the Queen. The curses will answer to you now — see that you never answer to them.»",
+    ],
+  },
+  starseer: {
+    monster: "trial_stargazer",
+    intro: "Snow drifts through the broken arches of the old observatory. Orian the Grey lifts his staff, the crystal flares, and the stars come out in broad daylight.",
+    before: "/trials/starseer.webp",
+    after: "/trials/starseer-down.webp",
+    // The dying crystal of his staff, the armillary sphere, the star pendant and the last light over the mountains.
+    glows: [
+      { x: 53, y: 92, r: 8 },
+      { x: 91, y: 69, r: 6 },
+      { x: 42, y: 78, r: 5 },
+      { x: 80, y: 43, r: 8 },
+    ],
+    fx: ["fog", "snow"],
+    glow: "#bfdbfe",
+    ratio: 740 / 985,
+    win: [
+      "The staff slips from Orian's fingers and rolls across the stones. The crystal gives one last flicker and goes out in a wisp of smoke.",
+      "The old man sinks down against a fallen block and looks up through the broken vault. Snow settles in his beard, and he does not brush it off.",
+      "«I read this evening forty years ago,» he says quietly, «and still hoped I had misread it. Go to Sabeth. The sky is yours now — but remember: it answers only those who can wait.»",
+    ],
+  },
+  ironknight: {
+    monster: "trial_knight",
+    intro: "Rain drums on the castle wall. Iron steps ring on the wet stones: Roland the Last Guard comes out of the mist and raises his shield without a word.",
+    before: "/trials/ironknight.webp",
+    after: "/trials/ironknight-down.webp",
+    // The blade on the stones, the shield, his visor and the wet flagstones.
+    glows: [
+      { x: 54, y: 91, r: 6 },
+      { x: 74, y: 61, r: 7 },
+      { x: 34, y: 47, r: 5 },
+      { x: 18, y: 90, r: 6 },
+    ],
+    fx: ["fog", "rain"],
+    glow: "#cbd5e1",
+    ratio: 613 / 820,
+    win: [
+      "Roland's knee strikes the stones. The shield slides off his arm, and his sword rings long and clear on the wet flagstones.",
+      "He leans back against the battlements he has guarded all his life. The rain runs down his visor, and behind it, for the first time, you hear him breathe out.",
+      "«My watch is over,» comes the hollow voice from under the helmet. «Go to Sir Gareth and tell him the wall has a new guard. And stand so that nobody ever has to relieve you.»",
+    ],
+  },
+  duskwarden: {
+    monster: "trial_dusk",
+    intro: "The moon goes behind a cloud, and the mist between the ruins thickens. Kael of the Dusk walks out of it without haste, dragging his heavy blade over the stones.",
+    before: "/trials/duskwarden.webp",
+    after: "/trials/duskwarden-down.webp",
+    // The moon in the clouds, the slit of his visor, the censer at his belt and the blade in the mud.
+    glows: [
+      { x: 32, y: 10, r: 9 },
+      { x: 63, y: 47, r: 3 },
+      { x: 65, y: 76, r: 5 },
+      { x: 58, y: 87, r: 7 },
+    ],
+    fx: ["fog", "souls"],
+    glow: "#a5b4fc",
+    ratio: 740 / 984,
+    win: [
+      "The blade drops from Kael's hand and sinks into the mud. The spiked plate groans, and he settles heavily against a mossy stone.",
+      "The moon comes out from behind the clouds, and its light falls on his helmet. He does not turn away from it, for the first time in many years.",
+      "«I stepped over the border and lost the way back,» he says hoarsely. «You will stand on it. Go to Dame Ysolde. And when the dark calls you by name, do not answer.»",
+    ],
+  },
+  truthseeker: {
+    monster: "trial_inquisitor",
+    intro: "Iron steps echo under the vaults of the abandoned cathedral. Ignatius the Merciless raises his lantern to your face, looks for a long time, and takes up his mace.",
+    before: "/trials/truthseeker.webp",
+    after: "/trials/truthseeker-down.webp",
+    // The fallen lantern, the tall window over the altar and the light in the puddle.
+    glows: [
+      { x: 70, y: 87, r: 7 },
+      { x: 84, y: 27, r: 8 },
+      { x: 78, y: 81, r: 5 },
+    ],
+    fx: ["fog", "embers"],
+    glow: "#fde68a",
+    ratio: 740 / 985,
+    win: [
+      "The mace crashes onto the flagstones. The lantern rolls away between the pews, and its flame shrinks to a spark.",
+      "Ignatius sinks down against a broken pew. It grows quiet in the cathedral, and grey light from the tall windows falls on his armour.",
+      "«I looked for a lie in you and found none,» he says in a hollow voice. «You are the first I let go. Go to Judge Corvane. And learn to forgive: I never managed it.»",
+    ],
+  },
+  bonelord: {
+    monster: "trial_deathknight",
+    intro: "The wind dies down over the snowy graveyard. A blue light kindles between the headstones: Helgar the Unburied opens his eyes, and frost runs along the runes of his sword.",
+    before: "/trials/bonelord.webp",
+    after: "/trials/bonelord-down.webp",
+    // The runes on the sword, its hilt, his eyes under the helmet and the ice on his chest.
+    glows: [
+      { x: 45, y: 86, r: 7 },
+      { x: 33, y: 81, r: 4 },
+      { x: 39, y: 50, r: 3 },
+      { x: 49, y: 62, r: 5 },
+    ],
+    fx: ["fog", "snow"],
+    glow: "#7dd3fc",
+    ratio: 616 / 822,
+    win: [
+      "The sword falls into the snow, and the runes on it fade one after another. The ice on the black plate cracks from shoulder to shoulder.",
+      "Helgar leans back against a headstone. There is a name on it, almost worn away, and it is his own. The blue light under the helmet grows calm.",
+      "«A hundred winters I looked for someone who could lay me down,» creaks the voice from under the helmet. «Go to the Pale Rider and take my place in the saddle. As for me, let me sleep.»",
+    ],
+  },
+  soulbinder: {
+    monster: "trial_lich",
+    intro: "Frost creeps over the walls of the tomb. The lid of the sarcophagus slides aside, and King Mortis rises to his full height; in the eyes of the skull on his staff a cold fire lights up.",
+    before: "/trials/soulbinder.webp",
+    after: "/trials/soulbinder-down.webp",
+    // The skull on his staff, his eyes, the bone charms on his chest and the light from the broken vault.
+    glows: [
+      { x: 17, y: 71, r: 7 },
+      { x: 43, y: 53, r: 3 },
+      { x: 49, y: 61, r: 4 },
+      { x: 66, y: 6, r: 10 },
+    ],
+    fx: ["fog", "souls", "snow"],
+    glow: "#a5f3fc",
+    ratio: 742 / 988,
+    win: [
+      "The staff falls onto the icy floor, and the skull on it falls silent. King Mortis sways and sinks down against his own sarcophagus.",
+      "The souls he had kept for centuries slip out from under his cloak one by one. They circle beneath the broken vault and drift away towards the light.",
+      "«I bought eternity and had no one to share it with,» the bony jaws rustle. «Go to Vesh. You will hold other people's souls now. Just do not sell your own: that bargain cannot be undone.»",
     ],
   },
 };

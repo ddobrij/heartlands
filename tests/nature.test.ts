@@ -173,3 +173,18 @@ describe("mines and ores", () => {
     }
   });
 });
+
+describe("the small map", () => {
+  it("knows every tree for chopping within its edges, a whole grove at once", async () => {
+    const { treesAround } = await import("@/server/game/world");
+    const { worldTile } = await import("@/server/game/world");
+    const { PATCHES } = await import("@/content/nature");
+    const g = PATCHES.find((p) => p.kind === "grove")!;
+    const seen = treesAround(g.x, g.y);
+    expect(seen.length).toBeGreaterThanOrEqual(8);
+    for (const t of seen) {
+      expect(worldTile(t.x, t.y).trees).toBe(true);
+      expect(Math.max(Math.abs(t.x - g.x), Math.abs(t.y - g.y))).toBeLessThanOrEqual(4);
+    }
+  });
+});

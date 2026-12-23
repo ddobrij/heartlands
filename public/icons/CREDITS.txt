@@ -9,3 +9,5 @@ faithtoken: ore
 lorc: acorn, anvil, arrow-cluster, beer-stein, boots, breastplate, broadsword, castle, cat, cauldron, checked-shield, cog, compass, crested-helmet, crossed-swords, crow-dive, crowned-skull, crystal-ball, crystal-growth, cut-diamond, daemon-skull, dragon-breath, dragon-head, envelope, frog, gem-pendant, ghost, harpy, horned-helm, hydra, laurel-crown, leather-boot, magic-portal, magic-swirl, metal-bar, mining, minotaur, mushroom, pocket-bow, poison-bottle, run, rune-stone, scales, scorpion-tail, scroll-unfurled, sewing-needle, snake, sprint, swap-bag, sword-clash, treasure-map, trophy, turtle, werewolf, wizard-staff, wolf-head, wolf-howl, wood-axe, world, worm-mouth, wyvern
 sbed: death-skull
 skoll: hearts, skeleton, troll
+
+tree-stump.svg: our own drawing.

@@ -55,7 +55,7 @@ export type Signature = {
   absorb?: number;
   kinds: SignableKind[];
   description: string;
-  /** Class or mastery word: only heroes of that class line can sign it, and only they get its bonus. */
+  /** Class or mastery word: anyone can sign it, but only heroes of that class line get its bonus. */
   cls?: ClassKey | MasteryKey;
   /** Newcomers' word: its bonus works only up to this hero level. */
   maxLevel?: number;

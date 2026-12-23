@@ -36,7 +36,7 @@ describe("bag size", () => {
 });
 
 describe("regrowth", () => {
-  it("herbs in 10 minutes, trees in 25, whatever the skill", () => {
+  it("herbs in 10 minutes, trees in 25, both sooner with skill in the same proportion", () => {
     expect(regrowSeconds("herbs", 0)).toBe(600);
     expect(regrowSeconds("wood", 0)).toBe(1500);
     // Herbalism speeds up only the regrowth of herbs: each point above 10 takes 0.5% off the time, at least a minute.
@@ -47,9 +47,11 @@ describe("regrowth", () => {
     expect(regrowSeconds("herbs", 100)).toBe(382);
     expect(regrowSeconds("herbs", 467)).toBeGreaterThan(60);
     expect(regrowSeconds("herbs", 468)).toBe(60);
-    expect(regrowSeconds("herbs", 1000)).toBe(NATURE.herbRegrowMinSeconds);
+    expect(regrowSeconds("herbs", 1000)).toBe(600 * NATURE.regrowMinShare);
     expect(regrowSeconds("herbs", 2000)).toBe(60);
-    expect(regrowSeconds("wood", 1000)).toBe(1500);
+    // Woodcutting does the same for trees.
+    expect([10, 50, 100, 200, 469, 470, 2000].map((s) => regrowSeconds("wood", s))).toEqual([1500, 1227, 955, 579, 150, 150, 150]);
+    for (const s of [0, 37, 150, 300, 1000]) expect(Math.abs(regrowSeconds("wood", s) - 2.5 * regrowSeconds("herbs", s))).toBeLessThan(2);
   });
 });
 

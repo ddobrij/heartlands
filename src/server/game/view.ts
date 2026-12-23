@@ -7,7 +7,7 @@ import { VITALS_SELECT, characterView, nearbyView, type MineInfo } from "./chara
 import { MINES } from "@/content/gathering";
 import { streetAnimals } from "./street";
 import { CAPITAL } from "@/content/world";
-import { worldTile } from "./world";
+import { treesAround, worldTile, type Regrow } from "./world";
 import { harvestKey } from "@/content/nature";
 
 /** Players count as "nearby" if they acted on your tile in the last minutes. */
@@ -64,11 +64,11 @@ export async function loadView(characterId: string, now = new Date()) {
           })
         ).map((p) => ({ at: p.createdAt.getTime(), topicId: p.topic.id, section: p.topic.section }))
       : [];
-  // What clanmates said in the clan chat lately (the browser counts what this hero has not read yet).
+  // Who answered this hero in the clan chat lately (the browser counts what it has not read yet): the blue letter.
   const clanTalk = fresh.clanId
     ? (
         await db.chatMessage.findMany({
-          where: { room: clanRoom(fresh.clanId), authorId: { not: fresh.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
+          where: { room: clanRoom(fresh.clanId), replyTo: { authorId: fresh.id }, authorId: { not: fresh.id }, createdAt: { gt: new Date(now.getTime() - 30 * 86_400_000) } },
           orderBy: { createdAt: "desc" },
           take: CITY.chatShown,
           select: { createdAt: true },
@@ -88,11 +88,20 @@ export async function loadView(characterId: string, now = new Date()) {
     fresh.clanId && (fresh.clanRank === "leader" || fresh.clanRank === "officer")
       ? await db.clanRequest.count({ where: { clanId: fresh.clanId, createdAt: { gte: new Date(now.getTime() - CLAN.inviteDays * 86_400_000) } } })
       : 0;
-  const regrow = { herbs: 0, wood: 0 };
-  const tile = fresh.inCity || fresh.insideMine ? null : worldTile(fresh.x, fresh.y);
-  if (tile && (tile.herbs || tile.trees)) {
-    const rows = await db.harvest.findMany({ where: { key: { in: [harvestKey("herbs", fresh.x, fresh.y), harvestKey("wood", fresh.x, fresh.y)] }, readyAt: { gt: now } } });
-    for (const r of rows) regrow[r.key.startsWith("herbs") ? "herbs" : "wood"] = Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000);
+  // What grows back: the herbs and the tree on this tile, and the felled trees on the small map around (stumps).
+  const regrow: Regrow = { herbs: 0, wood: 0, felled: [] };
+  if (!fresh.inCity && !fresh.insideMine) {
+    const trees = treesAround(fresh.x, fresh.y);
+    const herbs = worldTile(fresh.x, fresh.y).herbs ? [harvestKey("herbs", fresh.x, fresh.y)] : [];
+    const keys = [...herbs, ...trees.map((t) => harvestKey("wood", t.x, t.y))];
+    const rows = keys.length ? await db.harvest.findMany({ where: { key: { in: keys }, readyAt: { gt: now } } }) : [];
+    const left = new Map(rows.map((r) => [r.key, Math.ceil((r.readyAt.getTime() - now.getTime()) / 1000)]));
+    regrow.herbs = left.get(harvestKey("herbs", fresh.x, fresh.y)) ?? 0;
+    regrow.wood = left.get(harvestKey("wood", fresh.x, fresh.y)) ?? 0;
+    regrow.felled = trees.flatMap((t) => {
+      const seconds = left.get(harvestKey("wood", t.x, t.y));
+      return seconds ? [{ ...t, seconds }] : [];
+    });
   }
   // The bank is only in a city: out in the world its gear and elixirs are not read (fewer database calls on every refresh).
   const [bankGear, bankElixirs] = fresh.inCity

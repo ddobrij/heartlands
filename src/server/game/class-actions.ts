@@ -112,7 +112,7 @@ export async function heroClass(request: Request) {
     if (character.heroClass !== def.from) return jsonError(`Only a ${CLASSES[def.from].name} can learn this.`, 400);
     if (character.mastery) return jsonError("You already have a mastery.", 400);
     if (character.level < CLASS_RULES.masteryLevel) return jsonError(`You need level ${CLASS_RULES.masteryLevel}.`, 400);
-    if (character.trialPassed !== who.key) return jsonError("Win the trial first: fight the Warden of the Trial without any gear.", 400);
+    if (character.trialPassed !== who.key) return jsonError("Win the trial first, without any gear.", 400);
     // The trial is the price: a mastery costs no gold.
     data = { ...freshStats(character), mastery: who.key, trialPassed: null };
     log = [TRAINER_LORE[who.key].rite, `${def.trainer.name} teaches you the last secrets. You are now ${article(def.name)}!`, freeLine(L)];

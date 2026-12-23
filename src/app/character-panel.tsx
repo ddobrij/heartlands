@@ -22,7 +22,8 @@ import {
 import type { CharacterView } from "@/server/game/character-view";
 import { GameScreen } from "./game-screen";
 import { getJson, postJson } from "./lib/api";
-import { Act } from "./ui";
+import { UI_ICON } from "@/content/icons";
+import { Btn, Icon } from "./ui";
 
 type CharacterResponse = { character: CharacterView | null };
 
@@ -418,9 +419,10 @@ function SpendPoints({ available }: { available: number }) {
           </span>
         </div>
       ))}
-      <Act onClick={save} disabled={busy || used === 0}>
-        {busy ? "Saving…" : "» Save points"}
-      </Act>
+      <Btn onClick={save} disabled={busy || used === 0} className="mt-1 flex w-full items-center justify-center gap-2 py-3">
+        <Icon name={UI_ICON.scroll} size="1.3em" />
+        <span>{busy ? "Saving…" : "Save points"}</span>
+      </Btn>
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );

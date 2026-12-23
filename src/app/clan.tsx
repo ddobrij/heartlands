@@ -9,7 +9,8 @@ import { useState, type ReactNode } from "react";
 import { CLAN, RANK_LABEL, isLeader, mayInvite, mayKick, type ClanRank } from "@/content/clans";
 import { SPELLS, type SpellKey } from "@/content/spells";
 import { getJson } from "./lib/api";
-import { ChatRoom, type Props } from "./city";
+import { ClanTalk } from "./clan-chat";
+import type { Props } from "./city";
 import { Act, Btn, ClanTag, Divider } from "./ui";
 import { ClanCastles, type CastlesData } from "./castle";
 import { HeroPage } from "./hero-page";
@@ -415,7 +416,7 @@ export function ClanPage({ c, busy, act, messages }: Props) {
           <Divider />
           <ClanCastles data={castles.data} />
           <Divider />
-          <ChatRoom room="clan" hero={c.name} busy={busy} act={act} />
+          <ClanTalk hero={c.name} busy={busy} act={act} />
           <Divider />
           {isLeader(d.rank) ? (
             <div className="flex flex-wrap items-center gap-3 text-sm">

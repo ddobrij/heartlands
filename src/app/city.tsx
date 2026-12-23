@@ -6,7 +6,7 @@ import { HeroNameField } from "./hero-name-field";
 
 import { KindChips, useKindFilter } from "./kind-filter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CITY } from "@/content/city";
 import type { BuildingKey } from "@/content/world";
 import type { CharacterView } from "@/server/game/character-view";
@@ -19,7 +19,6 @@ import {
   type CityKey,
 } from "@/content/world";
 import { getJson } from "./lib/api";
-import { markChatSeen } from "./chat-seen";
 import { Alchemist } from "./alchemy";
 import { Cartographer } from "./cartographer";
 import { Jeweller } from "./jeweller";
@@ -98,13 +97,13 @@ export type ChatData = {
     tag?: string | null;
     text: string;
     at: string;
-    /** The line it answers (tavern and house). */
+    /** The line it answers (tavern, clan and house). */
     replyTo?: { name: string; text: string } | null;
   }[];
 };
 
 /** What is said in a room, and the line being typed to it. */
-export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
+export function useChat(room: "tavern" | "bath", act: Props["act"]) {
   const queryClient = useQueryClient();
   const chat = useQuery({
     queryKey: ["chat", room],
@@ -125,30 +124,13 @@ export function useChat(room: "tavern" | "bath" | "clan", act: Props["act"]) {
   return { chat, text, setText, say };
 }
 
-/** A chat room: the clan's or the Bathhouse, spoken from anywhere. The tavern has its own look: TavernTalk. */
-export function ChatRoom({
-  room,
-  hero,
-  busy,
-  act,
-}: {
-  room: "bath" | "clan";
-  /** Who reads the clan chat: reading it clears this hero's blue clan mark. */
-  hero?: string;
-  busy: boolean;
-  act: Props["act"];
-}) {
-  const { chat, text, setText, say } = useChat(room, act);
-  const newest = chat.data?.messages[0]?.at;
-  useEffect(() => {
-    if (room === "clan" && hero && newest) markChatSeen("clan", hero, new Date(newest).getTime());
-  }, [room, hero, newest]);
+/** The Bathhouse talk, spoken from anywhere. The tavern, the clan and the house have their own looks: TavernTalk, ClanTalk, HouseChat. */
+export function BathRoom({ busy, act }: { busy: boolean; act: Props["act"] }) {
+  const { chat, text, setText, say } = useChat("bath", act);
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-bold">
-        {room === "bath" ? "The Bathhouse" : "Clan chat"}
-      </h2>
+      <h2 className="font-bold">The Bathhouse</h2>
       <div className="flex flex-col gap-2">
         <Field
           value={text}

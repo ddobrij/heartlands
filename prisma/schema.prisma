@@ -484,7 +484,7 @@ model ChatMessage {
   text      String
   /// "tavern" (spoken in the tavern), "bath" (the Bathhouse, from anywhere), "clan:<id>" or "house:<id>" (inside that house).
   room      String    @default("tavern")
-  /// The line this one answers (in the tavern and in a house).
+  /// The line this one answers (in the tavern, in a clan and in a house).
   replyToId String?
   replyTo   ChatMessage?  @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies   ChatMessage[] @relation("replies")
