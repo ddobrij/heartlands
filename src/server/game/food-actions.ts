@@ -7,7 +7,7 @@ import { jsonError } from "@/server/auth/request";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { NotEnough, saveCharacter, takeItems } from "./inventory";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
+import { healTo, regenSettle } from "./regen";
 import { Conflict, loadView } from "./view";
 import { settleStamina } from "./world";
 
@@ -27,7 +27,7 @@ export async function eat(request: Request) {
   const hp = hpSettle(character, now);
   const mana = regenSettle(manaRegen(character), now, manaPeriod(character));
   const stamina = settleStamina(character, now);
-  const hpNow = Math.max(1, Math.min(character.maxHp, hp.value + food.life * n) - food.poison * n);
+  const hpNow = Math.max(1, healTo(hp.value, character.maxHp, food.life * n) - food.poison * n);
   const data = {
     hp: hpNow,
     hpUpdatedAt: hp.updatedAt,

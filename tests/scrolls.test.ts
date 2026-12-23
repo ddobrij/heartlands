@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ITEMS } from "@/content/items";
 import { SCROLL_SPELLS, SPELLS, duelSpell, knownSpells, scrollItem, scrollSpell, spellText, type SpellDef } from "@/content/spells";
 import { attackRound, rollScroll } from "@/server/game/combat";
-import { auraNow, castPoison, formAttack, summonOf } from "@/server/game/auras";
+import { auraNow, castPoison, summonOf } from "@/server/game/auras";
 
 const fixed = (int: number, chance: boolean) => ({ int: (a: number, b: number) => Math.min(b, Math.max(a, int)), chance: () => chance });
 const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxHp: 200 };
@@ -89,7 +89,6 @@ describe("scrolls", () => {
 
   it("auras, forms and summons stay out of duels", () => {
     expect(duelSpell(SPELLS.greed)).toBe(false);
-    expect(formAttack({ form: null })).toBe(0);
     expect(duelSpell(SPELLS.summon_wolf)).toBe(false);
     expect(duelSpell(SPELLS.firebolt)).toBe(true);
   });

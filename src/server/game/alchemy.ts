@@ -1,3 +1,4 @@
+import { healTo } from "./regen";
 import { ALCHEMY, ELIXIR_LABEL, ELIXIR_PARTS, type ElixirPart } from "@/content/alchemy";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 
@@ -74,7 +75,7 @@ export function drinkEffect(
   e: ElixirStats,
 ) {
   return {
-    hp: Math.min(c.maxHp, c.hp + e.life),
+    hp: healTo(c.hp, c.maxHp, e.life),
     mana: Math.min(c.maxMana, c.mana + e.mana),
     stamina: Math.min(c.maxStamina, c.stamina + e.stamina),
     buffAttack: Math.min(ALCHEMY.maxBuff, c.buffAttack + e.attack),

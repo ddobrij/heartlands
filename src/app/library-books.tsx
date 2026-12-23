@@ -18,7 +18,7 @@ import { RUNECRAFT, SIGNATURES } from "@/content/runes";
 import { SETS, SET_PIECES } from "@/content/sets";
 import { SHOP_GOODS, goodName } from "@/content/shop";
 import { ALL_ORES, SMITHING } from "@/content/smithing";
-import { SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
+import { FORM, SCROLL_RULES, SCROLL_SPELLS, SPELLS, SPELL_RULES, spellSchool, spellText, type SpellDef } from "@/content/spells";
 
 const XP_AURAS = Object.values(SPELLS as Record<string, SpellDef>).filter((s) => s.kind === "aura" && !s.scroll && s.aura?.xp);
 import { BUILDINGS, CITIES, PLACES, STAMINA_REGEN_SECONDS, STAMINA_REST_CAP, TOWN_BUILDINGS } from "@/content/world";
@@ -249,6 +249,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           An aura is cast anywhere, in a fight or on the road, and lasts some minutes. You see it in the top line with the minutes left. One aura at a
           time: a new one replaces the old. Auras work in duels and tournaments too.
         </P>
+        <H>Forms</H>
+        <P>
+          <span>{`Every mastery has a form of its own from level ${FORM.level}, for ${FORM.cost} mana. Cast it before a fight, at full health: it puts more health on top of the full, and that health stays until it is knocked off you. It does not add up with itself, healing does not bring it back, and taking off a thing that gives Life ends it. It works in the wilds, against heroes, at castles and against the Horned Champion, not in tournaments.`}</span>
+        </P>
         <H>Summons</H>
         <P>
           A summoned creature hits the monster after you each round, with a share of your attack, for a few rounds. It works only against monsters: not in
@@ -312,6 +316,9 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           the piece&apos;s level; the piece takes the word as its name.
         </P>
         <H>Rare bonuses</H>
+        <P>
+          <span>{`Absorption from a class word grows with the level of the piece: a third of it at level ${SPECIAL.absorbLevel / 3}, all of it at level ${SPECIAL.absorbLevel}.`}</span>
+        </P>
         {SPECIAL_STATS.map((k) => (
           <Small key={k}>
             <span>{STAT_LABEL[k]}</span>: <span>{SPECIAL_HELP[k]}</span>.
@@ -327,6 +334,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
               {words.map((s) => (
                 <Small key={s.word}>
                   {s.word} ({s.kinds.join(", ")}, {s.word.length} runes): +{s.boost}% power, {bonusText(s.bonus)}
+                  {s.absorb && <span>{`, Absorption up to ${s.absorb}%`}</span>}
                 </Small>
               ))}
             </div>

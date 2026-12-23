@@ -4,6 +4,7 @@ import { DUEL } from "@/content/arena";
 import { COMBAT } from "@/content/monsters";
 import { PVP, pvpSoftCap } from "@/content/place";
 import { SPELLS, SPELL_RULES, type SpellDef, type SpellKey } from "@/content/spells";
+import { SPECIAL } from "@/content/jewels";
 import { blocks, reflected, strike, type Fighter, type Rng } from "./combat";
 import { poisonDamage } from "./smithing";
 
@@ -149,7 +150,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
 export function pvpStrike(me: Duelist, foe: Duelist, spell: SpellDef | null, rng: Rng): { damage: number; heal: number; line: string } {
   if (spell && spell.kind !== "strike") {
     const crit = rng.chance(PVP.spellCritChance);
-    const raw = spell.power * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1);
+    const raw = spell.power * me.power * (rng.int(100 - PVP.spellSpread, 100 + PVP.spellSpread) / 100) * (crit ? COMBAT.critMultiplier : 1) * (1 - Math.min(SPECIAL.absorbMax, foe.absorb ?? 0) / 100);
     const hit = pvpSoftCap(Math.max(1, Math.round(raw)), foe.maxHp);
     const heal = spell.kind === "drain" ? Math.floor((hit * SPELL_RULES.drainShare) / 100) : 0;
     const what = crit ? `${spell.name}! A critical hit on ${foe.name}: ${hit} damage.` : `${spell.name}: ${hit} damage to ${foe.name}.`;

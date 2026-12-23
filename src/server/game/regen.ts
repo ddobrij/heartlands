@@ -4,6 +4,9 @@
 
 export type Regen = { value: number; max: number; updatedAt: Date };
 
+/** Health after healing: never above the maximum, but health a form already put above it stays. */
+export const healTo = (hp: number, max: number, amount: number) => (hp >= max ? hp : Math.min(max, hp + amount));
+
 /** Value right now, counting what came back since it was saved. */
 export function regenNow(r: Regen, now: Date, periodSeconds: number) {
   if (r.value >= r.max) return Math.min(r.value, r.max);

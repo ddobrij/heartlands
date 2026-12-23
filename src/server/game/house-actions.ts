@@ -18,7 +18,7 @@ import {
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
-import { elixirView, storedGearView } from "./character-view";
+import { elixirView, hpNow, storedGearView } from "./character-view";
 import { positiveInt } from "./city";
 import {
   NotEnough,
@@ -238,7 +238,7 @@ export async function houseAction(request: Request) {
       );
     return run(character, async (tx) => {
       await saveCharacter(tx, character, {
-        hp: character.maxHp,
+        hp: Math.max(character.maxHp, hpNow(character, now)),
         hpUpdatedAt: now,
         mana: character.maxMana,
         stamina: character.maxStamina,

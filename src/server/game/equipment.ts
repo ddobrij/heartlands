@@ -22,7 +22,8 @@ export async function syncLife(tx: Tx, characterId: string) {
     where: { id: characterId },
     data: {
       maxHp,
-      hp: Math.min(c.hp, maxHp),
+      // Less room for health takes a form's extra health away; more room leaves it.
+      hp: maxHp < c.maxHp ? Math.min(c.hp, maxHp) : c.hp,
       maxMana,
       mana: Math.min(c.mana, maxMana),
       maxStamina,

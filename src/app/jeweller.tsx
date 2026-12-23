@@ -487,7 +487,7 @@ function Runes({ c, busy, run, here }: Room) {
                   <p className="text-sm text-zinc-300">
                     <span>{`+${sig.boost}% power`}</span>
                     <span className="text-zinc-500"> · </span>
-                    <span>{bonusText(signatureBonus(sig.word))}</span>
+                    <span>{bonusText(signatureBonus(sig.word, piece.level))}</span>
                   </p>
                   <p className="text-xs text-zinc-400">{sig.description}</p>
                 </div>

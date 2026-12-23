@@ -2,6 +2,7 @@
 
 import type { ItemKey } from "@/content/items";
 import { ENHANCED_TEXT, emptyBonus } from "./jewels";
+import { SPECIAL } from "@/content/jewels";
 import { LETTERS, RUNECRAFT, RUNES, SIGNATURES, runeKey, type Letter, type Signature } from "@/content/runes";
 
 export const isLetter = (x: unknown): x is Letter => typeof x === "string" && (LETTERS as string[]).includes(x);
@@ -44,12 +45,13 @@ export function signChance(enchanting: number, word: string) {
 /** Levels the runes add to the piece. */
 export const signLevel = (word: string) => (signatureOf(word)?.cls ? 0 : [...word].reduce((n, ch) => n + RUNES[ch as Letter].level, 0));
 
-/** Everything a signature adds: the word's own bonus plus each rune's. */
-export function signatureBonus(word: string | null | undefined) {
+/** Everything a signature adds: the word's own bonus plus each rune's, and Absorption by the piece's level. */
+export function signatureBonus(word: string | null | undefined, level = 0) {
   const total = emptyBonus();
   const sig = signatureOf(word);
   if (!sig) return total;
   for (const [k, n] of Object.entries(sig.bonus)) total[k as keyof typeof total] += n;
+  if (sig.absorb) total.absorb += Math.round((sig.absorb * Math.min(SPECIAL.absorbLevel, Math.max(0, level))) / SPECIAL.absorbLevel);
   for (const ch of sig.word) for (const [k, n] of Object.entries(RUNES[ch as Letter].bonus)) total[k as keyof typeof total] += n;
   return total;
 }

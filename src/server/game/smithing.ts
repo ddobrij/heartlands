@@ -104,7 +104,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
 
 /** What equipped, unbroken gear adds to the character's stats. A bow adds nothing without arrows. */
 export function gearBonus(
-  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; bonus?: unknown; offhand?: boolean }[],
+  gear: { kind: string; power: number; level?: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; bonus?: unknown; offhand?: boolean }[],
   arrows = 1,
   worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null; level?: number } = {},
 ) {

@@ -81,9 +81,9 @@ function BonusParts({ text }: { text: string }) {
 }
 
 /** Everything a piece gives besides its power, in one line: its own bonus, its gems with their stats, its signature. */
-export function GearExtras({ g }: { g: Pick<GearView, "bonus" | "gems" | "signature"> }) {
+export function GearExtras({ g }: { g: Pick<GearView, "bonus" | "gems" | "signature" | "level"> }) {
   const own = bonusText(g.bonus);
-  const signed = bonusText(signatureBonus(g.signature));
+  const signed = bonusText(signatureBonus(g.signature, g.level));
   return (
     <>
       {own && (
@@ -183,7 +183,7 @@ export function GearDetails({ g, heroLevel, onClose, where = "in the bag" }: { g
             <span data-notr>{sig.word}</span>
           </Row>
           <Row label="Signature bonus" tone="text-violet-300">
-            {bonusText(signatureBonus(sig.word))
+            {bonusText(signatureBonus(sig.word, g.level))
               .split(", ")
               .map((p, k) => (
                 <span key={k}>

@@ -85,7 +85,7 @@ export function meltArtifacts(skill: number, rng: Rng): ItemKey {
   return open[rng.int(0, open.length - 1)];
 }
 
-export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, stamina: 0, energy: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, xp: 0, gold: 0, hunting: 0, ripperPct: 0, prospecting: 0, mining: 0, delving: 0, herbalism: 0, woodcutting: 0, fishing: 0, alchemy: 0, luck: 0 });
+export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, stamina: 0, energy: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, absorb: 0, xp: 0, gold: 0, hunting: 0, ripperPct: 0, prospecting: 0, mining: 0, delving: 0, herbalism: 0, woodcutting: 0, fishing: 0, alchemy: 0, luck: 0 });
 
 /** Unique artifacts: the Jeweller's rare-recipe pieces and the Champion's Horn. Only one of each may be worn. */
 /** Unique: boss drops and custom pieces only. Crafted artifacts are not unique: wear as many as you like. */
@@ -124,14 +124,14 @@ export function artifactBonus(c: Worn) {
 }
 
 /** What gems (and other things set in) and signatures on worn gear add (they keep working even if the piece breaks). */
-export function gemBonus(gear: { equipped: boolean; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null; level?: number } = {}) {
+export function gemBonus(gear: { equipped: boolean; level?: number; gems?: string[]; signature?: string | null }[], hero: { heroClass?: string | null; mastery?: string | null; level?: number } = {}) {
   const total = emptyBonus();
   for (const g of gear) {
     if (!g.equipped) continue;
     const sig = signatureOf(g.signature);
     // A newcomers' word falls silent past its level (a hero of unknown level counts as past it).
     const young = !sig?.maxLevel || (hero.level !== undefined && hero.level <= sig.maxLevel);
-    const sb = sig && young && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature) : emptyBonus();
+    const sb = sig && young && (!sig.cls || sigFor(sig, hero)) ? signatureBonus(g.signature, g.level) : emptyBonus();
     for (const k of Object.keys(total) as BonusStat[]) total[k] += sb[k];
     for (const key of g.gems ?? []) {
       const s = setStats(key);

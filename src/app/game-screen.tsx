@@ -1252,11 +1252,6 @@ function FightView({
             🐾 Your {pet} fights beside you.
           </p>
         )}
-        {fight.form && (
-          <p className="text-sm text-amber-300">
-            ⚡ {fight.form.name}: attack +{fight.form.attack}%
-          </p>
-        )}
         {fight.summon && (
           <p className="text-sm text-violet-300">
             ✦ Your {fight.summon.name} fights beside you ({fight.summon.turns}{" "}

@@ -279,7 +279,7 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
           <StatTile label="Knowledge" icon="📖" base={c.knowledge} gear={g.knowledge} help={SPECIAL_HELP.knowledge} />
           <StatTile label="Energy" icon="🔮" base={c.energy} gear={g.energy} />
         </div>
-        <p className="text-xs text-zinc-500">Auras and forms add more during a fight.</p>
+        <p className="text-xs text-zinc-500">Auras add more during a fight.</p>
         {extras.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {extras.map((k) => (

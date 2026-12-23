@@ -1,5 +1,5 @@
 
-import { auraNow, castPoison, formAttack, summonOf } from "./auras";
+import { auraNow, castPoison, summonOf } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
 import { bagRoom, fitLoot } from "./inventory";
@@ -30,7 +30,7 @@ import {
 import { cityAnimals, settleStamina } from "./world";
 import { gearBonus, wearsBow, wornBoost, wornPoison, heroSpellPower } from "./smithing";
 import { countKill } from "./guild";
-import { SPELLS, SPELL_RULES, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
+import { SPELLS, SPELL_RULES, hpCeiling, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { manaPeriod, manaRegen } from "./character-view";
 import { MASTERIES, TRIAL_SCENES, classBonus, isMasteryKey, tameFactor, withClass } from "@/content/classes";
 import { activePet, canTame, petLeavesAt, tameChance } from "./taming";
@@ -50,8 +50,8 @@ type FightChange =
   | "delete"
   | ({ monsterHp: number } & FightGuards)
   | { create: MonsterKey; monsterHp: number; tile?: { x: number; y: number; slot: number } };
-/** Last Stand, Mirror and the summoned creature count down; a form lasts the whole fight. */
-type FightGuards = Partial<Guards> & { summonTurns?: number; form?: string; summon?: string; sleep?: number; trialBlows?: number };
+/** Last Stand, Mirror and the summoned creature count down. */
+type FightGuards = Partial<Guards> & { summonTurns?: number; summon?: string; sleep?: number; trialBlows?: number };
 type Extra = (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<void>;
 
 /** A sleeping monster may wake after your turn (as in the old rules: Sleep 67%, deeper spells less). */
@@ -126,7 +126,6 @@ async function commit(
             ...(fight.trialBlows !== undefined ? { trialBlows: fight.trialBlows } : {}),
             // Thrown poison bites once, at the start of the next round.
             venom: 0,
-            ...(fight.form ? { form: fight.form } : {}),
             ...(fight.summon ? { summon: fight.summon } : {}),
           },
         });
@@ -186,16 +185,17 @@ export function armed(character: Character, hp: number, arrows = 0) {
       accuracy: bonus.accuracy,
       block: bonus.block + (aura.block ?? 0),
       reflect: bonus.reflect + (aura.reflect ?? 0),
+      absorb: bonus.absorb,
       critBonus: arrows > 0 && wearsBow(character.gear) ? COMBAT.bowCrit : 0,
     },
     classBonus(character.heroClass, character.mastery),
   );
-  // Auras and forms work on top of everything else.
-  const atk = 1 + ((aura.attack ?? 0) + formAttack(character.fight)) / 100;
+  // Auras work on top of everything else.
+  const atk = 1 + (aura.attack ?? 0) / 100;
   const def = 1 + (aura.defense ?? 0) / 100;
   return {
     ...fighter,
-    // Hit chance from strength, agility and accuracy with gear and class, before auras and forms.
+    // Hit chance from strength, agility and accuracy with gear and class, before auras.
     hit: hitChance(fighter.strength, fighter.agility, bonus.accuracy),
     attack: Math.round(fighter.attack * atk),
     strength: Math.round(fighter.strength * atk),
@@ -464,6 +464,15 @@ export async function cast(request: Request) {
     if (fight) return jsonError("Not in a fight.", 400);
     return castDoor(character, spend, now, s.name);
   }
+  if (s.kind === "form") {
+    // Cast once before a fight; it never heals wounds and does not add up with itself.
+    if (fight) return jsonError("A form is taken before a fight, not in one.", 400);
+    if (hp.value < character.maxHp) return jsonError("Heal first: a form is taken at full health.", 400);
+    const top = hpCeiling(character);
+    if (hp.value >= top) return jsonError("The form is already with you in full.", 400);
+    const failed = await commit(character, { ...(spend as object), hp: top, hpUpdatedAt: now }, "keep");
+    return failed ?? respond(character.id, now, [`${s.name}: +${top - hp.value} health, until it is knocked off you.`]);
+  }
   if (!fight || !isMonsterKey(fight.monster)) {
     if (s.kind === "aura") {
       const failed = await commit(character, spend, "keep");
@@ -504,7 +513,6 @@ export async function cast(request: Request) {
     trialBlows: fight.trialBlows + (raw.struck ? 1 : 0),
     sleep,
     summonTurns: s.kind === "summon" ? s.power : Math.max(0, fight.summonTurns - 1),
-    form: s.kind === "form" ? key : undefined,
     summon: s.kind === "summon" ? key : undefined,
   });
 }

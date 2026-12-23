@@ -12,7 +12,7 @@ import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
 import { saveCharacter } from "./inventory";
 import { loadAction } from "./load";
-import { regenSettle } from "./regen";
+import { healTo, regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { cleanText, waitSeconds } from "./talk";
 import { Conflict, NEARBY_MINUTES, loadView } from "./view";
@@ -127,7 +127,7 @@ export async function placeAction(request: Request) {
     const foeHp = hpSettle(foe, now).value;
     const hit = pvpStrike(duelist(c), duelist(foe), spell, serverRng);
     const left = Math.max(0, foeHp - hit.damage);
-    const myHp = Math.min(c.maxHp, mine.value + hit.heal);
+    const myHp = healTo(mine.value, c.maxHp, hit.heal);
     const killed = left === 0;
     const loot = killed ? Math.max(0, foe.gold) : 0;
     // The beaten hero wakes up in the capital's Town Square and may not leave a city for a while.

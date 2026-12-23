@@ -1,3 +1,4 @@
+import { hpNow } from "@/server/game/character-view";
 import { INN_PRICE } from "@/content/world";
 import { atBuilding } from "@/server/game/world";
 import { db } from "@/server/db/client";
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     where: { id: character.id, version: character.version, gold: { gte: INN_PRICE } },
     data: {
       gold: { decrement: INN_PRICE },
-      hp: character.maxHp,
+      hp: Math.max(character.maxHp, hpNow(character, now)),
       hpUpdatedAt: now,
       mana: character.maxMana,
       stamina: character.maxStamina,

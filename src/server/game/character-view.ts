@@ -4,7 +4,7 @@ import { ARENA, DUEL, TOURNAMENT, nextTournament } from "@/content/arena";
 import { setBonus } from "./sets";
 import { boughtToday } from "./shop-rules";
 import { guildDay } from "@/content/guild";
-import { SPELLS, SPELL_RULES, auraText, isSpellKey, knownSpells, manaFactor, type SpellDef } from "@/content/spells";
+import { SPELLS, SPELL_RULES, auraText, hpCeiling, isSpellKey, knownSpells, manaFactor, type SpellDef } from "@/content/spells";
 import { classBonus, classTitle, healFactor, tameFactor, type ClassKey, type MasteryKey } from "@/content/classes";
 import type { ActiveTask } from "./guild";
 import "server-only";
@@ -17,7 +17,7 @@ import { currentTask, TUTORIAL } from "@/content/tutorial";
 import type { SkillKey } from "@/content/gathering";
 import { COMBAT, MONSTERS } from "@/content/monsters";
 import { isMonsterKey } from "./combat";
-import { auraNow, castPoison, formAttack, summonOf } from "./auras";
+import { auraNow, castPoison, summonOf } from "./auras";
 import { totalXpForLevel, MAX_LEVEL } from "./leveling";
 import { regenNow, regenSecondsToNext, regenSettle, regenSettleTwoPaces } from "./regen";
 import { currentStamina, secondsToNextStamina } from "./world";
@@ -37,6 +37,8 @@ type HpHolder = Pick<Character, "hp" | "maxHp" | "hpUpdatedAt" | "heroClass" | "
  * health first, so the aura never counts for time before it.
  */
 export function hpSettle(c: HpHolder, now: Date) {
+  // Health a form put above the maximum neither grows nor fades: it stays until it is knocked off.
+  if (c.hp > c.maxHp) return { value: Math.min(c.hp, hpCeiling(c)), updatedAt: now };
   const own = ownHpPeriod(c.heroClass, c.mastery);
   const regen = c.aura && c.auraUntil && isSpellKey(c.aura) ? (SPELLS[c.aura] as SpellDef).aura?.regen : undefined;
   if (!regen || !c.auraUntil) return regenSettle(hpRegen(c), now, own);
@@ -118,8 +120,7 @@ function fightView(f: Fight, taming: number) {
     tameChance: canTame(f.monster) ? tameChance(taming, f.monster) : null,
     /** A mastery trial: shown like any monster, but there is no running away. */
     trial: f.trial !== null,
-    /** A form taken in this fight (+attack %) and a summoned creature with its rounds left. */
-    form: formAttack(f) > 0 && isSpellKey(f.form) ? { name: SPELLS[f.form].name, attack: formAttack(f) } : null,
+    /** A summoned creature with its rounds left. */
     summon: summonOf(f) ? { name: summonOf(f)!.name, turns: f.summonTurns } : null,
   };
 }

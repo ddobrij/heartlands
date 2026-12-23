@@ -51,6 +51,8 @@ export type Signature = {
   /** The piece's own attack or defense grows by this many percent. */
   boost: number;
   bonus: Bonus;
+  /** Absorption (%) on a piece of SPECIAL.absorbLevel; lower pieces give less, in proportion to their level. */
+  absorb?: number;
   kinds: SignableKind[];
   description: string;
   /** Class or mastery word: only heroes of that class line can sign it, and only they get its bonus. */
@@ -127,15 +129,15 @@ export const SIGNATURES: Signature[] = [
   { word: "LAST GUARD OF THE FALLING STARS CHOIRS", boost: 25, bonus: { knowledge: 50, agility: 300 }, kinds: ["shield"], cls: "starseer", description: "Starseers' shield. Works only for Starseers." },
   // Nightblades
   { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { poison: 300 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
-  { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { poison: 200 }, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
+  { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { poison: 200 }, absorb: 20, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
   { word: "SWIFT NEEDLE OF THE QUIET HEART STOPPER", boost: 75, bonus: { life: 333 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
   // Ironknights
   { word: "STORMFAST TWIN SWORDS OF THE IRON KNIGHT", boost: 85, bonus: { accuracy: 33 }, kinds: ["weapon"], cls: "ironknight", description: "Ironknights' blade. Works only for Ironknights." },
-  { word: "FLAWLESS STEEL PLATE OF THE IRON KNIGHTS", boost: 100, bonus: { agility: 300 }, kinds: ["armor"], cls: "ironknight", description: "Ironknights' armour. Works only for Ironknights." },
+  { word: "FLAWLESS STEEL PLATE OF THE IRON KNIGHTS", boost: 100, bonus: { agility: 300 }, absorb: 60, kinds: ["armor"], cls: "ironknight", description: "Ironknights' armour. Works only for Ironknights." },
   { word: "THE TALL TOWER SHIELD OF STEELHAND MEN", boost: 100, bonus: { attack: 333 }, kinds: ["shield"], cls: "ironknight", description: "Ironknights' shield. Works only for Ironknights." },
   // Duskwardens
   { word: "THE GLOOMING BLADE OF THE DUSK WARDENER", boost: 100, bonus: { agility: 300 }, kinds: ["weapon"], cls: "duskwarden", description: "Duskwardens' blade. Works only for Duskwardens." },
-  { word: "FLAWLESS NIGHT PLATE OF A DUSK WARDEN", boost: 100, bonus: { life: 300 }, kinds: ["armor"], cls: "duskwarden", description: "Duskwardens' armour. Works only for Duskwardens." },
+  { word: "FLAWLESS NIGHT PLATE OF A DUSK WARDEN", boost: 100, bonus: { life: 300 }, absorb: 60, kinds: ["armor"], cls: "duskwarden", description: "Duskwardens' armour. Works only for Duskwardens." },
   { word: "LAST BULWARK OF ONE WHO LOST THE MORNING", boost: 100, bonus: { block: 30 }, kinds: ["shield"], cls: "duskwarden", description: "Duskwardens' shield. Works only for Duskwardens." },
   { word: "ENDLESS TWILIGHT GUARD OF THE DUSKWARDEN", boost: 100, bonus: { agility: 333 }, kinds: ["shield"], cls: "duskwarden", description: "Duskwardens' shield. Works only for Duskwardens." },
   // Truthseekers
@@ -144,7 +146,7 @@ export const SIGNATURES: Signature[] = [
   { word: "SIGIL OF THE TRUTH OF THE HIGH TRIBUNALS", boost: 88, bonus: { knowledge: 44 }, kinds: ["shield"], cls: "truthseeker", description: "Truthseekers' shield. Works only for Truthseekers." },
   // Bonelords
   { word: "BLADE OF THE PALE RIDER WITH A BONE HILT", boost: 80, bonus: { strength: 300 }, kinds: ["weapon"], cls: "bonelord", description: "Bonelords' blade. Works only for Bonelords." },
-  { word: "FLAWLESS PLATE OF THE PALE GRAVE RIDERS", boost: 100, bonus: { agility: 300 }, kinds: ["armor"], cls: "bonelord", description: "Bonelords' armour. Works only for Bonelords." },
+  { word: "FLAWLESS PLATE OF THE PALE GRAVE RIDERS", boost: 100, bonus: { agility: 300 }, absorb: 60, kinds: ["armor"], cls: "bonelord", description: "Bonelords' armour. Works only for Bonelords." },
   { word: "WYRM SKULL BUCKLER OF THE BONELORD HOSTS", boost: 100, bonus: { poison: 300 }, kinds: ["shield"], cls: "bonelord", description: "Bonelords' shield. Works only for Bonelords." },
   // Soulbinders
   { word: "PALE STAFF OF THE UNBREAKABLE SOUL CHAIN", boost: 60, bonus: { life: 300 }, kinds: ["staff"], cls: "soulbinder", description: "Soulbinders' staff. Works only for Soulbinders." },
@@ -160,9 +162,9 @@ export const SIGNATURES: Signature[] = [
   { word: "FEATHER CLOAK OF THE ELDEST SPIRITCALLER", boost: 75, bonus: { reflect: 30 }, kinds: ["armor"], cls: "spiritcaller", description: "Spiritcallers' armour. Works only for Spiritcallers." },
   { word: "TOTEM SHIELD OF THE BOUND BEASTS SPIRITS", boost: 77, bonus: { block: 18 }, kinds: ["shield"], cls: "spiritcaller", description: "Spiritcallers' shield. Works only for Spiritcallers." },
   // Pathfinders
-  { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 100, bonus: { ripper: 100 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
+  { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 100, bonus: { ripper: 100, accuracy: 30 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
   { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 80, bonus: { accuracy: 50 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
-  { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 80, bonus: { ripper: 100 }, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
+  { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 80, bonus: { ripper: 100, life: 300 }, absorb: 60, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
   { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 90, bonus: { agility: 300 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
   // Stormcallers
   { word: "ORB OF THUNDER SPIRITS FOR A STORMCALLER", boost: 50, bonus: { knowledge: 60, life: 300 }, kinds: ["staff"], cls: "stormcaller", description: "Stormcallers' staff. Works only for Stormcallers." },

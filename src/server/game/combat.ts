@@ -2,6 +2,7 @@
 // can use fixed rolls while the server uses the cryptographic RNG.
 
 import type { ItemKey } from "@/content/items";
+import { healTo } from "./regen";
 import { worldTile } from "./world";
 import { COMBAT, MONSTERS, WILD_ZONES, type MonsterDef, type MonsterKey, HUNTING, encounterChance } from "@/content/monsters";
 import { totalXpForLevel } from "./leveling";
@@ -29,6 +30,8 @@ export type Fighter = {
   accuracy?: number;
   block?: number;
   reflect?: number;
+  /** Share (%) of another hero's spell damage that never lands (attacks in the wilds only). */
+  absorb?: number;
   /** Only this share (%) of damage gets through (monsters with a hard hide). */
   hide?: number;
   /** A hero's own hit chance (%) before the foe dodges (see hitChance); monsters have none and always hit. */
@@ -400,7 +403,7 @@ export function castRound(
   const roll = (base: number) => Math.max(1, Math.round(base * power * (rng.int(100 - SPELL_RULES.spread, 100 + SPELL_RULES.spread) / 100)));
 
   if (spell.kind === "heal") {
-    const amount = Math.min(player.maxHp - hp, roll(spell.power));
+    const amount = healTo(hp, player.maxHp, roll(spell.power)) - hp;
     hp += amount;
     log.push(`${spell.name}: you heal ${amount} health.`);
   } else if (spell.kind === "laststand") {
@@ -409,10 +412,6 @@ export function castRound(
     log.push(`${spell.name}: a shimmering wall rises around you for ${spell.power} turns.`);
   } else if (spell.kind === "aura") {
     log.push(`${spell.name}: the aura is with you for ${spell.minutes} min.`);
-  } else if (spell.kind === "form") {
-    const amount = Math.min(player.maxHp - hp, Math.round((player.maxHp * spell.power) / 100));
-    hp += amount;
-    log.push(`${spell.name}: you heal ${amount} health, attack +${spell.formAttack}% until the fight ends.`);
   } else if (spell.kind === "summon") {
     log.push(`${spell.name}: a ${spell.creature} fights beside you for ${spell.power} rounds.`);
   } else if (spell.kind === "stun") {
@@ -425,7 +424,7 @@ export function castRound(
     const dmg = hide !== undefined ? Math.max(1, Math.round((full * hide) / 100)) : full;
     left = Math.max(0, left - dmg);
     if (spell.kind === "drain") {
-      const back = Math.min(player.maxHp - hp, Math.floor((dmg * SPELL_RULES.drainShare) / 100));
+      const back = healTo(hp, player.maxHp, Math.floor((dmg * SPELL_RULES.drainShare) / 100)) - hp;
       hp += back;
       log.push(`${spell.name} hits the ${m.name} for ${dmg} and gives you ${back} health.`);
     } else log.push(`${spell.name} hits the ${m.name} for ${dmg}.`);

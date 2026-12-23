@@ -14,7 +14,7 @@ export type SpellDef = {
   kind: SpellKind;
   /** Sleep spells: the monster's chance (%) to wake after each of your turns. */
   wake?: number;
-  /** damage / heal / drain: base power; stun: chance %; strike: +% attack; laststand / mirror: turns. */
+  /** damage / heal / drain: base power; stun: chance %; strike: +% attack; laststand / mirror: turns; form: health above the full (% of max). */
   power: number;
   /** Strikes: heal this % of the damage dealt. */
   leech?: number;
@@ -29,8 +29,6 @@ export type SpellDef = {
   /** Auras: what they give, and for how many minutes. */
   aura?: AuraEffect;
   minutes?: number;
-  /** Forms: extra attack (%) until the fight ends; power is the health healed (% of max). */
-  formAttack?: number;
   /** Summons: the creature's name and its share (%) of your attack; power is how many rounds it stays. */
   creature?: string;
   share?: number;
@@ -61,6 +59,10 @@ export const SPELL_RULES = {
   scrollChance: 2,
   scrollLevelGap: 10,
 };
+
+/** Every form costs the same and opens at the same level; only the health differs. */
+export const FORM = { cost: 40, level: 100 };
+const form = (name: string, power: number, who: MasteryKey, description: string): SpellDef => ({ name, kind: "form", power, cost: FORM.cost, level: FORM.level, for: who, description });
 
 const S = (name: string, kind: SpellKind, power: number, cost: number, level: number, who: SpellDef["for"], description: string): SpellDef => ({ name, kind, power, cost, level, for: who, description });
 
@@ -137,6 +139,20 @@ export const SPELLS = {
   ball_lightning: S("Ball Lightning", "damage", 125, 105, 120, "stormcaller", "A ball of living lightning."),
   ashstorm: S("Ashstorm", "damage", 180, 150, 250, "stormcaller", "Nothing is left but ash."),
 
+  // Forms, one for each mastery: cast before a fight, at full health. The health above the full stays until it is knocked off.
+  starlit_mantle: form("Starlit Mantle", 30, "starseer", "The night sky settles on your shoulders."),
+  heart_of_the_storm: form("Heart of the Storm", 30, "stormcaller", "Thunder beats where your heart was."),
+  borrowed_souls: form("Borrowed Souls", 30, "soulbinder", "They will die before you do."),
+  bear_spirit: form("Bear Spirit", 30, "spiritcaller", "An old bear lends you its hide."),
+  armour_of_faith: form("Armour of Faith", 30, "truthseeker", "What is true cannot be broken."),
+  hide_of_hexes: form("Hide of Hexes", 40, "hexlord", "Every curse you ever spoke, worn as skin."),
+  blood_of_the_arena: form("Blood of the Arena", 40, "pitfighter", "It boils when the gates open."),
+  flesh_of_shadow: form("Flesh of Shadow", 50, "nightblade", "The knife goes in and finds only dark."),
+  walking_bastion: form("Walking Bastion", 70, "ironknight", "Walls do not step back."),
+  night_colossus: form("Night Colossus", 70, "duskwarden", "Your shadow stands up, and you stand in it."),
+  wall_of_bones: form("Wall of Bones", 70, "bonelord", "The dead lend you their bones."),
+  spirit_of_the_wilds: form("Spirit of the Wilds", 95, "pathfinder", "The forest breathes with you."),
+
   // Experience auras. War School: the five class lines before a mastery (not the Wildborn), and of the masteries only the Ironknight and the Pitfighter;
   // anyone else can learn it from its scroll. Learning: every mastery, never from a scroll.
   war_school: {
@@ -200,6 +216,12 @@ export const scrollSpell = (item: string): SpellKey | null => {
   return isSpellKey(k) && (SPELLS[k] as SpellDef).scroll ? k : null;
 };
 
+/** The most health this hero can hold: the maximum, and above it what the form of their mastery gives. */
+export function hpCeiling(c: { maxHp: number; mastery: string | null }) {
+  const own = c.mastery ? (Object.values(SPELLS) as SpellDef[]).find((s) => s.kind === "form" && s.for === c.mastery) : undefined;
+  return own ? Math.round((c.maxHp * (100 + own.power)) / 100) : c.maxHp;
+}
+
 /** Duels cannot use auras, forms and summons. */
 export const duelSpell = (s: SpellDef) => s.kind !== "aura" && s.kind !== "form" && s.kind !== "summon" && s.kind !== "door";
 
@@ -221,7 +243,7 @@ export function auraText(a: AuraEffect) {
 export function spellText(s: SpellDef) {
   if (s.kind === "aura") return `${auraText(s.aura ?? {})} for ${s.minutes} min, ${s.cost} mana`;
   if (s.kind === "door") return `first cast opens a door where you stand; the next one, from anywhere, takes you back to it, ${s.cost} mana`;
-  if (s.kind === "form") return `heals ${s.power}% of your health, attack +${s.formAttack}% until the fight ends, ${s.cost} mana`;
+  if (s.kind === "form") return `before a fight, at full health: ${s.power}% more health on top until it is knocked off, ${s.cost} mana`;
   if (s.kind === "summon") return `a ${s.creature} fights beside you for ${s.power} rounds (${s.share}% of your attack), ${s.cost} mana`;
   if (s.kind === "strike") return `+${s.power}% attack${s.leech ? `, heals ${s.leech}% of the damage` : ""}, ${s.cost} stamina`;
   if (s.kind === "laststand") return `for ${s.power} turns your health cannot drop below 1, ${s.cost} stamina`;

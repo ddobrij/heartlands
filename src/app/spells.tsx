@@ -8,6 +8,7 @@ import {
   SCROLL_RULES,
   SPELLS,
   spellSchool,
+  hpCeiling,
   spellText,
   type SpellDef,
   type SpellKey,
@@ -99,7 +100,7 @@ function doorPlace(d: NonNullable<CharacterView["door"]>) {
 
 /**
  * One box to choose a spell and a button to cast it. In a fight: every spell.
- * Outside a fight: heals and auras, always shown (a heal waits while health is full).
+ * Outside a fight: heals, auras and forms, always shown (a heal waits while health is full).
  */
 export function SpellPicker({
   c,
@@ -116,13 +117,14 @@ export function SpellPicker({
   const [ordering, setOrdering] = useState(false);
   const { sort, move } = useSpellOrder(c);
   const list = sort(
-    outside ? c.spells.filter((k) => ["heal", "aura", "door"].includes(SPELLS[k].kind)) : c.spells.filter((k) => SPELLS[k].kind !== "door"),
+    outside ? c.spells.filter((k) => ["heal", "aura", "form", "door"].includes(SPELLS[k].kind)) : c.spells.filter((k) => !["door", "form"].includes(SPELLS[k].kind)),
   );
   if (list.length === 0) return null;
   const key = chosen && list.includes(chosen) ? chosen : list[0];
   const s: SpellDef = SPELLS[key];
   const pay = paysStamina(s) ? c.stamina : c.mana;
-  const full = outside && s.kind === "heal" && c.hp >= c.maxHp;
+  // A heal waits for a wound; a form waits for full health and does not add up with itself.
+  const full = outside && (s.kind === "form" ? c.hp < c.maxHp || c.hp >= hpCeiling(c) : s.kind === "heal" && c.hp >= c.maxHp);
   const doorAt = outside && c.door && list.includes("door") ? doorPlace(c.door) : null;
   return (
     <div className="flex flex-col gap-1">
@@ -173,6 +175,7 @@ export function SpellPicker({
         </div>
       )}
       {outside && s.kind === "door" && !c.door && <p className="text-xs text-violet-400">No door is open. Cast to open one here.</p>}
+      {outside && s.kind === "form" && <p className="text-xs text-violet-400">{spellText(s)}</p>}
       {ordering && <SpellOrder shown={list} move={move} onDone={() => setOrdering(false)} />}
       {!outside && (
         <p className="text-xs text-zinc-500">

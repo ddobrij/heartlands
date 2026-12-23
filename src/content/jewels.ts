@@ -2,13 +2,13 @@
 
 export type BonusStat = "attack" | "defense" | "agility" | "strength" | "life" | "mana" | "stamina" | "energy" | SpecialStat;
 /** Rare bonuses, mostly from class signatures. What they do: see SPECIAL. */
-export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "xp" | "gold" | "hunting" | "ripperPct" | CraftStat;
+export type SpecialStat = "knowledge" | "accuracy" | "ripper" | "poison" | "block" | "reflect" | "absorb" | "xp" | "gold" | "hunting" | "ripperPct" | CraftStat;
 /** Points added to a gathering or craft skill (and Luck) while worn. */
 export type CraftStat = "prospecting" | "mining" | "delving" | "herbalism" | "woodcutting" | "fishing" | "alchemy" | "luck";
 export const CRAFT_STATS: CraftStat[] = ["prospecting", "mining", "delving", "herbalism", "woodcutting", "fishing", "alchemy", "luck"];
-export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "xp", "gold", "hunting", "ripperPct", ...CRAFT_STATS];
+export const SPECIAL_STATS: SpecialStat[] = ["knowledge", "accuracy", "ripper", "poison", "block", "reflect", "absorb", "xp", "gold", "hunting", "ripperPct", ...CRAFT_STATS];
 /** Bonuses shown as percents. */
-export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "xp", "gold", "hunting", "ripperPct"];
+export const PERCENT_STATS: readonly BonusStat[] = ["block", "reflect", "absorb", "xp", "gold", "hunting", "ripperPct"];
 export type Bonus = Partial<Record<BonusStat, number>>;
 
 export const STAT_LABEL: Record<BonusStat, string> = {
@@ -26,6 +26,7 @@ export const STAT_LABEL: Record<BonusStat, string> = {
   poison: "Poison",
   block: "Block",
   reflect: "Reflect",
+  absorb: "Absorption",
   xp: "Experience",
   gold: "Gold",
   hunting: "Hunting",
@@ -55,6 +56,10 @@ export const SPECIAL = {
   blockMax: 40,
   /** Reflect: share (%) of a blow's damage thrown back at the attacker; never above reflectMax. A killing blow is not thrown back. */
   reflectMax: 40,
+  /** Absorption: share (%) of another hero's spell damage that never lands, in attacks in the wilds; never above absorbMax.
+   *  A signature gives its full share on a piece of absorbLevel and above, less on lower ones. */
+  absorbMax: 60,
+  absorbLevel: 300,
   /** Gold (%) from gold mines that all worn things together can add; auras come on top. Experience has no cap. */
   goldMax: 100,
 } as const;
@@ -66,6 +71,7 @@ export const SPECIAL_HELP: Record<SpecialStat, string> = {
   poison: "each landed blow burns the foe for 1 up to all your poison, through any armour",
   block: `chance (%) to stop an enemy blow, at most ${SPECIAL.blockMax}%`,
   reflect: `share (%) of an enemy blow thrown back, at most ${SPECIAL.reflectMax}%`,
+  absorb: `share (%) of spell damage from other heroes that never reaches you when they attack you in the wilds, at most ${SPECIAL.absorbMax}%`,
   xp: "more experience (%) from monsters; everything worn adds up, auras come on top",
   ripperPct: "your whole Ripper (skill, gear and auras) counts this many % higher, so monsters drop loot more often",
   hunting: "your Hunting skill counts this many % higher, so monsters jump at you more often",
