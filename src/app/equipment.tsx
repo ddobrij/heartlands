@@ -7,6 +7,7 @@ import { ITEMS, type ItemDef } from "@/content/items";
 import { GEAR, type GearKind } from "@/content/smithing";
 import { GEAR_ICON, UI_ICON, itemIcon } from "@/content/icons";
 import { SPELLS, type SpellKey } from "@/content/spells";
+import { DUAL_WIELD, dualWields } from "@/content/classes";
 import type { CharacterView } from "@/server/game/character-view";
 import { bonusText, isUnique, wearRefusal, wornStats } from "@/server/game/jewels";
 import { GearDetails, GearExtras } from "./item-details";
@@ -49,6 +50,8 @@ const SLOT_NAME: Record<GearSlot | ArtSlot, string> = {
 const ART_ICON: Record<ArtSlot, string> = { art1: "gem-pendant", art2: "ring", art3: "bracer" };
 
 const slotOf = (kind: string): string => (kind in GEAR ? GEAR[kind as GearKind].slot : kind);
+/** A second weapon is worn in the shield's place. */
+const wornIn = (g: Gear) => (g.offhand ? "shield" : slotOf(g.kind));
 const cellKey = (c: Cell) => (c.kind === "gear" || c.kind === "art" ? c.slot : c.kind);
 const SPELL_NAME = (k: string) => SPELLS[k as SpellKey]?.name ?? k;
 const itemName = (key: string) => (ITEMS as Record<string, ItemDef>)[key]?.name ?? key;
@@ -56,7 +59,7 @@ const gearName = (g: Gear) => (g.title ? `«${g.title}» ` : "") + g.name + (g.g
 
 export function Equipment({ c, busy, act, onBag }: { c: CharacterView; busy: boolean; act: Act_; onBag: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const worn = (slot: GearSlot) => c.gear.find((g) => g.equipped && slotOf(g.kind) === slot) ?? null;
+  const worn = (slot: GearSlot) => c.gear.find((g) => g.equipped && wornIn(g) === slot) ?? null;
   const cell = GRID.find((x) => cellKey(x) === open) ?? null;
 
   return (
@@ -73,7 +76,7 @@ export function Equipment({ c, busy, act, onBag }: { c: CharacterView; busy: boo
           if (x.kind === "gear") {
             const g = worn(x.slot);
             icon = GEAR_ICON[g?.kind ?? x.slot];
-            label = SLOT_NAME[x.slot];
+            label = g?.offhand ? "Second hand" : SLOT_NAME[x.slot];
             if (g) {
               name = gearName(g);
               tint = g.durability <= 0 ? "text-red-400" : "text-emerald-300";
@@ -151,11 +154,18 @@ function GearLine({ g, c }: { g: Gear; c: CharacterView }) {
 }
 
 function GearSlotPanel({ c, slot, busy, act, onClose }: { c: CharacterView; slot: GearSlot; busy: boolean; act: Act_; onClose: () => void }) {
-  const on = c.gear.find((g) => g.equipped && slotOf(g.kind) === slot) ?? null;
+  const on = c.gear.find((g) => g.equipped && wornIn(g) === slot) ?? null;
   const fits = c.gear.filter((g) => !g.equipped && !g.listed && slotOf(g.kind) === slot);
+  const dual = slot === "shield" && dualWields(c.mastery);
+  const blades = dual ? c.gear.filter((g) => !g.equipped && !g.listed && g.kind === "weapon") : [];
   return (
     <div className="flex flex-col gap-1.5 rounded border border-zinc-700 p-2">
-      <p className="text-amber-400">{SLOT_NAME[slot]}</p>
+      <p className="text-amber-400">{on?.offhand ? "Second hand" : SLOT_NAME[slot]}</p>
+      {dual && (
+        <p className="text-xs text-zinc-500">
+          {`A blade in each hand: a second weapon instead of the shield adds ${DUAL_WIELD.share}% of its power to Attack; its runes work in full.`}
+        </p>
+      )}
       {on ? (
         <div>
           <p>
@@ -165,19 +175,29 @@ function GearSlotPanel({ c, slot, busy, act, onClose }: { c: CharacterView; slot
               take off
             </Act>
           </p>
+          {on.offhand && <p className="text-xs text-emerald-300">{`In the second hand: attack +${Math.round((on.power * DUAL_WIELD.share) / 100)}`}</p>}
           {/* The same full card as in the bag: nothing has to be taken off to read it. */}
           <GearDetails g={on} heroLevel={c.level} onClose={onClose} />
         </div>
       ) : (
         <p className="text-zinc-500">Nothing is worn here.</p>
       )}
-      <p className="mt-1 text-xs text-zinc-500">{fits.length ? "In your bag:" : "Nothing in your bag fits here."}</p>
+      <p className="mt-1 text-xs text-zinc-500">{fits.length || blades.length ? "In your bag:" : "Nothing in your bag fits here."}</p>
       {fits.map((g) => (
         <p key={g.id}>
           <Icon name={GEAR_ICON[g.kind]} className="mr-1 text-zinc-300" />
           <GearLine g={g} c={c} />{" "}
           <Act onClick={() => act("/api/bag", { action: "wear", gear: [g.id] })} disabled={busy || g.level > c.level || g.durability <= 0}>
             put on
+          </Act>
+        </p>
+      ))}
+      {blades.map((g) => (
+        <p key={g.id}>
+          <Icon name={GEAR_ICON[g.kind]} className="mr-1 text-zinc-300" />
+          <GearLine g={g} c={c} />{" "}
+          <Act onClick={() => act("/api/bag", { action: "offhand", gear: [g.id] })} disabled={busy || g.level > c.level || g.durability <= 0}>
+            take in second hand
           </Act>
         </p>
       ))}

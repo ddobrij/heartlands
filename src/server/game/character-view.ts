@@ -316,6 +316,7 @@ export function gearView(g: Gear) {
     maker: g.maker,
     metals: g.metals,
     equipped: g.equipped,
+    offhand: g.offhand,
     listed: g.listed,
     gems: g.gems.map((k) => ({ key: k, name: isItemKey(k) ? ITEMS[k].name : k })),
     gemmedBy: g.gemmedBy,

@@ -128,6 +128,8 @@ export async function heroClass(request: Request) {
       gold: { decrement: gold },
     };
     log = [TRAINER_LORE.unbinder.rite, `Maelis whispers an old word. Your stats are free again: ${(L - 1) * STAT_POINTS_PER_LEVEL} points to spend. You are a Commoner. (−${gold} gold)`];
+    // Only two masteries can hold a second weapon: it comes off with the mastery.
+    if (character.gear.some((g) => g.equipped && g.offhand)) log.push("The weapon slips out of your second hand and goes into the bag.");
   } else if (body.action === "respec") {
     if (who.kind !== "unbinder") return jsonError("Only the Unbinder can do that.", 400);
     if (!freeRespecOn()) return jsonError("Maelis's gift is over.", 400);
@@ -139,6 +141,7 @@ export async function heroClass(request: Request) {
   try {
     await db.$transaction(async (tx) => {
       await saveCharacter(tx, character, data);
+      if (body.action === "reset") await tx.gear.updateMany({ where: { ownerId: character.id, offhand: true }, data: { equipped: false, offhand: false } });
       await syncLife(tx, character.id);
     });
   } catch (err) {

@@ -84,3 +84,21 @@ describe("wearing gear", () => {
     ).toMatchObject({ attack: 7, defense: 4, agility: 0, strength: 0, life: 0, mana: 0, knowledge: 0, ripper: 0 });
   });
 });
+
+describe("a blade in each hand", () => {
+  const gear = [
+    { kind: "weapon", power: 1000, equipped: true, durability: 9, offhand: false },
+    { kind: "weapon", power: 800, equipped: true, durability: 9, offhand: true },
+  ];
+
+  it("adds half the second weapon's power to Attack, only for Pitfighters and Nightblades", () => {
+    expect(gearBonus(gear, 1, { mastery: "pitfighter" }).attack).toBe(1400);
+    expect(gearBonus(gear, 1, { mastery: "nightblade" }).attack).toBe(1400);
+    expect(gearBonus(gear, 1, { mastery: "ironknight" }).attack).toBe(1000);
+    expect(gearBonus(gear).attack).toBe(1000);
+  });
+
+  it("adds nothing to Attack once the second weapon is broken", () => {
+    expect(gearBonus([gear[0], { ...gear[1], durability: 0 }], 1, { mastery: "pitfighter" }).attack).toBe(1000);
+  });
+});

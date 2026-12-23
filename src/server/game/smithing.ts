@@ -1,6 +1,6 @@
 // Smithing rules. Pure functions; randomness comes in through `rng`.
 
-import { masteryGift } from "@/content/classes";
+import { DUAL_WIELD, dualWields, masteryGift } from "@/content/classes";
 import { heroMagic, setBonus } from "./sets";
 import { spellPower } from "@/content/spells";
 import { SPECIAL, STAT_LABEL, type Bonus, type BonusStat, type CraftStat } from "@/content/jewels";
@@ -104,7 +104,7 @@ export function forge(kind: GearKind, skill: number, metalCount: number, sum: nu
 
 /** What equipped, unbroken gear adds to the character's stats. A bow adds nothing without arrows. */
 export function gearBonus(
-  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; bonus?: unknown }[],
+  gear: { kind: string; power: number; equipped: boolean; durability: number; gems?: string[]; signature?: string | null; bonus?: unknown; offhand?: boolean }[],
   arrows = 1,
   worn: { art1?: string | null; art2?: string | null; art3?: string | null; heroClass?: string | null; mastery?: string | null; level?: number } = {},
 ) {
@@ -116,7 +116,9 @@ export function gearBonus(
   for (const g of gear) {
     if (!g.equipped || g.durability <= 0 || !isGearKind(g.kind)) continue;
     if (GEAR[g.kind].needsArrows && arrows <= 0) continue;
-    bonus[GEAR[g.kind].stat] += g.power;
+    // A second weapon gives only a share of its power, and only to a class that can hold it.
+    const share = !g.offhand ? 100 : dualWields(worn.mastery) ? DUAL_WIELD.share : 0;
+    bonus[GEAR[g.kind].stat] += Math.round((g.power * share) / 100);
     for (const [k, n] of Object.entries(uniqueBonus(g.bonus))) bonus[k as keyof typeof bonus] += n ?? 0;
   }
   return bonus;
