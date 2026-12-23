@@ -128,7 +128,7 @@ export const SIGNATURES: Signature[] = [
   { word: "FINE NIGHT ROBE OF THE ELDEST STARSEERS", boost: 75, bonus: { mana: 300, life: 300 }, kinds: ["armor"], cls: "starseer", description: "Starseers' armour. Works only for Starseers." },
   { word: "LAST GUARD OF THE FALLING STARS CHOIRS", boost: 25, bonus: { knowledge: 50, agility: 300 }, kinds: ["shield"], cls: "starseer", description: "Starseers' shield. Works only for Starseers." },
   // Nightblades
-  { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { poison: 300 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
+  { word: "QUIET CURVED KNIFE OF THE MASKED SHADOWS", boost: 90, bonus: { poison: 555 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
   { word: "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE", boost: 80, bonus: { poison: 200 }, absorb: 20, kinds: ["armor"], cls: "nightblade", description: "Nightblades' armour. Works only for Nightblades." },
   { word: "SWIFT NEEDLE OF THE QUIET HEART STOPPER", boost: 75, bonus: { life: 333 }, kinds: ["weapon"], cls: "nightblade", description: "Nightblades' blade. Works only for Nightblades." },
   // Ironknights

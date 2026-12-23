@@ -40,6 +40,15 @@ describe("Starseer and Stormcaller gear", () => {
   });
 });
 
+describe("Nightblade gear", () => {
+  it("the knife burns for up to 555; two knives and the cloak add up", () => {
+    const [knife, cloak] = ["QUIET CURVED KNIFE OF THE MASKED SHADOWS", "THE VENOM SOAKED CLOAK OF THE NIGHTBLADE"].map((signature) => ({ equipped: true, signature, gems: [] }));
+    const hero = { heroClass: "sworn_blade", mastery: "nightblade" };
+    expect(gemBonus([knife], hero).poison).toBe(555);
+    expect(gemBonus([knife, knife, cloak], hero).poison).toBe(1310);
+  });
+});
+
 describe("rare gear bonuses", () => {
   const always = { int: (a: number) => a, chance: () => true };
   const never = { int: (a: number) => a, chance: () => false };
