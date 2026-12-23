@@ -3,7 +3,7 @@
 // The house chat: a talk by the fireplace for the owner, friends with a key and the tenants the owner lets in.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CITY } from "@/content/city";
 import { HOUSE, type HouseChatAccess } from "@/content/houses";
 import type { ChatData } from "./city";
@@ -11,9 +11,6 @@ import { getJson } from "./lib/api";
 import { when } from "./talk";
 import { bySpeaker, hueOf } from "./tavern";
 import { Btn, ClanTag, Smileys } from "./ui";
-
-/** Lines shown at first. */
-const SHOWN = 10;
 
 type Member = { name: string; level: number; role: "owner" | "friend" | "tenant" };
 
@@ -132,8 +129,10 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
     refetchInterval: (q) => (q.state.error ? false : 10_000),
   });
   const [text, setText] = useState("");
-  /** Earlier lines are opened by a tap, so the chest and the rest of the house stay near. */
-  const [all, setAll] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  /** Scrolled up to older lines: the newest line's id at that moment ("" for none), so later ones can be announced. */
+  const [left, setLeft] = useState<string | null>(null);
+  const toNewest = () => box.current?.scrollTo({ top: 0 });
   /** The tenant the owner is about to show out: asked once more. */
   const [out, setOut] = useState<string | null>(null);
   const send = async (body: unknown) => {
@@ -144,7 +143,10 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
   const speak = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !text.trim()) return;
-    if (await send({ action: "say", text })) setText("");
+    if (await send({ action: "say", text })) {
+      setText("");
+      toNewest();
+    }
   };
 
   const frame = (inside: ReactNode) => (
@@ -226,6 +228,68 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
         </div>
       )}
 
+      {/* A window of one size however much is said. Newest at the bottom: the reversed column keeps the list there by itself (its scrollTop is 0 at the bottom, negative above). */}
+      <div className="relative">
+        <div
+          ref={box}
+          onScroll={(e) => {
+            const up = e.currentTarget.scrollTop < -60;
+            setLeft((was) => (up ? (was ?? messages[0]?.id ?? "") : null));
+          }}
+          className="flex h-96 max-h-[60vh] flex-col-reverse gap-3 overflow-y-auto overscroll-contain rounded-lg border border-zinc-800 bg-zinc-950/50 p-2.5"
+          role="log"
+          tabIndex={0}
+          aria-label="House chat"
+        >
+          {messages.length === 0 && (
+            <p className="m-auto text-center text-zinc-500">
+              <span aria-hidden>🔥</span> <span>Only the fire crackles. Say the first word!</span>
+            </p>
+          )}
+          {bySpeaker(messages).map((group) => {
+            const { id, name, level, tag } = group[0];
+            const mine = name === hero;
+            const role = members.find((m) => m.name === name)?.role;
+            return (
+              <div key={id} className={`flex items-start gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+                <Token name={name} ring={role && ROLE[role].ring} />
+                <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
+                  <p className="max-w-full text-xs break-words">
+                    <ClanTag tag={tag} />
+                    <span data-notr className={`font-bold ${mine ? "text-amber-300" : "text-sky-400"}`}>
+                      {name}
+                    </span>
+                    <span className="text-zinc-500">[{level}]</span>
+                  </p>
+                  {[...group].reverse().map((m) => (
+                    <p
+                      key={m.id}
+                      className={`max-w-full rounded-2xl border px-3 py-1.5 break-words ${
+                        mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/70" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/70"
+                      }`}
+                    >
+                      <span data-notr className="text-zinc-200">
+                        {m.text}
+                      </span>{" "}
+                      <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
+                    </p>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {left !== null && (
+          <button
+            type="button"
+            onClick={toNewest}
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-amber-500 bg-amber-950 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-amber-200 shadow-lg active:scale-95"
+          >
+            <span aria-hidden>↓</span> <span>{messages[0] && messages[0].id !== left ? "New messages" : "To the newest"}</span>
+          </button>
+        )}
+      </div>
+
       <form onSubmit={speak} className="flex flex-col gap-2">
         <div className="flex gap-2">
           <input
@@ -242,53 +306,6 @@ export function HouseChat({ hero, place, busy, act }: { hero: string; place: str
         </div>
         <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
       </form>
-
-      {/* Newest on top, right under the line one types; the talk grows with the page, with no scrolling window of its own. */}
-      <div className="flex flex-col gap-3" role="log" aria-label="House chat">
-        {messages.length === 0 && (
-          <p className="py-6 text-center text-zinc-500">
-            <span aria-hidden>🔥</span> <span>Only the fire crackles. Say the first word!</span>
-          </p>
-        )}
-        {bySpeaker(all ? messages : messages.slice(0, SHOWN)).map((group) => {
-          const { id, name, level, tag } = group[0];
-          const mine = name === hero;
-          const role = members.find((m) => m.name === name)?.role;
-          return (
-            <div key={id} className={`flex items-start gap-2 ${mine ? "flex-row-reverse" : ""}`}>
-              <Token name={name} ring={role && ROLE[role].ring} />
-              <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-                <p className="max-w-full text-xs break-words">
-                  <ClanTag tag={tag} />
-                  <span data-notr className={`font-bold ${mine ? "text-amber-300" : "text-sky-400"}`}>
-                    {name}
-                  </span>
-                  <span className="text-zinc-500">[{level}]</span>
-                </p>
-                {group.map((m) => (
-                  <p
-                    key={m.id}
-                    className={`max-w-full rounded-2xl border px-3 py-1.5 break-words ${
-                      mine ? "rounded-tr-sm border-amber-700/60 bg-amber-950/70" : "rounded-tl-sm border-zinc-700/70 bg-zinc-900/70"
-                    }`}
-                  >
-                    <span data-notr className="text-zinc-200">
-                      {m.text}
-                    </span>{" "}
-                    <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                  </p>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {!all && messages.length > SHOWN && (
-        <Btn onClick={() => setAll(true)} className="w-full text-sm">
-          {`Show earlier messages (${messages.length - SHOWN})`}
-        </Btn>
-      )}
-
       {access === "owner" && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
     </div>,
   );
