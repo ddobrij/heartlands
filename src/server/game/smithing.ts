@@ -145,13 +145,13 @@ export function wornSkill(c: { gear?: Parameters<typeof gearBonus>[0] } & Parame
   return skill + Math.max(0, gearBonus(c.gear ?? [], 1, c)[stat]);
 }
 
-/** Spell power: Energy, class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */
+/** Spell power: Energy (the hero's own and from worn gear), class magic, and Knowledge from everything worn (gems, runes, artifacts), each point +knowledgeMagic%. */
 export function heroSpellPower(
   c: { energy: number; heroClass: string | null; mastery: string | null; gear?: Parameters<typeof gearBonus>[0]; art1?: string | null; art2?: string | null; art3?: string | null },
   extraMagic = 0,
 ) {
-  const knowledge = gearBonus(c.gear ?? [], 1, c).knowledge;
-  return spellPower(c.energy, heroMagic(c) + extraMagic + Math.round(knowledge * SPECIAL.knowledgeMagic));
+  const { knowledge, energy } = gearBonus(c.gear ?? [], 1, c);
+  return spellPower(c.energy + energy, heroMagic(c) + extraMagic + Math.round(knowledge * SPECIAL.knowledgeMagic));
 }
 
 /** Is a bow worn (it shoots one arrow per round)? */

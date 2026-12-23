@@ -277,7 +277,7 @@ export function CharacterSheet({ c }: { c: CharacterView }) {
           <StatTile label="Attack" icon="⚔" base={c.attack} gear={g.attack} buff={c.buffs.attack} pct={b.attack} />
           <StatTile label="Defense" icon="🛡" base={c.defense} gear={g.defense} buff={c.buffs.defense} pct={b.defense} />
           <StatTile label="Knowledge" icon="📖" base={c.knowledge} gear={g.knowledge} help={SPECIAL_HELP.knowledge} />
-          <StatTile label="Energy" icon="🔮" base={c.energy} gear={0} />
+          <StatTile label="Energy" icon="🔮" base={c.energy} gear={g.energy} />
         </div>
         <p className="text-xs text-zinc-500">Auras and forms add more during a fight.</p>
         {extras.length > 0 && (

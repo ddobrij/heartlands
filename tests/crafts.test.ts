@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GEAR, GEAR_KINDS } from "@/content/smithing";
-import { arrowsFrom, checkMetals, gearBonus, gearName, gearPower, materialPower, wearsBow } from "@/server/game/smithing";
+import { arrowsFrom, checkMetals, gearBonus, gearName, gearPower, heroSpellPower, materialPower, wearsBow } from "@/server/game/smithing";
 import { MONSTERS } from "@/content/monsters";
 
 const worn = (kind: string, power: number) => ({ kind, power, equipped: true, durability: 10 });
@@ -145,5 +145,12 @@ describe("one-of-a-kind gear", () => {
     expect(b).toMatchObject({ attack: 133, life: 200, xp: 100, mana: 0 });
     expect(gearBonus([{ ...gloves, equipped: false }])).toMatchObject({ attack: 0, life: 0, xp: 0 });
     expect(gearBonus([{ ...gloves, durability: 0 }])).toMatchObject({ life: 0, xp: 0 });
+  });
+  it("Energy on a worn piece makes spells stronger, like the hero's own Energy", () => {
+    const shield = { ...worn("shield", 250), bonus: { xp: 100, energy: 200 } };
+    const hero = { energy: 10, heroClass: null, mastery: null };
+    expect(gearBonus([shield])).toMatchObject({ defense: 250, xp: 100, energy: 200 });
+    expect(heroSpellPower({ ...hero, gear: [shield] })).toBe(heroSpellPower({ ...hero, energy: 210, gear: [] }));
+    expect(heroSpellPower({ ...hero, gear: [{ ...shield, equipped: false }] })).toBe(heroSpellPower({ ...hero, gear: [] }));
   });
 });

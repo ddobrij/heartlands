@@ -4512,6 +4512,8 @@ export const RU: Dict = {
   "Stamina +{0}": "Выносливость +{0}",
   "Armor of Endless Thirst": "Доспех Вечной Жажды",
   "Morion of Endless Thirst": "Морион Вечной Жажды",
+  "Bulwark of Endless Thirst": "Заслон Вечной Жажды",
+  "Energy +{0}": "Энергия +{0}",
   "Gauntlets of Endless Thirst": "Рукавицы Вечной Жажды",
   "Gnome's Pickaxe": "Кирка Гнома",
   "Rare tools fall the same way. Gnome's Pickaxe (weapon, level 50, attack +11): worn, Mining +11 and Delving +11 in the mines.": "Так же выпадают редкие инструменты. Кирка Гнома (оружие, уровень 50, атака +11): надетая, даёт Горное дело +11 и Подземные работы +11 в шахтах.",
