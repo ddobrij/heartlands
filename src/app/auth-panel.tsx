@@ -4,7 +4,9 @@ import { useIdentityToken, usePrivy, useUser } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CharacterPanel } from "./character-panel";
+import { LangSwitch } from "./lang-switch";
 import { getJson, postJson } from "./lib/api";
+import { Welcome } from "./welcome";
 
 type Me =
   | { loggedIn: false; players: number }
@@ -72,46 +74,40 @@ export function AuthPanel() {
     }
   }
 
-  if (me.isPending) return <p className="text-sm text-zinc-500">Loading…</p>;
-  if (me.isError) return <p className="text-sm text-red-600">{me.error.message}</p>;
+  if (me.data && !me.data.loggedIn) {
+    return (
+      <Welcome players={me.data.players} signingIn={authenticated} disabled={busy || !ready || authenticated} error={error} onSignIn={signIn} />
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-3">
-      {me.data.loggedIn ? (
-        <CharacterPanel />
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-bold tracking-wide text-amber-400">HEARTLANDS</h1>
+        <LangSwitch />
+      </div>
+      {me.isPending ? (
+        <p className="text-sm text-zinc-500">Loading…</p>
+      ) : me.isError ? (
+        <p className="text-sm text-red-600">{me.error.message}</p>
       ) : (
-        <>
-          <div className="flex flex-col gap-2 text-zinc-400">
-            <p>A text RPG in the spirit of the old browser classics. Fight, dig, forge your own blade and trade with other heroes.</p>
-            <p className="text-sm text-amber-300/80">
-              Open test: the realm is young, things may change or break. Found a bug? Tell us in Info → Report a problem.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={signIn}
-            disabled={busy || !ready || authenticated}
-            className="rounded bg-zinc-100 px-4 py-3 font-bold text-black disabled:opacity-50"
-          >
-            {authenticated ? "Signing in…" : "Sign in"}
-          </button>
-        </>
+        <section className="flex flex-col gap-3">
+          <CharacterPanel />
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-zinc-800 pt-2 text-xs text-zinc-600">
+            <span>Players: {me.data.players}</span>
+            <span>
+              <span data-notr title={me.data.gameAddress ? "Your game wallet on Base" : "The wallet you signed in with"}>
+                {shortAddress(me.data.gameAddress ?? me.data.address)}
+              </span>{" "}
+              ·{" "}
+              <button type="button" onClick={signOut} disabled={busy} className="underline">
+                sign out
+              </button>
+            </span>
+          </footer>
+        </section>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-zinc-800 pt-2 text-xs text-zinc-600">
-        <span>Players: {me.data.players}</span>
-        {me.data.loggedIn && (
-          <span>
-            <span data-notr title={me.data.gameAddress ? "Your game wallet on Base" : "The wallet you signed in with"}>
-              {shortAddress(me.data.gameAddress ?? me.data.address)}
-            </span>{" "}
-            ·{" "}
-            <button type="button" onClick={signOut} disabled={busy} className="underline">
-              sign out
-            </button>
-          </span>
-        )}
-      </footer>
-    </section>
+    </>
   );
 }
