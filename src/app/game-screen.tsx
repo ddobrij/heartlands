@@ -1621,7 +1621,7 @@ function WorldList({ pos }: { pos: Pos }) {
         <h2 className="font-bold">{ARENA.name}</h2>
         <p className="text-zinc-500">
           [{formatCoords(ARENA.x, ARENA.y)}] {dist(ARENA.x, ARENA.y)} steps ·
-          duels and the Horned Champion
+          tournaments and the Horned Champion
         </p>
       </div>
       <div>

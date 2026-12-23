@@ -6,7 +6,7 @@ import { CityIcon } from "./city-icon";
 import { H, P, Small } from "./library-ui";
 import { TREASURE_MAP, TREASURE_MAPS } from "@/content/treasure";
 import { ALCHEMY } from "@/content/alchemy";
-import { ARENA, BOSS, DUEL, TOURNAMENT, RING } from "@/content/arena";
+import { ARENA, BOSS, TOURNAMENT, RING } from "@/content/arena";
 import { PVP } from "@/content/place";
 import { COMBAT, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
 import { LOOT } from "@/content/loot";
@@ -485,7 +485,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
       </Small>
       <H>{ARENA.name}</H>
       <Small>
-        {at(ARENA.x, ARENA.y)}: duels from level {DUEL.minLevel} with stakes (the arena keeps {DUEL.feePercent}%) and a rating table. {BOSS.name}:{" "}
+        {at(ARENA.x, ARENA.y)}: {BOSS.name}.{" "}
         {n(BOSS.maxHp)} health shared by everyone, comes back once a day, at a random moment of the next day (UTC); {n(BOSS.rewardXp)}{" "}
         experience and {n(BOSS.rewardGold)} gold are shared by damage. It roams a field of {RING.size} × {RING.size} cells: walk onto it, find the
         Champion, tap it and strike. You strike once every {RING.strikeSeconds} s; after a blow it stays {RING.moveSeconds} s, then walks off one cell, and

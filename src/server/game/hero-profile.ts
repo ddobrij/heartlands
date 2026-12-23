@@ -42,7 +42,6 @@ export async function getHero(request: Request) {
       },
       /** Knowledge from everything worn, shown beside the hero's own (the other stats stay bare). */
       gearKnowledge: gearBonus(h.gear, 1, h).knowledge,
-      arena: { rating: h.arenaRating },
       crafts: {
         smithing: h.smithing,
         tailoring: h.tailoring,

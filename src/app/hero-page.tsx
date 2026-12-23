@@ -19,7 +19,6 @@ type Hero = {
   online: boolean;
   stats: Record<"health" | "mana" | "strength" | "agility" | "attack" | "defense" | "knowledge" | "energy", number>;
   gearKnowledge: number;
-  arena: { rating: number };
   crafts: Record<"smithing" | "tailoring" | "carpentry" | "alchemy" | "jewelcraft" | "enchanting", number>;
   gear: { kind: string; name: string; title: string | null; power: number; grade: number; level: number }[];
   artifacts: string[];
@@ -122,7 +121,7 @@ export function HeroPage({ name, c, onBack }: { name: string; c: CharacterView; 
         <span className={h.online ? "text-xs text-emerald-400" : "text-xs text-zinc-600"}>{h.online ? "● online" : "○ away"}</span>
       </h2>
       <p className="text-zinc-400">
-        {h.title} · {ALIGN[h.alignment] ?? h.alignment} · arena rating {h.arena.rating}
+        {h.title} · {ALIGN[h.alignment] ?? h.alignment}
       </p>
       {h.clan && (
         <p className="-mt-2 text-zinc-400">

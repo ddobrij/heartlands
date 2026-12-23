@@ -45,7 +45,6 @@ export const STAGES: { stage: number; title: string; now?: boolean; items: strin
       "Done: six classes and twelve masteries, their trainers and the Unbinder",
       "Done: 45 spells and battle strikes: damage, healing, drain, sleep; mana comes back by itself",
       "Done: scrolls with extra spells — auras, forms and summons",
-      "Done: duels at the Proving Grounds [6S / 4E] with stakes and a rating table",
       "Done: the Horned Champion — one shared life, reward shared by damage",
       "Done: vampiric strikes, Last Stand and the Mirror spell",
       "Done: hero portraits",

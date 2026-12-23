@@ -1,21 +1,18 @@
 "use client";
 
-// The Proving Grounds: open duel challenges, the rating table and the Horned Champion.
+// The Proving Grounds: tournaments and the Horned Champion.
 
 import { useSpellOrder } from "./spells";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ARENA, BOSS, DUEL, RING, RING_WAYS, TOURNAMENT, inRing, winnings, type RingWay } from "@/content/arena";
+import { ARENA, BOSS, RING, RING_WAYS, TOURNAMENT, inRing, type RingWay } from "@/content/arena";
 import { heroMark } from "@/content/classes";
 import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
 import { getJson } from "./lib/api";
-import { Act, Btn, ClanTag, Divider } from "./ui";
+import { Act, Btn, Divider } from "./ui";
 
 type ArenaData = {
-  me: { rating: number; wins: number; losses: number; cooldown: number };
-  challenges: { id: string; mine: boolean; name: string; tag?: string | null; level: number; title: string; rating: number; stake: number }[];
-  top: { name: string; tag?: string | null; level: number; title: string; rating: number; wins: number; losses: number }[];
   boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[]; here: boolean; tracks: string | null; moveIn: number; wait: number; atGate: boolean };
   rewards: { count: number; xp: number; gold: number; items: string[] };
   tournament: {
@@ -38,7 +35,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
   const here = !c.inCity && !c.insideMine && c.x === ARENA.x && c.y === ARENA.y;
   const queryClient = useQueryClient();
   const data = useQuery({ queryKey: ["arena"], queryFn: () => getJson<ArenaData>("/api/arena"), refetchInterval: c.ring ? 4_000 : 15_000, enabled: here });
-  const [stake, setStake] = useState("");
   // The Champion's own screen, like a hero's in the wilds: open while you face it.
   const [facing, setFacing] = useState(false);
   const { sort: sortSpells } = useSpellOrder(c);
@@ -49,7 +45,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
     return ok;
   };
   const d = data.data;
-  const mine = d?.challenges.find((x) => x.mine);
   const attackSpells = sortSpells(c.spells).filter((k) => duelSpell(SPELLS[k]) && !["stun", "laststand", "mirror"].includes((SPELLS[k] as SpellDef).kind));
   const t = d?.tournament;
 
@@ -174,55 +169,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
         🚪 Walk onto the field ({RING.size}×{RING.size})
       </Btn>
       <p className="font-bold text-red-300">🏟 {ARENA.name}</p>
-      {d && (
-        <p className="text-zinc-400">
-          Your rating: <span className="text-amber-300">{d.me.rating}</span> · {d.me.wins} wins, {d.me.losses} losses
-        </p>
-      )}
 
-      <div>
-        <p className="font-bold">Duels</p>
-        <p className="text-xs text-zinc-500">
-          Raise a banner and wait, or accept someone&apos;s. Both fight at full health and mana; your real health is not touched. The winner takes both stakes
-          minus {DUEL.feePercent}%. 10 seconds between duels.
-        </p>
-        {mine ? (
-          <p>
-            Your banner is up{mine.stake ? ` (stake ${mine.stake} gold)` : ""}.{" "}
-            <Act onClick={() => doAct({ action: "cancel" })} disabled={busy}>
-              lower it
-            </Act>
-          </p>
-        ) : (
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              inputMode="numeric"
-              value={stake}
-              onChange={(e) => setStake(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder="stake"
-              className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5"
-            />
-            <Btn onClick={() => doAct({ action: "challenge", stake: Number(stake || 0) })} disabled={busy} tone="gold" className="px-3 py-1">
-              Raise a banner
-            </Btn>
-          </div>
-        )}
-        {d?.challenges
-          .filter((x) => !x.mine)
-          .map((x) => (
-            <p key={x.id}>
-              ⚔ <ClanTag tag={x.tag} />
-              {x.name} <span className="text-zinc-500">· level {x.level} {x.title} · rating {x.rating}</span>
-              {x.stake > 0 && <span className="text-amber-300"> · stake {x.stake} (win {winnings(x.stake) - x.stake})</span>}{" "}
-              <Act onClick={() => doAct({ action: "accept", id: x.id })} disabled={busy || (d?.me.cooldown ?? 0) > 0 || c.gold < x.stake}>
-                » accept
-              </Act>
-            </p>
-          ))}
-        {d && d.challenges.filter((x) => !x.mine).length === 0 && <p className="text-zinc-600">No banners up right now.</p>}
-      </div>
-
-      <Divider />
       <div>
         <p className="font-bold">Tournament</p>
         <p className="text-xs text-zinc-500">
@@ -289,21 +236,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           )
         )}
         {rewards}
-      </div>
-
-      <Divider />
-      <div>
-        <p className="font-bold">Best duelists</p>
-        {d?.top.length ? (
-          d.top.map((t, i) => (
-            <p key={t.name}>
-              {i + 1}. <ClanTag tag={t.tag} />
-              {t.name} <span className="text-zinc-500">· level {t.level} {t.title} · {t.rating} ({t.wins}–{t.losses})</span>
-            </p>
-          ))
-        ) : (
-          <p className="text-zinc-600">Nobody has fought here yet.</p>
-        )}
       </div>
     </div>
   );

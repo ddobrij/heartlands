@@ -1,17 +1,12 @@
-// The Proving Grounds: duels between heroes and the Horned Champion.
+// The Proving Grounds: tournaments and the Horned Champion.
 
 export const ARENA = { name: "Proving Grounds", x: 4, y: -6 };
 
+/** A bout between two heroes (tournaments). */
 export const DUEL = {
-  /** Seconds between two duels of one hero. */
-  cooldownSeconds: 10,
   /** After this many rounds the hero with more health (in %) wins. */
   maxRounds: 30,
-  /** The arena keeps this share of the pot. */
-  feePercent: 5,
-  maxStake: 100_000,
-  /** Rating: Elo with this K. */
-  eloK: 32,
+  /** Tournaments are open from this level. */
   minLevel: 3,
 };
 
@@ -69,16 +64,6 @@ export function bossStep(x: number, y: number, pick: (n: number) => number) {
   const way = ways[pick(ways.length)];
   return { x: x + RING_WAYS[way].dx, y: y + RING_WAYS[way].dy, way };
 }
-
-/** New ratings after a duel. */
-export function elo(winner: number, loser: number) {
-  const expected = 1 / (1 + 10 ** ((loser - winner) / 400));
-  const delta = Math.max(1, Math.round(DUEL.eloK * (1 - expected)));
-  return { winner: winner + delta, loser: Math.max(100, loser - delta), delta };
-}
-
-/** What the winner gets from a pot of two stakes. */
-export const winnings = (stake: number) => Math.floor((2 * stake * (100 - DUEL.feePercent)) / 100);
 
 /**
  * Tournaments at the Proving Grounds: twice a day (UTC hours below). Heroes sign

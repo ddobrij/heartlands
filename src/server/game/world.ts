@@ -169,7 +169,7 @@ export function worldTile(x: number, y: number): Tile {
     return { x, y, zone: "wilds", title: place.name, description: place.description, mine: place.mine, opensInStep: place.opensInStep, safe: true };
   }
   if (x === ARENA.x && y === ARENA.y) {
-    return { x, y, zone: "wilds", title: ARENA.name, description: "Sand, banners and a roaring crowd. Heroes duel here, and the Horned Champion waits.", safe: true };
+    return { x, y, zone: "wilds", title: ARENA.name, description: "Sand, banners and a roaring crowd. Heroes meet here in tournaments, and the Horned Champion waits.", safe: true };
   }
   const castle = castleAt(x, y);
   if (castle) {

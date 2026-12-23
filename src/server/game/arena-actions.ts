@@ -1,8 +1,7 @@
 
 import { heroSpellPower } from "./smithing";
 import "server-only";
-import { ARENA, BOSS, DUEL, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, elo, inRing, isRingWay, winnings } from "@/content/arena";
-import { classTitle } from "@/content/classes";
+import { ARENA, BOSS, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, inRing, isRingWay } from "@/content/arena";
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { db } from "@/server/db/client";
@@ -12,7 +11,7 @@ import { addExperience } from "./character";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { activePet } from "./taming";
-import { duel, type Duelist } from "./duel";
+import type { Duelist } from "./duel";
 import { armed, deathData } from "./fight-actions";
 import { giveItems, saveCharacter } from "./inventory";
 import { loadAction } from "./load";
@@ -72,15 +71,13 @@ async function bossNow(now: Date) {
   return row;
 }
 
-/** GET /api/arena — challenges, the top heroes, the boss and your rewards. */
+/** GET /api/arena — the boss, the tournament and your rewards. */
 export async function getArena() {
   const player = await getCurrentPlayer();
   const me = player && (await db.character.findUnique({ where: { playerId: player.id } }));
   if (!me) return jsonError("not logged in", 401);
   const now = new Date();
-  const [challenges, top, boss, hits, rewards] = await Promise.all([
-    db.duelChallenge.findMany({ orderBy: { createdAt: "asc" }, take: 50, include: { character: { include: { clan: { select: { tag: true } } } } } }),
-    db.character.findMany({ where: { OR: [{ arenaWins: { gt: 0 } }, { arenaLosses: { gt: 0 } }] }, orderBy: { arenaRating: "desc" }, take: 10, include: { clan: { select: { tag: true } } } }),
+  const [boss, hits, rewards] = await Promise.all([
     bossNow(now),
     db.bossHit.findMany({ where: { bossKey: BOSS.key }, orderBy: { damage: "desc" }, take: 5, include: { character: { select: { name: true } } } }),
     db.bossReward.findMany({ where: { characterId: me.id } }),
@@ -88,18 +85,6 @@ export async function getArena() {
   const ring = ringOf(me);
   const myHit = await db.bossHit.findUnique({ where: { bossKey_characterId: { bossKey: BOSS.key, characterId: me.id } } });
   return Response.json({
-    me: { rating: me.arenaRating, wins: me.arenaWins, losses: me.arenaLosses, cooldown: me.lastDuelAt ? Math.max(0, Math.ceil(DUEL.cooldownSeconds - (now.getTime() - me.lastDuelAt.getTime()) / 1000)) : 0 },
-    challenges: challenges.map((d) => ({
-      id: d.id,
-      mine: d.characterId === me.id,
-      name: d.character.name,
-      tag: d.character.clan?.tag ?? null,
-      level: d.character.level,
-      title: classTitle(d.character.heroClass, d.character.mastery),
-      rating: d.character.arenaRating,
-      stake: d.stake,
-    })),
-    top: top.map((c) => ({ name: c.name, tag: c.clan?.tag ?? null, level: c.level, title: classTitle(c.heroClass, c.mastery), rating: c.arenaRating, wins: c.arenaWins, losses: c.arenaLosses })),
     boss: {
       hp: boss.respawnAt ? 0 : boss.hp,
       maxHp: BOSS.maxHp,
@@ -120,7 +105,7 @@ export async function getArena() {
   });
 }
 
-/** POST /api/arena — challenge / cancel / accept / boss / claim. */
+/** POST /api/arena — the field, the boss, rewards and tournaments. */
 export async function arena(request: Request) {
   const loaded = await loadAction(request);
   if (loaded.error) return loaded.error;
@@ -129,9 +114,6 @@ export async function arena(request: Request) {
   if (!atArena(character)) return jsonError(`Go to the ${ARENA.name} first.`, 400);
   const now = new Date();
   try {
-    if (body.action === "challenge") return await challenge(character, body.stake);
-    if (body.action === "cancel") return await cancel(character);
-    if (body.action === "accept") return await accept(character, body.id, now);
     if (body.action === "enter_ring") return await enterRing(character);
     if (body.action === "leave_ring") return await leaveRing(character);
     if (body.action === "ring_step") return await ringStep(character, body.direction, now);
@@ -148,79 +130,6 @@ export async function arena(request: Request) {
 }
 
 class Gone extends Error {}
-
-async function challenge(c: Character, rawStake: unknown) {
-  if (c.level < DUEL.minLevel) return jsonError(`Duels start at level ${DUEL.minLevel}.`, 400);
-  const stake = Number(rawStake ?? 0);
-  if (!Number.isInteger(stake) || stake < 0 || stake > DUEL.maxStake) return jsonError(`The stake is 0 to ${DUEL.maxStake} gold.`, 400);
-  if (stake > c.gold) return jsonError("You do not have that much gold.", 400);
-  const open = await db.duelChallenge.findUnique({ where: { characterId: c.id } });
-  if (open) return jsonError("You already have an open challenge.", 400);
-  await db.$transaction(async (tx) => {
-    await saveCharacter(tx, c, { gold: { decrement: stake } });
-    await tx.duelChallenge.create({ data: { characterId: c.id, stake } });
-  });
-  return Response.json({ character: await loadView(c.id), log: [`You raise your banner: anyone may duel you${stake ? ` for ${stake} gold` : ""}.`] });
-}
-
-async function cancel(c: Character) {
-  const open = await db.duelChallenge.findUnique({ where: { characterId: c.id } });
-  if (!open) return jsonError("You have no open challenge.", 400);
-  await db.$transaction(async (tx) => {
-    const del = await tx.duelChallenge.deleteMany({ where: { id: open.id } });
-    if (del.count !== 1) throw new Gone("Someone has just accepted it!");
-    await saveCharacter(tx, c, { gold: { increment: open.stake } });
-  });
-  return Response.json({ character: await loadView(c.id), log: [`You lower your banner.${open.stake ? ` ${open.stake} gold comes back.` : ""}`] });
-}
-
-async function accept(c: Character, id: unknown, now: Date) {
-  if (typeof id !== "string") return jsonError("Which challenge?", 400);
-  if (c.level < DUEL.minLevel) return jsonError(`Duels start at level ${DUEL.minLevel}.`, 400);
-  if (c.lastDuelAt && now.getTime() - c.lastDuelAt.getTime() < DUEL.cooldownSeconds * 1000) return jsonError("Catch your breath first (10 seconds between duels).", 400);
-  const ch = await db.duelChallenge.findUnique({ where: { id } });
-  if (!ch) return jsonError("That challenge is gone.", 400);
-  if (ch.characterId === c.id) return jsonError("You cannot duel yourself.", 400);
-  if (c.gold < ch.stake) return jsonError(`You need ${ch.stake} gold for the stake.`, 400);
-  const foe = await db.character.findUnique({ where: { id: ch.characterId }, include: { fight: true, gear: true } });
-  if (!foe) return jsonError("That challenge is gone.", 400);
-
-  const result = duel(duelist(c), duelist(foe), serverRng);
-  const iWon = result.winner === 0;
-  const r = iWon ? elo(c.arenaRating, foe.arenaRating) : elo(foe.arenaRating, c.arenaRating);
-  const pot = winnings(ch.stake);
-  const myRating = iWon ? r.winner : r.loser;
-  const foeRating = iWon ? r.loser : r.winner;
-  await db.$transaction(async (tx) => {
-    const del = await tx.duelChallenge.deleteMany({ where: { id: ch.id } });
-    if (del.count !== 1) throw new Gone("Someone else accepted it first.");
-    await saveCharacter(tx, c, {
-      gold: { increment: (iWon ? pot : 0) - ch.stake },
-      arenaRating: myRating,
-      ...(iWon ? { arenaWins: { increment: 1 } } : { arenaLosses: { increment: 1 } }),
-      lastDuelAt: now,
-    });
-    await tx.character.update({
-      where: { id: foe.id },
-      data: {
-        gold: { increment: iWon ? 0 : pot },
-        arenaRating: foeRating,
-        ...(iWon ? { arenaLosses: { increment: 1 } } : { arenaWins: { increment: 1 } }),
-        version: { increment: 1 },
-      },
-    });
-    const text = iWon
-      ? `${c.name} accepted your challenge at the ${ARENA.name} and won in ${result.rounds} rounds. Rating ${foe.arenaRating} → ${foeRating}.${ch.stake ? ` You lost your stake of ${ch.stake} gold.` : ""}`
-      : `${c.name} accepted your challenge at the ${ARENA.name} and lost in ${result.rounds} rounds. Rating ${foe.arenaRating} → ${foeRating}.${ch.stake ? ` You win ${pot} gold.` : ""}`;
-    await tx.message.create({ data: { fromId: c.id, toId: foe.id, text } });
-  });
-  const log = [
-    `⚔ Duel: ${c.name} vs ${foe.name}`,
-    ...result.log,
-    `${iWon ? "Victory!" : "Defeat."} Rating ${c.arenaRating} → ${myRating}.${ch.stake ? (iWon ? ` +${pot - ch.stake} gold.` : ` −${ch.stake} gold.`) : ""} (Arena duels do not hurt your real health.)`,
-  ];
-  return Response.json({ character: await loadView(c.id), log });
-}
 
 async function fightBoss(c: Character, spellKey: unknown, now: Date) {
   const boss = await bossNow(now);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARENA, bossRespawnAt, elo, winnings } from "@/content/arena";
+import { ARENA, bossRespawnAt } from "@/content/arena";
 import { WILD_ZONES } from "@/content/monsters";
 import { duel, type Duelist } from "@/server/game/duel";
 import { worldTile } from "@/server/game/world";
@@ -27,13 +27,6 @@ describe("arena", () => {
     const mage: Duelist = { ...weak, name: "Mage", maxHp: 5000, maxMana: 200, power: 10, spells: ["spark", "ember", "firebolt"] };
     const r = duel(mage, strong, rng);
     expect(r.log.some((l) => l.includes("casts Firebolt"))).toBe(true);
-  });
-
-  it("rating and winnings", () => {
-    expect(elo(1000, 1000)).toEqual({ winner: 1016, loser: 984, delta: 16 });
-    expect(elo(1400, 1000).delta).toBeLessThan(16);
-    expect(winnings(100)).toBe(190);
-    expect(winnings(0)).toBe(0);
   });
 
   it("the arena is a safe tile and the boss is not a wild monster", () => {

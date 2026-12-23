@@ -134,7 +134,7 @@ type Me = { id: string; version: number; level: number; gold: number; name: stri
 
 /** Sign up for the next tournament (the fee is paid now). */
 export async function joinTournament(c: Me, now = new Date()) {
-  if (c.level < DUEL.minLevel) return jsonError(`Duels start at level ${DUEL.minLevel}.`, 400);
+  if (c.level < DUEL.minLevel) return jsonError(`Tournaments start at level ${DUEL.minLevel}.`, 400);
   const tier = tierOf(c.level);
   const t = TOURNAMENT.tiers[tier];
   if (c.gold < t.fee) return jsonError(`The fee is ${t.fee} gold. You have ${c.gold}.`, 400);
