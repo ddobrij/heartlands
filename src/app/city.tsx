@@ -91,7 +91,6 @@ export function WornNote({ c }: { c: CharacterView }) {
 export type ChatData = {
   room: string;
   recent: number;
-  canSpeak: boolean;
   messages: {
     id: string;
     name: string;

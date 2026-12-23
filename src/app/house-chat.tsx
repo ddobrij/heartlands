@@ -17,8 +17,8 @@ type Member = { name: string; level: number; role: "owner" | "friend" | "tenant"
 
 type HouseChatData = {
   house: string;
-  /** Standing at the house; from elsewhere the chat can only be read. */
-  canSpeak: boolean;
+  /** Standing at the house: only there the owner minds the door. */
+  here: boolean;
   access: Exclude<HouseChatAccess, "locked">;
   askAgainAt: string | null;
   members: Member[];
@@ -127,7 +127,7 @@ function Knock({ data, busy, onAsk }: { data: HouseChatData; busy: boolean; onAs
 /** A house chat the hero is in, as Info lists it. */
 export type HouseChatLink = { id: string; name: string | null; owner: string; mine: boolean; place: string; recent: number; answers: number[] };
 
-/** House chats in Info: read from anywhere. With keys to several houses, their names stand on top. */
+/** House chats in Info: read and spoken from anywhere. With keys to several houses, their names stand on top. */
 export function HouseChats({ houses, hero, busy, act }: { houses: HouseChatLink[]; hero: string; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
   const [picked, setPicked] = useState<string | null>(null);
   const on = houses.find((h) => h.id === picked) ?? houses[0];
@@ -199,7 +199,7 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
   const speak = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !text.trim()) return;
-    if (await send({ action: "say", text, replyTo: reply?.id })) {
+    if (await send({ action: "say", text, replyTo: reply?.id, house: houseId })) {
       setText("");
       setReply(null);
       toNewest();
@@ -223,9 +223,9 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
   );
 
   if (!data) return error ? frame(<p className="p-3 text-red-400">{error.message}</p>) : null;
-  const { access, canSpeak, members, messages } = data;
+  const { access, here, members, messages } = data;
   // The owner minds the door only at the house.
-  const requests = canSpeak ? data.requests : [];
+  const requests = here ? data.requests : [];
   if (access !== "owner" && access !== "friend" && access !== "tenant")
     return frame(<Knock data={data} busy={busy} onAsk={() => void send({ action: "ask" })} />);
 
@@ -267,7 +267,7 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
               {m.name}
             </span>
             <span aria-hidden>{ROLE[m.role].mark}</span>
-            {access === "owner" && canSpeak && m.role === "tenant" && (
+            {access === "owner" && here && m.role === "tenant" && (
               <button type="button" onClick={() => setOut(m.name)} disabled={busy} aria-label="Remove from the chat" title="Remove from the chat" className="-my-1 -mr-1 px-1.5 py-1 text-zinc-500 hover:text-rose-300">
                 ✕
               </button>
@@ -338,7 +338,7 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
                         {m.text}
                       </span>{" "}
                       <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                      {!mine && canSpeak && (
+                      {!mine && (
                         <button type="button" onClick={() => answer(m)} className="ml-2 py-1 text-xs whitespace-nowrap text-amber-400 hover:text-amber-200">
                           Reply
                         </button>
@@ -361,44 +361,40 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
         )}
       </div>
 
-      {canSpeak ? (
-        <form onSubmit={speak} className="flex flex-col gap-2">
-          {reply && (
-            <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
-              <p className="min-w-0 flex-1 truncate">
-                <span className="text-zinc-400">Reply to</span>{" "}
-                <span data-notr className="font-bold text-sky-400">
-                  {reply.name}
-                </span>
-                <span data-notr className="text-zinc-400">
-                  : {reply.text}
-                </span>
-              </p>
-              <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
-                ✕
-              </button>
-            </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              ref={input}
-              value={text}
-              maxLength={CITY.chatLength}
-              placeholder="Say something"
-              aria-label="Say something"
-              onChange={(e) => setText(e.target.value)}
-              className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
-            />
-            <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
-              Say
+      <form onSubmit={speak} className="flex flex-col gap-2">
+        {reply && (
+          <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
+            <p className="min-w-0 flex-1 truncate">
+              <span className="text-zinc-400">Reply to</span>{" "}
+              <span data-notr className="font-bold text-sky-400">
+                {reply.name}
+              </span>
+              <span data-notr className="text-zinc-400">
+                : {reply.text}
+              </span>
+            </p>
+            <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
+              ✕
             </button>
           </div>
-          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
-        </form>
-      ) : (
-        <p className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5 text-sm text-zinc-400">You can read from here. To speak, come to the house.</p>
-      )}
-      {access === "owner" && canSpeak && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
+        )}
+        <div className="flex gap-2">
+          <input
+            ref={input}
+            value={text}
+            maxLength={CITY.chatLength}
+            placeholder="Say something"
+            aria-label="Say something"
+            onChange={(e) => setText(e.target.value)}
+            className="min-w-0 flex-1 rounded-full border border-amber-900/70 bg-zinc-950 px-4 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-full border border-amber-500 bg-amber-950 px-4 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
+            Say
+          </button>
+        </div>
+        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
+      </form>
+      {access === "owner" && here && <p className="text-xs text-zinc-500">{`Friends with a key are in the chat at once. Tenants ask, and you decide. At most ${HOUSE.maxKeys} friends and ${HOUSE.maxTenants} tenants.`}</p>}
     </div>,
   );
 }

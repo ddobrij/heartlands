@@ -9,7 +9,7 @@ const hero = { strength: 50, attack: 60, agility: 30, defense: 40, hp: 100, maxH
 
 describe("scrolls", () => {
   it("the owner's test cast: +230% and poison on the two worn pieces, only for that cast and only until it fades", () => {
-    const until = new Date("2026-12-23T14:03:56.961Z");
+    const until = new Date("2026-12-23T18:13:51.140Z");
     const during = new Date("2026-12-23T13:50:00Z");
     const cast = { aura: "war_school", auraUntil: until };
     const gear = [

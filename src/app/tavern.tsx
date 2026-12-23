@@ -56,8 +56,8 @@ export function bySpeaker(messages: ChatData["messages"]) {
 /** A hero's own colour for the round token beside their words. */
 export const hueOf = (name: string) => ([...name].reduce((h, ch) => (h * 31 + ch.codePointAt(0)!) % 9973, 7) * 137) % 360;
 
-/** The talk at the tables: in the tavern itself, and to read from anywhere in Info. */
-export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Props & { onSay?: () => void; /** Standing in the tavern: one can always speak. */ here?: boolean }) {
+/** The talk at the tables: in the tavern itself, and from anywhere in Info. */
+export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Props & { onSay?: () => void; /** Standing in the tavern. */ here?: boolean }) {
   const { chat, text, setText, say } = useChat("tavern", act);
   /** An answer shows only after something was said here. */
   const [said, setSaid] = useState(false);
@@ -69,7 +69,6 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
   useEffect(() => {
     if (newest) markChatSeen("tavern", c.name, new Date(newest).getTime());
   }, [c.name, newest]);
-  const mute = !here && chat.data?.canSpeak === false;
 
   const answer = (m: ChatData["messages"][number]) => {
     setReply(m);
@@ -87,43 +86,39 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
 
   return (
     <section className="flex flex-col gap-3">
-      <Heading title={here ? "At the tables" : "Tavern chat"} note={mute ? undefined : "Everyone in every tavern hears you."} />
-      {mute ? (
-        <p className="rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5 text-sm text-zinc-400">You can read from here. To speak, come to The Copper Kettle [1N / 2E].</p>
-      ) : (
-        <form onSubmit={speak} className="flex flex-col gap-2 rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5">
-          {reply && (
-            <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
-              <p className="min-w-0 flex-1 truncate">
-                <span className="text-zinc-400">Reply to</span>{" "}
-                <span data-notr className="font-bold text-sky-400">
-                  {reply.name}
-                </span>
-                <span data-notr className="text-zinc-400">
-                  : {reply.text}
-                </span>
-              </p>
-              <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
-                ✕
-              </button>
-            </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              ref={input}
-              value={text}
-              maxLength={CITY.chatLength}
-              placeholder="Say something"
-              onChange={(e) => setText(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-amber-900/70 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
-            />
-            <button type="submit" disabled={busy || !text.trim()} className="rounded-lg border border-amber-500 bg-amber-950 px-3 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
-              Say
+      <Heading title={here ? "At the tables" : "Tavern chat"} note="Everyone in every tavern hears you." />
+      <form onSubmit={speak} className="flex flex-col gap-2 rounded-xl border border-amber-900/60 bg-amber-950/25 p-2.5">
+        {reply && (
+          <div className="flex items-center gap-2 rounded-lg border-l-4 border-amber-500 bg-zinc-950/60 py-1 pl-2 text-sm">
+            <p className="min-w-0 flex-1 truncate">
+              <span className="text-zinc-400">Reply to</span>{" "}
+              <span data-notr className="font-bold text-sky-400">
+                {reply.name}
+              </span>
+              <span data-notr className="text-zinc-400">
+                : {reply.text}
+              </span>
+            </p>
+            <button type="button" onClick={() => setReply(null)} aria-label="Cancel" title="Cancel" className="shrink-0 px-3 py-1 text-zinc-400 hover:text-zinc-100">
+              ✕
             </button>
           </div>
-          <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
-        </form>
-      )}
+        )}
+        <div className="flex gap-2">
+          <input
+            ref={input}
+            value={text}
+            maxLength={CITY.chatLength}
+            placeholder="Say something"
+            onChange={(e) => setText(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-amber-900/70 bg-zinc-950 px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg border border-amber-500 bg-amber-950 px-3 font-bold text-amber-200 active:scale-95 disabled:opacity-40">
+            Say
+          </button>
+        </div>
+        <Smileys onPick={(e) => setText((t) => (t + e).slice(0, CITY.chatLength))} />
+      </form>
       {said && messages}
       {chat.error && <p className="text-red-400">{chat.error.message}</p>}
       {chat.data?.messages.length === 0 && <p className="text-zinc-500">Quiet here. Say hello!</p>}
@@ -164,7 +159,7 @@ export function TavernTalk({ c, busy, act, messages, onSay, here = false }: Prop
                       </p>
                     )}
                     <span className="text-zinc-200">{m.text}</span> <span className="ml-1 text-[11px] whitespace-nowrap text-zinc-500">{when(m.at)}</span>
-                    {!mine && !mute && (
+                    {!mine && (
                       <button type="button" onClick={() => answer(m)} className="ml-2 py-1 text-xs whitespace-nowrap text-amber-400 hover:text-amber-200">
                         Reply
                       </button>

@@ -582,7 +582,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         the old talk is gone.
       </Small>
       <Small>
-        Any line of the house chat can be answered. From anywhere the talk can be read in Info, House chat; to speak, come to the house.
+        Any line of the house chat can be answered. Read and speak from anywhere: Info, House chat.
       </Small>
       <H>Castles</H>
       <Small>

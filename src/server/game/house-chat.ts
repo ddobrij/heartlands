@@ -62,7 +62,7 @@ async function myHouseChats(me: Hero, now: Date) {
 
 /**
  * GET /api/house/chat — the chat of the house you stand at: who is in it, what was said, and (for the owner) who asks to join.
- * ?house=<id> — a chat you are in, read from anywhere. ?list=1 — the chats you are in.
+ * ?house=<id> — a chat you are in, from anywhere. ?list=1 — the chats you are in.
  */
 export async function getHouseChat(request: Request) {
   const player = await getCurrentPlayer();
@@ -76,7 +76,7 @@ export async function getHouseChat(request: Request) {
   const { house, owner, key, present, access } = here;
   // Those outside the chat learn only their own standing, not who is in it or what is said.
   if (!inHouseChat(access)) {
-    return Response.json({ house: house.id, canSpeak: false, access, askAgainAt: access === "declined" ? chatAskAgainAt(key!.chatAskedAt, now) : null, members: [], requests: [], messages: [] });
+    return Response.json({ house: house.id, here: present, access, askAgainAt: access === "declined" ? chatAskAgainAt(key!.chatAskedAt, now) : null, members: [], requests: [], messages: [] });
   }
   const messages = await db.chatMessage.findMany({
     where: { room: houseRoom(house.id) },
@@ -90,8 +90,8 @@ export async function getHouseChat(request: Request) {
   const hero = (k: (typeof house.keys)[number]) => ({ name: k.character.name, level: k.character.level });
   return Response.json({
     house: house.id,
-    // As in the tavern: read from anywhere, speak only at the house.
-    canSpeak: present,
+    // The talk is open from anywhere; the owner minds the door only at the house.
+    here: present,
     access,
     askAgainAt: null,
     members: [
@@ -105,7 +105,8 @@ export async function getHouseChat(request: Request) {
 }
 
 /**
- * POST /api/house/chat — { action: "say", text, replyTo? } (replyTo: the id of the line it answers), a tenant's { action: "ask" }, or the owner's
+ * POST /api/house/chat — { action: "say", text, replyTo?, house? } (replyTo: the id of the line it answers;
+ * house: the chat to speak in from anywhere, else the house you stand at), a tenant's { action: "ask" }, or the owner's
  * { action: "accept" | "decline" | "remove", name }.
  */
 export async function houseChatAction(request: Request) {
@@ -113,7 +114,8 @@ export async function houseChatAction(request: Request) {
   if (loaded.error) return loaded.error;
   const { character, body } = loaded;
   const now = new Date();
-  const here = await chatHere(character, now);
+  // Only words carry from afar; asking in and minding the door happen at the house.
+  const here = await chatHere(character, now, body.action === "say" && typeof body.house === "string" ? body.house : null);
   if (!here || here.access === "locked") return jsonError("The door is locked.", 403);
   const { house, key, access } = here;
   const done = async (log: string[]) => Response.json({ character: await loadView(character.id), log });

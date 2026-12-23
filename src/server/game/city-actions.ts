@@ -93,7 +93,6 @@ export async function drink(request: Request) {
   });
 }
 
-/** GET /api/chat — the last messages of the tavern chat (only inside the tavern). */
 function chatRoom(value: unknown) {
   return value === "bath" ? "bath" : value === "clan" ? "clan" : "tavern";
 }
@@ -117,16 +116,15 @@ export async function getChat(request: Request) {
   return Response.json({
     room,
     recent,
-    canSpeak: room !== "tavern" || at(me, "tavern"),
     messages: messages.map((m) => ({ id: m.id, name: m.author.name, level: m.author.level, tag: m.author.clan?.tag ?? null, text: m.text, at: m.createdAt, replyTo: m.replyTo && { name: m.replyTo.author.name, text: m.replyTo.text } })),
   });
 }
 
-/** POST /api/chat — { text, room, replyTo? }. In the tavern a line can answer another one (replyTo: its id). The tavern chat is spoken in the tavern; the Bathhouse from anywhere. */
+/** POST /api/chat — { text, room, replyTo? }. In the tavern a line can answer another one (replyTo: its id). Every room is spoken in from anywhere. */
 export async function postChat(request: Request) {
   const raw = await request.clone().json().catch(() => ({}));
   const room = chatRoom((raw as { room?: unknown }).room);
-  const e = room === "tavern" ? await enter(request, "tavern") : await anywhere(request);
+  const e = await anywhere(request);
   if (e.error) return e.error;
   const { character, body } = e;
   if (room === "clan" && !character.clanId) return jsonError("You are not in a clan.", 400);
