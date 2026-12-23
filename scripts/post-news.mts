@@ -1,4 +1,4 @@
-// Posts src/content/news.ts: the news on the forum, the topic for answers, and a letter to every hero.
+// Posts src/content/news.ts: the news on the forum, the topic for answers (if there is one), and a letter to every hero.
 // Run after the version with the translations is live:
 //   npx tsx --env-file=.env scripts/post-news.mts          shows what would be sent
 //   npx tsx --env-file=.env scripts/post-news.mts --send   sends it
@@ -12,13 +12,14 @@ import { RU } from "../src/lib/i18n/ru";
 
 const CRIER = "system-town-crier-hero";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const asks = NEWS.ask ? [NEWS.ask] : [];
 try {
-  for (const t of [NEWS.title, NEWS.text, NEWS.ask.title, NEWS.ask.text]) if (!RU[t] || !ES[t]) throw new Error(`No translation: ${t.slice(0, 60)}`);
+  for (const t of [NEWS, ...asks].flatMap((n) => [n.title, n.text])) if (!RU[t] || !ES[t]) throw new Error(`No translation: ${t.slice(0, 60)}`);
   const heroes = await db.character.findMany({ where: { id: { not: CRIER } }, select: { id: true } });
   const letterId = (hero: string) => `${NEWS.id}-${hero}`;
   if (process.argv.includes("--send")) {
     await db.$transaction([
-      ...[{ ...NEWS, section: "news" }, NEWS.ask].flatMap((t) => [
+      ...[{ ...NEWS, section: "news" }, ...asks].flatMap((t) => [
         db.forumTopic.createMany({ data: [{ id: t.id, section: t.section, title: t.title, authorId: CRIER }], skipDuplicates: true }),
         db.forumPost.createMany({ data: [{ id: `${t.id}-1`, topicId: t.id, authorId: CRIER, text: t.text }], skipDuplicates: true }),
       ]),
@@ -26,7 +27,7 @@ try {
     ]);
   }
   const got = new Set((await db.message.findMany({ where: { id: { in: heroes.map((h) => letterId(h.id)) } }, select: { toId: true } })).map((m) => m.toId));
-  const topics = await db.forumTopic.findMany({ where: { id: { in: [NEWS.id, NEWS.ask.id] } }, select: { id: true, section: true, posts: { select: { id: true } } } });
+  const topics = await db.forumTopic.findMany({ where: { id: { in: [NEWS, ...asks].map((n) => n.id) } }, select: { id: true, section: true, posts: { select: { id: true } } } });
   console.log(`Heroes: ${heroes.length}, with the letter: ${got.size}, without: ${heroes.filter((h) => !got.has(h.id)).length}`);
   console.log("Topics:", topics.map((t) => `${t.id} (${t.section}, ${t.posts.length} post)`).join(", ") || "none yet");
 } finally {
