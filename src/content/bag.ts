@@ -29,3 +29,8 @@ export function staminaPlaces(c: { maxStamina: number; staminaBonus: number }) {
 export function bagSize(c: { heroClass: string | null; mastery: string | null; maxStamina: number; staminaBonus: number }) {
   return (c.mastery ? BAG.mastery : c.heroClass ? BAG.classed : BAG.commoner) + staminaPlaces(c);
 }
+
+/** How many of `quantity` pieces the bag has room for: what "all" and "Max" fill in when things are taken into the bag. */
+export function fitsInBag(bag: { used: number; size: number }, item: string, quantity: number) {
+  return takesPlace(item) ? Math.min(quantity, Math.max(0, bag.size - bag.used)) : quantity;
+}

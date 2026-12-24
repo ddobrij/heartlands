@@ -5,6 +5,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { fitsInBag } from "@/content/bag";
 import { CITY } from "@/content/city";
 import type { CharacterView } from "@/server/game/character-view";
 import { WornNote, type Props } from "./city";
@@ -140,7 +141,9 @@ function Goods({ side, goods, c, busy, here, onTouch, onMove }: Pick<Props, "c" 
   const [picked, setPicked] = useState<{ id: string; n: number } | null>(null);
   const [about, setAbout] = useState(false);
   const own = goods.find((g) => g.id === picked?.id) ?? null;
-  const n = own && picked ? Math.min(picked.n, own.quantity) : 0;
+  /** The most to choose: out of the chest no more than the bag has room for (1 when it is full: the answer then says why). */
+  const most = (o: Own) => (side === "take" && o.item ? Math.max(1, fitsInBag(c.bag, o.item, o.quantity)) : o.quantity);
+  const n = own && picked ? Math.min(picked.n, most(own)) : 0;
   const answer = here("chest");
   return (
     <>
@@ -152,7 +155,7 @@ function Goods({ side, goods, c, busy, here, onTouch, onMove }: Pick<Props, "c" 
         empty={side === "take" ? "The chest is empty." : "Your bag is empty."}
         onPick={(id) => {
           const same = own?.id === id;
-          setPicked({ id, n: same ? Math.min(n + 1, own.quantity) : 1 });
+          setPicked({ id, n: same ? Math.min(n + 1, most(own)) : 1 });
           if (!same) setAbout(false);
           onTouch();
         }}
@@ -175,7 +178,7 @@ function Goods({ side, goods, c, busy, here, onTouch, onMove }: Pick<Props, "c" 
                 {own.quantity > 1 && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm text-zinc-400">How many?</span>
-                    <Stepper value={n} min={1} max={own.quantity} onChange={(next) => setPicked({ id: own.id, n: next })} />
+                    <Stepper value={n} min={1} max={most(own)} onChange={(next) => setPicked({ id: own.id, n: next })} />
                   </div>
                 )}
                 <Do

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foodOf, foodText } from "@/content/food";
-import { BAG, bagSize } from "@/content/bag";
+import { BAG, bagSize, fitsInBag } from "@/content/bag";
 import { NATURE, regrowSeconds, waitText } from "@/content/nature";
 import { ES } from "@/lib/i18n/es";
 import { RU } from "@/lib/i18n/ru";
@@ -32,6 +32,18 @@ describe("bag size", () => {
     expect(bagSize({ heroClass: null, mastery: null, maxStamina: 175, staminaBonus: 0 })).toBe(50 + 115);
     expect(bagSize({ heroClass: "druid", mastery: "lich", maxStamina: 195, staminaBonus: 20 })).toBe(200 + 115);
     expect(bagSize({ heroClass: null, mastery: null, maxStamina: 40, staminaBonus: -20 })).toBe(50);
+  });
+});
+
+describe("all and Max when things go into the bag", () => {
+  it("fill in the free places when there is more than fits", () => {
+    expect(fitsInBag({ used: 80, size: 200 }, "rune_stone", 311)).toBe(120);
+    expect(fitsInBag({ used: 80, size: 200 }, "rune_stone", 19)).toBe(19);
+    expect(fitsInBag({ used: 200, size: 200 }, "rune_stone", 311)).toBe(0);
+    expect(fitsInBag({ used: 230, size: 200 }, "rune_stone", 311)).toBe(0);
+  });
+  it("arrows take no place, so all of them fit", () => {
+    expect(fitsInBag({ used: 200, size: 200 }, "arrow", 500)).toBe(500);
   });
 });
 

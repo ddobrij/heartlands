@@ -307,7 +307,7 @@ function BossScreen({
 
 const PAD: (RingWay | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
 
-/** The field, north at the top: @ is you (red when the Champion stands with you), ▲ the gate. */
+/** The field, north at the top, with N, S, W and E on its sides: @ is you (red when the Champion stands with you), ▲ the gate. */
 function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boolean; mark: string }) {
   const rows = [];
   for (let y = RING.size; y >= 1; y--) {
@@ -328,8 +328,12 @@ function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boole
     );
   }
   return (
-    <div data-notr translate="no" className="font-mono text-xs">
-      {rows}
+    <div data-notr translate="no" className="grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-2 gap-y-1 self-center text-center font-mono text-xs">
+      <span className="col-start-2 text-sm font-bold text-sky-300">N</span>
+      <span className="col-start-1 text-sm font-bold text-sky-300">W</span>
+      <div>{rows}</div>
+      <span className="text-sm font-bold text-sky-300">E</span>
+      <span className="col-start-2 text-sm font-bold text-sky-300">S</span>
     </div>
   );
 }

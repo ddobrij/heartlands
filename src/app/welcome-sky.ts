@@ -3,8 +3,8 @@
 
 type V3 = [number, number, number];
 
-/** Where the top of the castle stands in public/welcome/valley-night.webp (parts of its width and height), and its shape. */
-const CASTLE = { x: 0.508, y: 0.33 };
+/** Where the top of the castle stands in public/welcome/castle-night.webp (parts of its width and height). */
+const CASTLE = { x: 0.508, y: 0.25 };
 
 const DRAGON = "#08090d";
 const LAP = 34; // seconds for one circle around the castle

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { HOUSE, type HouseChatAccess } from "@/content/houses";
 import type { ChatData } from "./city";
-import { houseSeenKey, markChatSeen } from "./chat-seen";
+import { houseSeenKey, markChatSeen, useHouseFresh } from "./chat-seen";
 import { getJson } from "./lib/api";
 import { TalkWindow, Token } from "./talk-window";
 import { Btn } from "./ui";
@@ -112,35 +112,51 @@ function Knock({ data, busy, onAsk }: { data: HouseChatData; busy: boolean; onAs
 /** A house chat the hero is in, as Info lists it. */
 export type HouseChatLink = { id: string; name: string | null; owner: string; mine: boolean; place: string; recent: number; answers: number[] };
 
-/** House chats in Info: read and spoken from anywhere. With keys to several houses, their names stand on top. */
+/** The house's own name, or whose house it is. */
+export const houseTitle = (h: HouseChatLink) => (h.name ? <span data-notr>{h.name}</span> : <span>{`${h.owner}'s house`}</span>);
+
+/** House chats in Info: read and spoken from anywhere. With keys to several houses, their names stand on top; the ones where the hero was answered are marked, and the first of them opens. */
 export function HouseChats({ houses, hero, busy, act }: { houses: HouseChatLink[]; hero: string; busy: boolean; act: (url: string, body?: unknown) => Promise<boolean> }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const on = houses.find((h) => h.id === picked) ?? houses[0];
+  const fresh = useHouseFresh(hero, houses);
+  /** The open house and its unread answers when it was opened: reading clears them at once, but the mark stays until another house is opened. */
+  const [picked, setPicked] = useState(() => {
+    const i = Math.max(0, fresh.findIndex((n) => n > 0));
+    return { id: houses[i]?.id, answers: fresh[i] ?? 0 };
+  });
+  const on = houses.find((h) => h.id === picked.id) ?? houses[0];
   if (!on) return <p className="text-zinc-500">You are not in any house chat.</p>;
-  const title = (h: HouseChatLink) => (h.name ? <span data-notr>{h.name}</span> : <span>{`${h.owner}'s house`}</span>);
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-bold">House chat</h2>
       {houses.length > 1 && (
         <div className="flex flex-wrap gap-2" role="tablist">
-          {houses.map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              role="tab"
-              aria-selected={h.id === on.id}
-              onClick={() => setPicked(h.id)}
-              className={`max-w-full rounded-lg border px-3 py-1.5 text-sm break-words ${
-                h.id === on.id ? "border-amber-500 bg-amber-950 font-bold text-amber-200" : "border-zinc-700 bg-zinc-900/50 text-zinc-300 hover:border-amber-600"
-              }`}
-            >
-              {title(h)}
-            </button>
-          ))}
+          {houses.map((h, i) => {
+            const open = h.id === on.id;
+            const answers = open && h.id === picked.id ? Math.max(picked.answers, fresh[i]) : fresh[i];
+            return (
+              <button
+                key={h.id}
+                type="button"
+                role="tab"
+                aria-selected={open}
+                onClick={() => !open && setPicked({ id: h.id, answers: fresh[i] })}
+                className={`max-w-full rounded-lg border px-3 py-1.5 text-sm break-words ${
+                  open
+                    ? "border-amber-500 bg-amber-950 font-bold text-amber-200"
+                    : answers > 0
+                      ? "border-yellow-400 bg-zinc-900/50 font-bold text-yellow-300"
+                      : "border-zinc-700 bg-zinc-900/50 text-zinc-300 hover:border-amber-600"
+                }`}
+              >
+                {houseTitle(h)}
+                {answers > 0 && <span className="block text-xs font-bold text-yellow-300">{`(answered you: ${answers})`}</span>}
+              </button>
+            );
+          })}
         </div>
       )}
       <p className="text-sm text-zinc-400">
-        <span aria-hidden>🏠</span> {title(on)} <span className="text-zinc-500">· </span>
+        <span aria-hidden>🏠</span> {houseTitle(on)} <span className="text-zinc-500">· </span>
         <span className="text-zinc-500">{on.place}</span>
       </p>
       <HouseChat key={on.id} hero={hero} place={on.id} house={on.id} busy={busy} act={act} />

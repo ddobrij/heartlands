@@ -51,11 +51,13 @@ export function useChatFresh(room: Room, hero: string, talk: number[]): number {
 /** Each house chat is read on its own. */
 export const houseSeenKey = (hero: string, house: string) => `${hero}:${house}`;
 
-/** How many answers in all these house chats the hero has not read yet. */
-export function useHouseFresh(hero: string, houses: { id: string; answers: number[] }[]): number {
-  return useSyncExternalStore(
+/** How many answers the hero has not read yet in each of these house chats, in the same order. */
+export function useHouseFresh(hero: string, houses: { id: string; answers: number[] }[]): number[] {
+  // One string for all houses: the store needs a value that stays equal while nothing changes.
+  const counts = useSyncExternalStore(
     subscribe,
-    () => houses.reduce((n, h) => n + unread(read("house", houseSeenKey(hero, h.id)), h.answers), 0),
-    () => 0,
+    () => houses.map((h) => unread(read("house", houseSeenKey(hero, h.id)), h.answers)).join(","),
+    () => "",
   );
+  return houses.map((_, i) => Number(counts.split(",")[i]) || 0);
 }

@@ -6,6 +6,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { CharacterView } from "@/server/game/character-view";
+import { fitsInBag } from "@/content/bag";
 import { GEAR, type GearKind } from "@/content/smithing";
 import { GEAR_ICON, itemIcon, type IconRef } from "@/content/icons";
 import { ITEMS, type ItemDef } from "@/content/items";
@@ -41,6 +42,8 @@ type Line = {
   icon: IconRef | "elixir" | "vial";
   color?: string;
   quantity: number;
+  /** How many of them there is room for, when they go into the bag ("half" and "all" fill in no more). */
+  fits?: number;
   /** Needed level, when the thing has one (gear, rings, scrolls, gems to set). */
   level: number;
   /** What it gives, one short line. */
@@ -278,10 +281,10 @@ function sortLines(lines: Line[], sort: Sort) {
   );
 }
 
-/** How many: a box, quick "1 / half / all" chips and the button. */
-function HowMany({ max, label, busy, onDo }: { max: number; label: string; busy: boolean; onDo: (n: number) => void }) {
+/** How many: a box, quick "half / all" chips (never more than there is room for) and the button. */
+function HowMany({ max, fits = max, label, busy, onDo }: { max: number; fits?: number; label: string; busy: boolean; onDo: (n: number) => void }) {
   const [v, setV] = useState("");
-  const n = Math.min(max, Math.max(1, Number(v || 1)));
+  const n = Math.min(max, Number(v || 1));
   const chip = "h-8 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 text-xs text-zinc-300 hover:border-sky-500";
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -294,16 +297,16 @@ function HowMany({ max, label, busy, onDo }: { max: number; label: string; busy:
         onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 7))}
       />
       {max > 2 && (
-        <button type="button" className={chip} onClick={() => setV(String(Math.floor(max / 2)))}>
+        <button type="button" className={chip} onClick={() => setV(String(Math.min(fits, Math.floor(max / 2))))}>
           half
         </button>
       )}
-      <button type="button" className={chip} onClick={() => setV(String(max))}>
+      <button type="button" className={chip} onClick={() => setV(String(Math.min(fits, max)))}>
         all
       </button>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || n < 1}
         onClick={() => {
           onDo(n);
           setV("");
@@ -378,7 +381,10 @@ export function Storage({
   const mv = wrap(mover);
   const all: Line[] = [
     ...shelf.gear.map((g) => gearLine(g, c.level, where, mv.gear)),
-    ...shelf.items.map((i) => itemLine(i, c.level, c.spells, countLabel, mv.item)),
+    ...shelf.items.map((i) => ({
+      ...itemLine(i, c.level, c.spells, countLabel, mv.item),
+      fits: side === "kept" ? fitsInBag(c.bag, i.key, i.quantity) : undefined,
+    })),
     ...shelf.elixirs.map((e) => elixirLine(e, countLabel, mv.elixir)),
   ];
   const present = new Set(all.map((l) => itemKind(l.kindKey)));
@@ -508,7 +514,7 @@ export function Storage({
                 </div>
                 {isOpen && (
                   <div className="flex flex-col gap-1.5 px-2.5 pb-2.5">
-                    {l.quantity > 1 && <HowMany max={l.quantity} label={action} busy={busy} onDo={(n) => void l.move(n)} />}
+                    {l.quantity > 1 && <HowMany max={l.quantity} fits={l.fits} label={action} busy={busy} onDo={(n) => void l.move(n)} />}
                     {l.card(() => setOpen(null))}
                   </div>
                 )}

@@ -6,6 +6,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { fitsInBag } from "@/content/bag";
 import { CITY } from "@/content/city";
 import { Auction } from "./auction";
 import type { Props } from "./city";
@@ -126,7 +127,9 @@ function Stalls({ c, busy, lots, send, here, setAt }: Room) {
         {shown.map((l) => {
           const isOpen = open === l.id;
           const icon = iconOf(l);
-          const max = l.gear ? 1 : Math.max(1, Math.min(l.quantity, Math.floor(c.gold / l.price)));
+          // No more than the purse pays for and the bag has room for.
+          const fits = l.item ? fitsInBag(c.bag, l.item, l.quantity) : l.quantity;
+          const max = l.gear ? 1 : Math.max(1, Math.min(fits, Math.floor(c.gold / l.price)));
           const count = Math.min(n, max);
           const cost = l.price * count;
           const short = l.price - c.gold;

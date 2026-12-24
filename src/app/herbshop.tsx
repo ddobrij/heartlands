@@ -5,6 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ELIXIR_LABEL, type ElixirPart } from "@/content/alchemy";
+import { fitsInBag } from "@/content/bag";
 import { ITEMS, type ItemDef } from "@/content/items";
 import { itemIcon } from "@/content/icons";
 import { SHOP_GOODS, goodName, type ShopGood } from "@/content/shop";
@@ -92,7 +93,9 @@ export function HerbShop({ c, busy, act, messages }: Props) {
   const panel = (g: ShopGood) => {
     const price = goodPrice(g);
     const left = leftOf(g);
-    const max = Math.min(left, Math.floor(c.gold / price));
+    const canPay = Math.min(left, Math.floor(c.gold / price));
+    // Herbs go into the bag: no more than it has room for (1 when it is full: the answer then says why).
+    const max = g.kind === "item" && canPay > 0 ? Math.max(1, fitsInBag(c.bag, g.item, canPay)) : canPay;
     const n = Math.max(1, Math.min(amount, max));
     const fight = g.kind === "item" && ["attack", "defense"].includes(herbOf(g).kind);
     const round = "size-10 shrink-0 rounded-full border border-emerald-700 bg-emerald-950/60 text-lg font-bold text-emerald-200 active:scale-95 disabled:opacity-30";

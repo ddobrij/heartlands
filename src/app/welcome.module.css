@@ -36,8 +36,8 @@
   height: calc(var(--wide) / 1.6);
   left: calc(var(--castle) - var(--wide) * 0.508);
   top: 0;
-  margin-top: calc(var(--wide) / 1.6 * var(--shift, -0.16));
-  background: url("/welcome/valley-night.webp") center / 100% 100%, linear-gradient(#1a1d24, #4b515e 45%, #101217);
+  margin-top: calc(var(--wide) / 1.6 * var(--shift, -0.135));
+  background: url("/welcome/castle-night.webp") center / 100% 100%, linear-gradient(#1a1d24, #4b515e 45%, #101217);
   transform: translate(calc(var(--mx) * -5px), calc(var(--my) * -3px));
   animation: dawn 1.6s ease-out both;
 }
@@ -197,7 +197,7 @@
 .note { margin-top: 0.25rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.4; color: var(--ash); text-wrap: balance; }
 
 @media (max-width: 640px) {
-  .valley { --wide: max(150vw, 146svh); --castle: 52%; --shift: -0.13; }
+  .valley { --wide: max(150vw, 146svh); --castle: 50%; --shift: -0.05; }
   .party { --stage: min(56rem, 78svh); bottom: 33svh; }
   .ground {
     background:

@@ -6,7 +6,7 @@ import { CAPITAL } from "@/content/world";
 import { db } from "@/server/db/client";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
-import { VITALS_SELECT, hpSettle, manaPeriod, manaRegen, nearbyView } from "./character-view";
+import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { SPELLS, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
@@ -15,7 +15,7 @@ import { loadAction } from "./load";
 import { healTo, regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { cleanText, waitSeconds } from "./talk";
-import { Conflict, NEARBY_MINUTES, loadView } from "./view";
+import { Conflict, loadView, nearbyHeroes } from "./view";
 import { worldTile, settleStamina } from "./world";
 
 type Hero = { id: string; name: string; level: number; inCity: boolean; city: string; x: number; y: number; insideMine: string | null };
@@ -41,30 +41,11 @@ export function pvpSafe(c: { inCity: boolean; x: number; y: number }) {
   return Boolean(t.capital || t.city);
 }
 
-async function nearbyOf(c: Hero, now: Date) {
-  const rows = await db.character.findMany({
-    where: {
-      id: { not: c.id },
-      inCity: c.inCity,
-      ...(c.inCity ? { city: c.city } : {}),
-      x: c.x,
-      y: c.y,
-      insideMine: c.insideMine,
-      fight: { is: null },
-      updatedAt: { gte: new Date(now.getTime() - NEARBY_MINUTES * 60_000) },
-    },
-    select: { id: true, name: true, level: true, ...VITALS_SELECT },
-    orderBy: { updatedAt: "desc" },
-    take: 20,
-  });
-  return rows.map((r) => nearbyView(r, now));
-}
-
 /** GET /api/place — the feed of this place and who is here. */
 export async function getPlace() {
   const player = await getCurrentPlayer();
   if (!player) return jsonError("not logged in", 401);
-  const c = await db.character.findUnique({ where: { playerId: player.id } });
+  const c = await db.character.findUnique({ where: { playerId: player.id }, include: { fight: true } });
   if (!c) return jsonError("no hero", 400);
   const now = new Date();
   const events = await db.placeEvent.findMany({
@@ -74,7 +55,7 @@ export async function getPlace() {
   });
   return Response.json({
     pvp: !pvpSafe(c),
-    nearby: await nearbyOf(c, now),
+    nearby: await nearbyHeroes(c, now),
     feed: events.map((e) => ({ id: e.id, who: e.authorId, name: e.name, level: e.level, kind: e.kind, text: e.text, at: e.createdAt, mine: e.authorId === c.id })),
   });
 }
@@ -100,7 +81,7 @@ export async function placeAction(request: Request) {
     if (typeof body.id !== "string") return jsonError("Whom?", 400);
     if (c.fight) return jsonError("You are in a fight.", 400);
     const foe = await db.character.findUnique({ where: { id: body.id }, include: { fight: true, gear: true } });
-    const here = (await nearbyOf(c, now)).some((n) => n.id === body.id);
+    const here = (await nearbyHeroes(c, now)).some((n) => n.id === body.id);
     if (!foe || foe.fight || !here) return jsonError("That hero is not here any more.", 400);
     const why = pvpRefusal(c, pvpSafe(c), now);
     if (why) return jsonError(why, 400);

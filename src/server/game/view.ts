@@ -13,6 +13,29 @@ import { harvestKey } from "@/content/nature";
 /** Players count as "nearby" if they acted on your tile in the last minutes. */
 export const NEARBY_MINUTES = 15;
 
+type Onlooker = { id: string; inCity: boolean; city: string; x: number; y: number; insideMine: string | null; fight: object | null };
+
+/** Who else is on this tile. A hero fighting a monster is out of sight: nobody sees them, and they see nobody, until the fight ends. */
+export async function nearbyHeroes(c: Onlooker, now: Date) {
+  if (c.fight) return [];
+  const rows = await db.character.findMany({
+    where: {
+      id: { not: c.id },
+      inCity: c.inCity,
+      ...(c.inCity ? { city: c.city } : {}),
+      x: c.x,
+      y: c.y,
+      insideMine: c.insideMine,
+      fight: { is: null },
+      updatedAt: { gte: new Date(now.getTime() - NEARBY_MINUTES * 60_000) },
+    },
+    select: { id: true, name: true, level: true, ...VITALS_SELECT },
+    orderBy: { updatedAt: "desc" },
+    take: 20,
+  });
+  return rows.map((r) => nearbyView(r, now));
+}
+
 /** Re-read a character (with its fight, bag and street) and turn it into the public view. */
 export async function loadView(characterId: string, now = new Date()) {
   const fresh = await db.character.findUniqueOrThrow({
@@ -37,20 +60,7 @@ export async function loadView(characterId: string, now = new Date()) {
     const refilled = !row || now.getTime() - row.refilledAt.getTime() >= def.refillHours * 3600_000;
     mine = { key: mineKey, action: def.action, skill: def.skill, stock: refilled ? def.stock : row.stock, max: def.stock };
   }
-  const nearby = await db.character.findMany({
-    where: {
-      id: { not: fresh.id },
-      inCity: fresh.inCity,
-      ...(fresh.inCity ? { city: fresh.city } : {}),
-      x: fresh.x,
-      y: fresh.y,
-      insideMine: fresh.insideMine,
-      updatedAt: { gte: new Date(now.getTime() - NEARBY_MINUTES * 60_000) },
-    },
-    select: { id: true, name: true, level: true, ...VITALS_SELECT },
-    orderBy: { updatedAt: "desc" },
-    take: 20,
-  });
+  const nearby = await nearbyHeroes(fresh, now);
   const unreadMail = await db.message.count({ where: { toId: fresh.id, readAt: null, hiddenByTo: false } });
   // Only the forum watcher: the latest posts by others (the browser counts those newer than its last forum visit).
   const forumPosts =
@@ -113,7 +123,7 @@ export async function loadView(characterId: string, now = new Date()) {
   // In a city: is this city's treasure map on the cartographer's counter right now?
   const stall = fresh.inCity ? await db.treasureStall.findUnique({ where: { city: fresh.city } }) : null;
   const treasureMapForSale = !stall || stall.readyAt <= now;
-  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby.map((r) => nearbyView(r, now)), unreadMail, regrow, clanRequests, forumPosts, clanTalk, tavernReplies);
+  return characterView({ ...fresh, bankGear, bankElixirs, treasureMapForSale }, now, street, mine, nearby, unreadMail, regrow, clanRequests, forumPosts, clanTalk, tavernReplies);
 }
 
 /** Thrown inside a transaction when someone else changed the character first. */

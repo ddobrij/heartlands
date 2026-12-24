@@ -71,7 +71,8 @@ export const STAGES: { stage: number; title: string; now?: boolean; items: strin
       "Dragon Caverns and the Dragon King's lair",
       "The Necropolis, the Arcane Rift and the Abyss with its lords",
       "Raid bosses and unique artifacts",
-      "Onchain: artifacts and gear of level 50 and up and rare items become NFTs in your game wallet; the game pays the fee",
+      // Hidden on 2026-12-24 (owner's word): it confused players. Put the line back shortly before the work starts; RU/ES are still in lib/i18n.
+      // "Onchain: artifacts and gear of level 50 and up and rare items become NFTs in your game wallet; the game pays the fee",
     ],
   },
 ];

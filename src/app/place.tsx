@@ -44,10 +44,11 @@ function useFeed(c: CharacterView, poll = false) {
   });
 }
 
-/** Who is here: at the top of the place, above your own log. Tap one to face them (not during a fight). */
+/** Who is here: at the top of the place, above your own log. Tap one to face them. Empty during a fight. */
 export function PlayersHere({ c, onPick }: { c: CharacterView; onPick?: (foe: Foe) => void }) {
   const q = useFeed(c, true);
-  const nearby = q.data?.nearby ?? c.nearby;
+  // Fighting a monster: nobody is in sight (the list from before the fight may still be in the cache). The timer goes on for the feed.
+  const nearby = c.fight ? [] : (q.data?.nearby ?? c.nearby);
   return (
     <>
       {nearby.length > 0 && (

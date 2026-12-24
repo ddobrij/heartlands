@@ -33,7 +33,7 @@ import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
 import { markForumSeen } from "./forum-seen";
 import { useChatFresh, useHouseFresh } from "./chat-seen";
-import { HouseChats, type HouseChatLink } from "./house-chat";
+import { HouseChats, houseTitle, type HouseChatLink } from "./house-chat";
 
 type Page =
   | { kind: "menu" }
@@ -80,7 +80,9 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
     enabled: page.kind === "menu" || page.kind === "housechat",
   });
   const houses = houseChats.data?.houses ?? NO_HOUSES;
-  const houseAnswers = useHouseFresh(props.c.name, houses);
+  /** Unread answers to this hero in each house chat: the link glows yellow and names the houses. */
+  const houseFresh = useHouseFresh(props.c.name, houses);
+  const houseAnswers = houseFresh.reduce((n, k) => n + k, 0);
 
   return (
     <>
@@ -119,6 +121,11 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
                 ) : (
                   <span className="text-zinc-500">({houses.reduce((n, h) => n + h.recent, 0)})</span>
                 )}
+                {houses.map((h, i) => houseFresh[i] > 0 && (
+                  <span key={h.id} className="block text-sm break-words text-yellow-300/80">
+                    {houseTitle(h)}
+                  </span>
+                ))}
               </Act>
             )}
             {props.c.inClan && (
