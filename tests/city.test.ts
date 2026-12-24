@@ -8,7 +8,9 @@ describe("pawnshop", () => {
     expect(pawnPrice("iron_ore", 10)).toBe(11);
     expect(pawnPrice("iron_ore", 100)).toBe(20);
     expect(pawnPrice("rat_pelt", 0)).toBe(2);
-    expect(gearPawnPrice(10, 10)).toBe(33);
+    expect(gearPawnPrice({ power: 10 }, 10)).toBe(33);
+    // A signature (+50% power here) adds nothing to the price.
+    expect(gearPawnPrice({ power: 15, signature: "OLD KING" }, 10)).toBe(33);
   });
 
   it("every item has a price", () => {

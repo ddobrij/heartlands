@@ -14,6 +14,8 @@ export const LOOT = {
   gearPowerPerLevel: 5,
   /** Level of a plain item = this × √price (gems and worn artifacts have their own level). */
   levelPerRootPrice: 2.5,
+  /** Carved runes drop from this level up, whatever the pawnshop pays for them. */
+  runeLevel: 14,
   /** City street animals: the same √Ripper chance, but this much (%) higher, and only artifacts, gems and runes (no gear). */
   cityBonusPercent: 40,
 };
@@ -34,6 +36,7 @@ export function itemLevel(key: ItemKey): number {
   const def = ITEMS[key] as ItemDef;
   if (def.gem) return SIZES[def.gem.size].level;
   if (def.wear) return def.wear.level;
+  if (key.startsWith("rune_") && key !== "rune_stone") return LOOT.runeLevel;
   return Math.max(1, Math.round(LOOT.levelPerRootPrice * Math.sqrt(def.price)));
 }
 

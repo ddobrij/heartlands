@@ -2,6 +2,7 @@ import "server-only";
 import { ITEMS } from "@/content/items";
 import { TRADERS, TRADER_GROUPS, traderAt, type TraderGroup } from "@/content/quests";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { NotEnough, giveItems, saveCharacter, takeItems, BagFull } from "./inventory";
@@ -64,5 +65,6 @@ export async function quest(request: Request) {
     if (err instanceof NotEnough) return jsonError(`You do not have enough ${err.message}.`, 400);
     throw err;
   }
+  countGold(["earned", "quests", gold]);
   return Response.json({ character: await loadView(character.id), log });
 }

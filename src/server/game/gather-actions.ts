@@ -7,6 +7,7 @@ import { ITEMS, type ItemKey } from "@/content/items";
 import { catchFish, chopTree, cutGem, distanceFromCapital, fishWait, gatherHerb, herbUpChance } from "./nature";
 import { NATURE } from "@/content/nature";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { mineOre, prospect, skillUpChance, skillUpXp } from "./gathering";
@@ -148,6 +149,7 @@ export async function gather(request: Request) {
     ...(result.skillUp ? [`${SKILLS[def.skill].name} grows to ${newSkill}`] : []),
     ...(progress.levelsGained > 0 ? [`reaches level ${progress.level}!`] : []),
   ]);
+  countGold(["earned", "mines", gold]);
   if (gold > 0) log.push(...(await progressTutorial(character.id, "dig_gold")));
   if (ore && def.kind !== "gem") log.push(...(await progressTutorial(character.id, "mine_ore")));
   return Response.json({ character: await loadView(character.id, now), log });
@@ -232,6 +234,7 @@ export async function digForTreasure(request: Request) {
     if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
+  countGold(["earned", "treasure", result.gold]);
   return Response.json({ character: await loadView(character.id, now), log });
 }
 

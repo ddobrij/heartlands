@@ -265,6 +265,8 @@ function Bank({ c, busy, act, messages }: Props) {
             gear: (gearId) => vault({ action: "store_gear", gearId }),
             elixir: (id, quantity) => vault({ action: "store_elixir", id, quantity }),
           }}
+          many={(toBag, things) => vault({ action: toBag ? "take_many" : "store_many", things })}
+          answer={messages}
           bagFooter={<WornNote c={c} />}
         />
       </Section>

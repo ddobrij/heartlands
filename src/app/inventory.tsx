@@ -94,7 +94,6 @@ export function Inventory({
 }) {
   const [group, setGroup] = useState<Group>("all");
   const [search, setSearch] = useState("");
-  const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [sure, setSure] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
@@ -234,6 +233,8 @@ export function Inventory({
     };
   });
   const chosen = rows.filter((r) => picked.has(r.id));
+  /** Something is ticked: the bar with the actions is out, and a tap on a row ticks it too. */
+  const selecting = chosen.length > 0;
   const allShownPicked = shown.length > 0 && shown.every((r) => picked.has(r.id));
   const answerHere = (id: string) => lastId === id && (shown.some((r) => r.id === id) || (!kitFolded && elixirs.some((e) => e.id === id)));
   /** Answers to the last action go under its card; if the card is gone, into the note at the bottom. Older answers (from other pages) stay on top. */
@@ -255,10 +256,17 @@ export function Inventory({
   }
   function pickAll() {
     setSure(false);
-    setPicked(allShownPicked ? new Set() : new Set(shown.map((r) => r.id)));
+    // Only what the filter shows; things ticked under another filter stay ticked.
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const r of shown) {
+        if (allShownPicked) next.delete(r.id);
+        else next.add(r.id);
+      }
+      return next;
+    });
   }
   function stopSelecting() {
-    setSelecting(false);
     setPicked(new Set());
     setSure(false);
   }
@@ -277,32 +285,29 @@ export function Inventory({
     const potion = r.id.startsWith("e:");
     const isPicked = picked.has(r.id);
     const isOpen = opened === r.id && !selecting;
-    const canPick = selecting && !potion;
+    const canPick = !potion;
     return (
       <div key={r.id} className={`${isPicked ? "bg-sky-950/50" : isOpen ? "bg-zinc-800/30" : ""} ${r.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
         <div
           role="button"
           tabIndex={0}
           aria-expanded={selecting ? undefined : isOpen}
-          onClick={() => (canPick ? toggle(r.id) : !selecting && setOpened(isOpen ? null : r.id))}
+          onClick={() => (!selecting ? setOpened(isOpen ? null : r.id) : canPick && toggle(r.id))}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              if (canPick) toggle(r.id);
-              else if (!selecting) setOpened(isOpen ? null : r.id);
+              if (!selecting) setOpened(isOpen ? null : r.id);
+              else if (canPick) toggle(r.id);
             }
           }}
           className={`flex cursor-pointer items-center gap-2.5 px-2.5 py-2 hover:bg-zinc-800/30 ${selecting && potion ? "opacity-50" : ""}`}
         >
           {canPick && (
-            <input
-              type="checkbox"
-              aria-label={`Select ${r.name}`}
-              className="h-4 w-4 shrink-0 cursor-pointer accent-sky-500"
-              checked={isPicked}
-              onClick={(e) => e.stopPropagation()}
-              onChange={() => toggle(r.id)}
-            />
+            // The whole left edge of the row is the tick, easy to hit with a thumb.
+            <label className="-my-2 flex w-7 shrink-0 cursor-pointer items-center justify-center self-stretch" onClick={(e) => e.stopPropagation()}>
+              <input type="checkbox" aria-label={`Select ${r.name}`} className="h-5 w-5 cursor-pointer accent-sky-500" checked={isPicked} onChange={() => toggle(r.id)} />
+            </label>
           )}
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800/80">
             {potion ? <span aria-hidden>🧪</span> : <Icon name={r.icon.name} size="1.25em" className={r.icon.tint} />}
@@ -360,20 +365,9 @@ export function Inventory({
               </button>
             )}
           </div>
-          {rows.length > 0 && (
-            <button
-              type="button"
-              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-              aria-pressed={selecting}
-              className={`h-10 shrink-0 rounded-lg border px-3 text-sm font-semibold ${selecting ? "border-sky-400 bg-sky-900/60 text-sky-100" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-sky-600"}`}
-            >
-              {selecting ? "✓ Done" : "☑ Select"}
-            </button>
-          )}
         </div>
       )}
       <KindChips pills keys={rows.map((r) => (r.gear ? GEAR_KEY : r.id.slice(2)))} value={group} onChange={setGroup} />
-      {selecting && <p className="text-xs text-zinc-500">Tap things to pick them, then choose what to do at the bottom.</p>}
 
       {answerOnTop && messages}
 
@@ -383,6 +377,13 @@ export function Inventory({
         </p>
       ) : (
         <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2.5 bg-zinc-900/60 px-2.5 text-sm text-zinc-300">
+            <span className="flex w-7 shrink-0 justify-center">
+              <input type="checkbox" className="h-5 w-5 cursor-pointer accent-sky-500" checked={allShownPicked} onChange={pickAll} />
+            </span>
+            <span>Select all</span>
+            {!selecting && <span className="ml-auto text-right text-xs text-zinc-500">Tick what you need</span>}
+          </label>
           {shown.map((r) => renderRow(r))}
         </div>
       )}
@@ -412,8 +413,8 @@ export function Inventory({
           <div className="mx-auto flex max-w-xl flex-col gap-2">
             <div className="flex items-center justify-between text-sm">
               <span className="text-zinc-300">{`Picked: ${chosen.length}`}</span>
-              <button type="button" onClick={pickAll} className="text-sky-400 hover:underline">
-                {allShownPicked ? "Unselect all" : "Select all"}
+              <button type="button" onClick={stopSelecting} className="min-h-8 px-1 text-sky-400 hover:underline">
+                Unselect all
               </button>
             </div>
             {sure ? (

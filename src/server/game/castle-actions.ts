@@ -6,6 +6,7 @@ import { MONSTERS } from "@/content/monsters";
 import { clanRoom, mayInvite, rankOf } from "@/content/clans";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
@@ -237,6 +238,7 @@ async function hire(c: Character, key: CastleKey, action: "hire" | "extend", now
     const upd = await tx.castle.updateMany({ where: { key, ownerClanId: c.clanId, guards: castle.guards, guardsUntil: castle.guardsUntil }, data });
     if (upd.count !== 1) throw new Refuse("The garrison changed — look again.");
   });
+  countGold(["spent", "castle_guards", cost]);
   return Response.json({ character: await loadView(c.id), log: [line] });
 }
 
@@ -265,6 +267,7 @@ async function repair(c: Character, key: CastleKey, now: Date) {
     if (err instanceof Refuse) return jsonError(err.message, 409);
     throw err;
   }
+  countGold(["spent", "castle_repair", SIEGE.repairGold]);
   const what = part === "gate" ? "gate" : "citadel";
   return Response.json({
     character: await loadView(c.id),

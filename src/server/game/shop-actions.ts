@@ -2,6 +2,7 @@ import "server-only";
 import { guildDay } from "@/content/guild";
 import { SHOP_GOODS, goodName } from "@/content/shop";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { boughtToday, elixirStats, goodPrice } from "./shop-rules";
 import { giveItems, saveCharacter, BagFull } from "./inventory";
@@ -44,5 +45,6 @@ export async function shop(request: Request) {
     if (err instanceof BagFull) return jsonError(err.text, 400);
     throw err;
   }
+  countGold(["spent", "herbalist", price]);
   return Response.json({ character: await loadView(character.id), log: [`You buy ${quantity} ${goodName(good)} for ${price} gold.`] });
 }

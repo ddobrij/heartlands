@@ -5,6 +5,7 @@ import { ARENA, BOSS, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, inRing, 
 import { ITEMS } from "@/content/items";
 import { SPELLS, duelSpell, isSpellKey, knownSpells, type SpellDef, paysStamina } from "@/content/spells";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { addExperience } from "./character";
@@ -19,7 +20,7 @@ import { regenSettle } from "./regen";
 import { serverRng } from "./rng";
 import { Conflict, loadView } from "./view";
 import { joinTournament, leaveTournament, tournamentInfo } from "./tournament";
-import { settleStamina } from "./world";
+import { ringCoords, settleStamina } from "./world";
 
 type Loaded = Exclude<Awaited<ReturnType<typeof loadAction>>, { error: Response }>;
 type Character = Loaded["character"];
@@ -230,7 +231,7 @@ async function enterRing(c: Character) {
 async function leaveRing(c: Character) {
   const ring = ringOf(c);
   if (!ring) return jsonError("You are not on the field.", 400);
-  if (!atGate(ring.x, ring.y)) return jsonError(`The way out is the gate at [${RING.gate.x}, ${RING.gate.y}].`, 400);
+  if (!atGate(ring.x, ring.y)) return jsonError(`The way out is the gate at [${ringCoords(RING.gate.x, RING.gate.y)}].`, 400);
   await db.$transaction((tx) => saveCharacter(tx, c, { ringX: null, ringY: null }));
   return Response.json({ character: await loadView(c.id), log: ["You leave the field."] });
 }
@@ -266,5 +267,6 @@ async function claim(c: Character) {
     await saveCharacter(tx, c, { xp: p.xp, level: p.level, statPoints: p.statPoints, gold: { increment: gold } });
     await giveItems(tx, c.id, items, true);
   });
+  countGold(["earned", "champion", gold]);
   return Response.json({ character: await loadView(c.id), log });
 }

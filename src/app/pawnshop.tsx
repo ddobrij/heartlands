@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { GEAR_ICON, itemIcon } from "@/content/icons";
 import type { ItemKey } from "@/content/items";
+import { elixirPrice } from "@/server/game/alchemy";
 import { gearPawnPrice, pawnPrice } from "@/server/game/city";
 import type { Props } from "./city";
 import { GearDetails, ItemDetails } from "./item-details";
@@ -58,11 +59,11 @@ const Bare = () => <p className="text-sm text-zinc-400">The counter is bare. Tap
 function GearSale({ c, busy, act, here, setAt }: Room) {
   const [picked, setPicked] = useState<string | null>(null);
   const [about, setAbout] = useState(false);
-  const priceOf = (g: { power: number }) => gearPawnPrice(g.power, c.skills.trading);
+  const priceOf = (g: (typeof c.gear)[number]) => gearPawnPrice(g, c.skills.trading);
   const pieces = c.gear.filter((g) => !g.equipped && !g.listed).sort((a, b) => b.power - a.power);
   const piece = pieces.find((g) => g.id === picked) ?? null;
   const nameOf = (g: (typeof pieces)[number]) => `${g.title ? `«${g.title}» ` : ""}${g.name}${g.grade ? ` +${g.grade}` : ""}`;
-  const dear = !!piece && (piece.gems.length > 0 || Object.keys(piece.bonus).length > 0);
+  const dear = !!piece && (piece.gems.length > 0 || !!piece.signature || Object.keys(piece.bonus).length > 0);
 
   return (
     <section className="flex min-w-0 flex-col gap-3">
@@ -95,7 +96,7 @@ function GearSale({ c, busy, act, here, setAt }: Room) {
                 <Small onClick={() => setAbout(!about)}>What is it?</Small>
               </div>
               {about && <GearDetails g={piece} heroLevel={c.level} onClose={() => setAbout(false)} />}
-              {dear && <p className="text-sm text-rose-300">He pays for power only: stones and bonuses add nothing to the price.</p>}
+              {dear && <p className="text-sm text-rose-300">He pays for power only: stones, signatures and bonuses add nothing to the price.</p>}
               <Part>
                 <Do
                   disabled={busy}
@@ -155,7 +156,7 @@ function ElixirSale({ c, busy, act, here, setAt }: Room) {
       <Heading title="Elixirs" note="Tap a thing to lay it on the counter, tap again to add one more." />
       <Stacks
         at="elixirs"
-        stacks={c.elixirs.map((e) => ({ key: e.id, name: e.name, quantity: e.quantity, price: e.price }))}
+        stacks={c.elixirs.map((e) => ({ key: e.id, name: e.name, quantity: e.quantity, price: elixirPrice(e, c.skills.trading) }))}
         empty="No elixirs in your first-aid kit."
         iconOf={(id) => (vials.has(id) ? { name: "poison-bottle", tint: "text-lime-500" } : { name: "round-potion", tint: "text-pink-300" })}
         busy={busy}

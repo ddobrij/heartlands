@@ -2,6 +2,7 @@ import "server-only";
 import { cityLockLeft } from "@/content/place";
 import { progressTutorial } from "./tutorial-progress";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { loadAction } from "./load";
 import { loadView } from "./view";
@@ -82,6 +83,7 @@ export async function buyMap(request: Request) {
     data: { gold: { decrement: city.mapPrice }, travelMaps: { push: body.city }, version: { increment: 1 } },
   });
   if (updated.count !== 1) return jsonError("Too fast — try again.", 409);
+  countGold(["spent", "maps", city.mapPrice]);
   return Response.json({ character: await loadView(character.id), log: [`You buy the map of ${city.name}. Now you can travel there.`] });
 }
 
@@ -134,6 +136,7 @@ export async function buyTreasureMap(request: Request) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     throw err;
   }
+  countGold(["spent", "maps", price]);
   return Response.json({
     character: await loadView(character.id, now),
     log: [`You buy a treasure map. A cross marks [${formatCoords(tile.x, tile.y)}]. Only you can dig it up, within ${TREASURE_MAP.days} days.`],

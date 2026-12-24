@@ -755,3 +755,28 @@ model TreasureMap {
 
   @@index([characterId])
 }
+
+/// Gold per day (UTC) for the whole game, not per hero: what the game gave, what it took, what heroes passed on. Never shown to players.
+model GoldDay {
+  /// "2026-12-25"
+  day    String
+  /// "earned", "spent" or "passed" (GoldKind).
+  kind   String
+  source String
+  gold   Int    @default(0)
+  /// How many times.
+  times  Int    @default(0)
+
+  @@id([day, kind, source])
+}
+
+/// A deal between two heroes that counted for the Trading skill (src/server/game/trading.ts): one per pair and day.
+model TradeDay {
+  /// "2026-12-25", by UTC
+  day   String
+  /// The two hero ids in alphabetical order, whoever sold.
+  heroA String
+  heroB String
+
+  @@id([day, heroA, heroB])
+}

@@ -4,6 +4,7 @@ import { PLACE, PVP, placeKey, pvpRefusal, pvpSpell } from "@/content/place";
 import { COMBAT } from "@/content/monsters";
 import { CAPITAL } from "@/content/world";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
@@ -147,6 +148,7 @@ export async function placeAction(request: Request) {
       if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
       throw err;
     }
+    countGold(["passed", "robbery", loot]);
     await placeNews(c, [killed
         ? `killed ${foe.name}${loot ? `, +${loot} gold` : ""}`
         : spell && hit.damage > 0

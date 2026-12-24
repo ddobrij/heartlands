@@ -78,11 +78,30 @@ export const KEEPERS_GIFTS: readonly string[] = ["star_of_heaven", "heartstone",
 export const ONE_OF_A_KIND: readonly string[] = ["champions_horn", ...KEEPERS_GIFTS];
 export const ARTIFACTS = (Object.keys(ITEMS) as ItemKey[]).filter((k) => wearOf(k) && !ONE_OF_A_KIND.includes(k) && !RECIPES.some((r) => r.make === k));
 
-/** Melting 3 identical artifacts: a random artifact up to Jewelcraft / 2 levels. */
-export function meltArtifacts(skill: number, rng: Rng): ItemKey {
+/** What melting 3 of these may give: things a little cheaper and a little dearer than the target (3 × the price + meltProfit %),
+ *  and the chance (%) of a dearer one that makes the average hit the target. When Jewelcraft opens nothing that dear,
+ *  only the dearest open ones, so it never brings more. */
+export function meltChoice(item: ItemKey, skill: number) {
+  const price = (k: ItemKey) => ITEMS[k].price;
+  const target = price(item) * JEWELS.artifactsToCombine * (1 + JEWELS.meltProfit / 100);
   const top = Math.max(JEWELS.artifactMinLevel, Math.floor(skill / JEWELS.artifactLevelShare));
   const open = ARTIFACTS.filter((k) => wearOf(k)!.level <= top);
-  return open[rng.int(0, open.length - 1)];
+  const under = open.filter((k) => price(k) <= target);
+  const over = open.filter((k) => price(k) > target);
+  const from = Math.min(target * JEWELS.meltBand, Math.max(...under.map(price)));
+  const upTo = Math.max(target / JEWELS.meltBand, Math.min(...over.map(price)));
+  const cheap = under.filter((k) => price(k) >= from);
+  const dear = over.filter((k) => price(k) <= upTo);
+  const mean = (list: ItemKey[]) => list.reduce((sum, k) => sum + price(k), 0) / list.length;
+  const dearChance = dear.length ? (100 * (target - mean(cheap))) / (mean(dear) - mean(cheap)) : 0;
+  return { cheap, dear, dearChance, target };
+}
+
+/** Melting 3 identical artifacts: a random one worth about as much, up to Jewelcraft / 2 levels. Plain dice: luck must not make it dearer. */
+export function meltArtifacts(item: ItemKey, skill: number, rng: Rng): ItemKey {
+  const { cheap, dear, dearChance } = meltChoice(item, skill);
+  const list = rng.chance(dearChance) ? dear : cheap;
+  return list[rng.int(0, list.length - 1)];
 }
 
 export const emptyBonus = (): Required<Bonus> => ({ attack: 0, defense: 0, agility: 0, strength: 0, life: 0, mana: 0, stamina: 0, energy: 0, knowledge: 0, accuracy: 0, ripper: 0, poison: 0, block: 0, reflect: 0, absorb: 0, xp: 0, gold: 0, hunting: 0, ripperPct: 0, prospecting: 0, mining: 0, delving: 0, herbalism: 0, woodcutting: 0, fishing: 0, alchemy: 0, luck: 0 });

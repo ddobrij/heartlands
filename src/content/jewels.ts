@@ -177,6 +177,10 @@ export const JEWELS = {
   combineMax: 90,
   /** Identical worn artifacts to melt into a new one. */
   artifactsToCombine: 3,
+  /** The new artifact sells at the pawnshop for this much (%) more than the three melted, on average. */
+  meltProfit: 1,
+  /** It is picked among things worth from this share of that sum up to the sum, or a little dearer (up to 1 / share). */
+  meltBand: 0.75,
   /** The new artifact's level is at most Jewelcraft / this (and at least artifactMinLevel). */
   artifactLevelShare: 2,
   artifactMinLevel: 5,

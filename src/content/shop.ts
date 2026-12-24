@@ -7,8 +7,8 @@ import type { ElixirPart } from "./alchemy";
 export const SHOP = {
   /** Price = item price × this. */
   herbMarkup: 3,
-  /** Elixir price = its alchemy value × this. */
-  elixirMarkup: 3,
+  /** Elixir price = its points (Life, Mana, …) × this. */
+  elixirGoldPerPoint: 1.5,
 };
 
 export type ShopGood =

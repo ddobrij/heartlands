@@ -16,6 +16,7 @@ import {
   type CityKey,
 } from "@/content/world";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { elixirView, hpNow, storedGearView } from "./character-view";
@@ -32,6 +33,7 @@ import {
   moveElixir,
 } from "./inventory";
 import { elixirName } from "./alchemy";
+import { moveLog, moveMany, readWanted } from "./move-many";
 import { loadAction } from "./load";
 import { Conflict, loadView } from "./view";
 import { cityOf, formatCoords, settleStamina } from "./world";
@@ -314,13 +316,14 @@ export async function houseAction(request: Request) {
           parcel: `${price} gold`,
         },
       });
+      countGold(["passed", "house_rent", price]);
       return [
         `You rent a room for ${HOUSE.rentDays} days (−${price} gold). Rest here whenever you like.`,
       ];
     });
   }
 
-  if (body.action === "put" || body.action === "take" || body.action === "put_all" || body.action === "put_gear" || body.action === "take_gear" || body.action === "put_elixir" || body.action === "take_elixir") {
+  if (body.action === "put" || body.action === "take" || body.action === "put_all" || body.action === "put_gear" || body.action === "take_gear" || body.action === "put_elixir" || body.action === "take_elixir" || body.action === "put_many" || body.action === "take_many") {
     // The owner and friends with a key open the chest; tenants do not.
     const friend = mine
       ? null
@@ -378,6 +381,7 @@ export async function houseAction(request: Request) {
     return run(character, async (tx) => {
       await bump(tx, { level: owned.level + 1 });
       await saveCharacter(tx, character, { gold: { decrement: cost } });
+      countGold(["spent", "houses", cost]);
       return [
         `Builders add a floor. The house is level ${owned.level + 1}; the chest holds ${chestSize(owned.level + 1)} things (−${cost} gold).`,
       ];
@@ -488,6 +492,7 @@ export async function houseAction(request: Request) {
       await tx.houseKey.deleteMany({ where: { houseId: owned.id } });
       await tx.chatMessage.deleteMany({ where: { room: houseRoom(owned.id) } });
       await saveCharacter(tx, character, { gold: { increment: back } });
+      countGold(["earned", "house_sold_back", back]);
       return [
         `You sell the house back to ${cityName(plot.city)} for ${back} gold.`,
       ];
@@ -520,6 +525,19 @@ async function chest(
     });
     if (ok.count !== 1) throw new Conflict();
   };
+  if (body.action === "put_many" || body.action === "take_many") {
+    // Everything ticked in the list, as far as there is room.
+    const wanted = readWanted(body.things);
+    if (!wanted) return jsonError("Nothing is selected.", 400);
+    const toBag = body.action === "take_many";
+    if (!toBag && owned.salePrice > 0) return jsonError("The house is for sale. Take it off the market first.", 400);
+    return run(character, async (tx) => {
+      await bump(tx);
+      await saveCharacter(tx, character, {});
+      const room = toBag ? undefined : chestSize(owned.level) - (await chestUsed(tx, owned.id));
+      return moveLog(await moveMany(tx, character.id, owned.id, toBag, wanted, room), owned.id, toBag);
+    });
+  }
   if (body.action === "put_gear" || body.action === "take_gear") {
     if (typeof body.gearId !== "string") return jsonError("Which piece?", 400);
     const gearId = body.gearId;
@@ -737,6 +755,7 @@ async function buy(
           parcel: `${price} gold`,
         },
       });
+      countGold(["passed", "house_sale", price]);
       return [
         `You buy the house in ${where(plot)} for ${price} gold. Welcome home!`,
       ];
@@ -764,6 +783,7 @@ async function buy(
     await tx.elixir.deleteMany({ where: { place: row.id } });
     await tx.houseKey.deleteMany({ where: { houseId: row.id } });
     await tx.chatMessage.deleteMany({ where: { room: houseRoom(row.id) } });
+    countGold(["spent", "houses", price]);
     return [
       `You buy the house in ${where(plot)} for ${price} gold. Welcome home!`,
     ];

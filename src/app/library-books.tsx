@@ -11,6 +11,7 @@ import { PVP } from "@/content/place";
 import { COMBAT, HUNTING, MONSTERS, RIPPER, encounterChance } from "@/content/monsters";
 import { LOOT } from "@/content/loot";
 import { BonusLine } from "./classes";
+import { CITY } from "@/content/city";
 import { CLASSES, CLASS_RULES, MASTERIES, TRIAL, UNBINDER, type ClassKey, type MasteryKey } from "@/content/classes";
 import { ITEMS, type ItemKey } from "@/content/items";
 import { BREAKDOWN, RECIPES, recipeId } from "@/content/jewels";
@@ -490,8 +491,17 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         {"In the bank vault and in a house chest two tabs show what is kept there and what you carry. Each row shows the level (red when it is too high for you) and what the thing gives; tap it for the full card. Search by name, filter by kind, sort by kind, level or name. The button on a row moves the whole stack; in the card choose how many."}
       </Small>
       <Small>
+        Tick several things on the left and move them all together with the button at the bottom; next to each ticked stack you can type how many. What finds no room stays where it is.
+      </Small>
+      <Small>
         Elixirs and poison vials from the kit can go to another hero in a parcel (Info), or be sold at Market Row at your own price. A buyer finds them in the
         first-aid kit; the receiver of a parcel gets them into the kit when taking it.
+      </Small>
+      <Small>
+        {"Trading raises what the pawnbroker pays: +1% for each point. It may grow with every sale at the Pawnshop and, much more often, with a deal between heroes at Market Row or its auction, for the seller and, half as often, for the buyer."}
+      </Small>
+      <Small>
+        {`Which deals between heroes count: both are level ${CITY.dealMinLevel} or higher, the goods are worth at least ${CITY.dealMinWorth} gold at the Pawnshop without the Trading bonus and are not sold for less. One deal a day with the same hero, at most ${CITY.dealsPerDay} a day in all (new at midnight UTC).`}
       </Small>
       {PATCHES.filter((p) => p.kind !== "nuts").map((p) => (
         <Small key={p.name}>

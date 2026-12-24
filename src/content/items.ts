@@ -6,7 +6,8 @@ export type ItemDef = {
   description: string;
   /** Ores: what the smith gets from them later (attack or defense metal, power). */
   metal?: { kind: "attack" | "defense" | "any"; power: number };
-  /** What the pawnshop pays before the Trading bonus. */
+  /** What the pawnshop pays before the Trading bonus. A thing made at the Jeweller never costs more here than its parts
+   *  (and a rune less than its stone at the best chance), or making and selling it would print gold: see tests/jewels.test.ts. */
   price: number;
   /** Inventory group; ingredients when not set. Potions come in stage 2. */
   group?: "artifact" | "potion" | "scroll";
@@ -64,47 +65,47 @@ export const ITEMS = {
   great_diamond: { name: "Great Diamond", description: "A bright stone as big as a walnut. Rare. Set into gear for defense.", price: 400, group: "artifact", gem: { stone: "diamond", size: 3 } },
 
   // Letter-runes carved from rune stones; spell signatures with them.
-  rune_a: { name: "Rune A", description: "A rune stone carved with the letter A.", price: 30, group: "artifact" },
-  rune_b: { name: "Rune B", description: "A rune stone carved with the letter B.", price: 30, group: "artifact" },
-  rune_c: { name: "Rune C", description: "A rune stone carved with the letter C.", price: 30, group: "artifact" },
-  rune_d: { name: "Rune D", description: "A rune stone carved with the letter D.", price: 30, group: "artifact" },
-  rune_e: { name: "Rune E", description: "A rune stone carved with the letter E.", price: 30, group: "artifact" },
-  rune_f: { name: "Rune F", description: "A rune stone carved with the letter F.", price: 30, group: "artifact" },
-  rune_g: { name: "Rune G", description: "A rune stone carved with the letter G.", price: 30, group: "artifact" },
-  rune_h: { name: "Rune H", description: "A rune stone carved with the letter H.", price: 30, group: "artifact" },
-  rune_i: { name: "Rune I", description: "A rune stone carved with the letter I.", price: 30, group: "artifact" },
-  rune_j: { name: "Rune J", description: "A rune stone carved with the letter J.", price: 30, group: "artifact" },
-  rune_k: { name: "Rune K", description: "A rune stone carved with the letter K.", price: 30, group: "artifact" },
-  rune_l: { name: "Rune L", description: "A rune stone carved with the letter L.", price: 30, group: "artifact" },
-  rune_m: { name: "Rune M", description: "A rune stone carved with the letter M.", price: 30, group: "artifact" },
-  rune_n: { name: "Rune N", description: "A rune stone carved with the letter N.", price: 30, group: "artifact" },
-  rune_o: { name: "Rune O", description: "A rune stone carved with the letter O.", price: 30, group: "artifact" },
-  rune_p: { name: "Rune P", description: "A rune stone carved with the letter P.", price: 30, group: "artifact" },
-  rune_q: { name: "Rune Q", description: "A rune stone carved with the letter Q.", price: 30, group: "artifact" },
-  rune_r: { name: "Rune R", description: "A rune stone carved with the letter R.", price: 30, group: "artifact" },
-  rune_s: { name: "Rune S", description: "A rune stone carved with the letter S.", price: 30, group: "artifact" },
-  rune_t: { name: "Rune T", description: "A rune stone carved with the letter T.", price: 30, group: "artifact" },
-  rune_u: { name: "Rune U", description: "A rune stone carved with the letter U.", price: 30, group: "artifact" },
-  rune_v: { name: "Rune V", description: "A rune stone carved with the letter V.", price: 30, group: "artifact" },
-  rune_w: { name: "Rune W", description: "A rune stone carved with the letter W.", price: 30, group: "artifact" },
-  rune_x: { name: "Rune X", description: "A rune stone carved with the letter X.", price: 30, group: "artifact" },
-  rune_y: { name: "Rune Y", description: "A rune stone carved with the letter Y.", price: 30, group: "artifact" },
-  rune_z: { name: "Rune Z", description: "A rune stone carved with the letter Z.", price: 30, group: "artifact" },
-  rune_space: { name: "Space Rune", description: "A blank rune for the gap between words.", price: 30, group: "artifact" },
+  rune_a: { name: "Rune A", description: "A rune stone carved with the letter A.", price: 27, group: "artifact" },
+  rune_b: { name: "Rune B", description: "A rune stone carved with the letter B.", price: 27, group: "artifact" },
+  rune_c: { name: "Rune C", description: "A rune stone carved with the letter C.", price: 27, group: "artifact" },
+  rune_d: { name: "Rune D", description: "A rune stone carved with the letter D.", price: 27, group: "artifact" },
+  rune_e: { name: "Rune E", description: "A rune stone carved with the letter E.", price: 27, group: "artifact" },
+  rune_f: { name: "Rune F", description: "A rune stone carved with the letter F.", price: 27, group: "artifact" },
+  rune_g: { name: "Rune G", description: "A rune stone carved with the letter G.", price: 27, group: "artifact" },
+  rune_h: { name: "Rune H", description: "A rune stone carved with the letter H.", price: 27, group: "artifact" },
+  rune_i: { name: "Rune I", description: "A rune stone carved with the letter I.", price: 27, group: "artifact" },
+  rune_j: { name: "Rune J", description: "A rune stone carved with the letter J.", price: 27, group: "artifact" },
+  rune_k: { name: "Rune K", description: "A rune stone carved with the letter K.", price: 27, group: "artifact" },
+  rune_l: { name: "Rune L", description: "A rune stone carved with the letter L.", price: 27, group: "artifact" },
+  rune_m: { name: "Rune M", description: "A rune stone carved with the letter M.", price: 27, group: "artifact" },
+  rune_n: { name: "Rune N", description: "A rune stone carved with the letter N.", price: 27, group: "artifact" },
+  rune_o: { name: "Rune O", description: "A rune stone carved with the letter O.", price: 27, group: "artifact" },
+  rune_p: { name: "Rune P", description: "A rune stone carved with the letter P.", price: 27, group: "artifact" },
+  rune_q: { name: "Rune Q", description: "A rune stone carved with the letter Q.", price: 27, group: "artifact" },
+  rune_r: { name: "Rune R", description: "A rune stone carved with the letter R.", price: 27, group: "artifact" },
+  rune_s: { name: "Rune S", description: "A rune stone carved with the letter S.", price: 27, group: "artifact" },
+  rune_t: { name: "Rune T", description: "A rune stone carved with the letter T.", price: 27, group: "artifact" },
+  rune_u: { name: "Rune U", description: "A rune stone carved with the letter U.", price: 27, group: "artifact" },
+  rune_v: { name: "Rune V", description: "A rune stone carved with the letter V.", price: 27, group: "artifact" },
+  rune_w: { name: "Rune W", description: "A rune stone carved with the letter W.", price: 27, group: "artifact" },
+  rune_x: { name: "Rune X", description: "A rune stone carved with the letter X.", price: 27, group: "artifact" },
+  rune_y: { name: "Rune Y", description: "A rune stone carved with the letter Y.", price: 27, group: "artifact" },
+  rune_z: { name: "Rune Z", description: "A rune stone carved with the letter Z.", price: 27, group: "artifact" },
+  rune_space: { name: "Space Rune", description: "A blank rune for the gap between words.", price: 27, group: "artifact" },
 
   // Won from the Horned Champion with the killing blow.
   champions_horn: { name: "Champion's Horn", description: "Torn from the Horned Champion's helm. Still warm.", price: 2000, group: "artifact", wear: { slot: "amulet", level: 40, bonus: { attack: 100, strength: 60, life: 60 } } },
   // Rare recipes: made only by skilled jewellers.
-  crystal_of_storms: { name: "Crystal of Storms", description: "Topaz and pearl, crackling with trapped lightning.", price: 3000, group: "artifact", wear: { slot: "ring", level: 55, bonus: { agility: 120, mana: 150 } } },
-  crystal_of_the_deep: { name: "Crystal of the Deep", description: "Diamond and pearl, cold as the sea floor.", price: 3200, group: "artifact", wear: { slot: "bracelet", level: 60, bonus: { defense: 160, mana: 120 } } },
-  crystal_of_fury: { name: "Crystal of Fury", description: "Obsidian and emerald. It is warm and angry.", price: 3800, group: "artifact", wear: { slot: "ring", level: 65, bonus: { attack: 180, strength: 100 } } },
-  crystal_of_eternity: { name: "Crystal of Eternity", description: "Three great stones as one. Time seems slower around it.", price: 6000, group: "artifact", wear: { slot: "amulet", level: 75, bonus: { life: 300, defense: 150, mana: 150 } } },
-  crystal_of_creation: { name: "Crystal of Creation", description: "Six stones fused into one. It glows every colour at once.", price: 900, group: "artifact", wear: { slot: "amulet", level: 30, bonus: { life: 80, defense: 80 } } },
-  hunters_trophy: { name: "Hunter's Trophy", description: "Claws and fur of four great beasts, bound with sinew.", price: 800, group: "artifact", wear: { slot: "bracelet", level: 30, bonus: { strength: 60, agility: 60 } } },
-  seaglass_circlet: { name: "Sea-Glass Circlet", description: "Cool to the touch, like river water.", price: 1100, group: "artifact", wear: { slot: "ring", level: 35, bonus: { mana: 150, agility: 60 } } },
-  lotus_charm: { name: "Lotus Charm", description: "Black petals pressed in crystal. Poison turned to power.", price: 1400, group: "artifact", wear: { slot: "amulet", level: 40, bonus: { life: 100, mana: 100 } } },
-  wyrmheart_bracelet: { name: "Wyrmheart Bracelet", description: "Drake scales around a ruby that beats like a heart.", price: 2000, group: "artifact", wear: { slot: "bracelet", level: 45, bonus: { life: 150, attack: 100 } } },
-  starsteel_band: { name: "Starsteel Band", description: "Sky-metal and moon-metal, twisted together.", price: 2500, group: "artifact", wear: { slot: "ring", level: 50, bonus: { attack: 120, defense: 120 } } },
+  crystal_of_storms: { name: "Crystal of Storms", description: "Topaz and pearl, crackling with trapped lightning.", price: 630, group: "artifact", wear: { slot: "ring", level: 55, bonus: { agility: 120, mana: 150 } } },
+  crystal_of_the_deep: { name: "Crystal of the Deep", description: "Diamond and pearl, cold as the sea floor.", price: 595, group: "artifact", wear: { slot: "bracelet", level: 60, bonus: { defense: 160, mana: 120 } } },
+  crystal_of_fury: { name: "Crystal of Fury", description: "Obsidian and emerald. It is warm and angry.", price: 750, group: "artifact", wear: { slot: "ring", level: 65, bonus: { attack: 180, strength: 100 } } },
+  crystal_of_eternity: { name: "Crystal of Eternity", description: "Three great stones as one. Time seems slower around it.", price: 1290, group: "artifact", wear: { slot: "amulet", level: 75, bonus: { life: 300, defense: 150, mana: 150 } } },
+  crystal_of_creation: { name: "Crystal of Creation", description: "Six stones fused into one. It glows every colour at once.", price: 115, group: "artifact", wear: { slot: "amulet", level: 30, bonus: { life: 80, defense: 80 } } },
+  hunters_trophy: { name: "Hunter's Trophy", description: "Claws and fur of four great beasts, bound with sinew.", price: 130, group: "artifact", wear: { slot: "bracelet", level: 30, bonus: { strength: 60, agility: 60 } } },
+  seaglass_circlet: { name: "Sea-Glass Circlet", description: "Cool to the touch, like river water.", price: 890, group: "artifact", wear: { slot: "ring", level: 35, bonus: { mana: 150, agility: 60 } } },
+  lotus_charm: { name: "Lotus Charm", description: "Black petals pressed in crystal. Poison turned to power.", price: 175, group: "artifact", wear: { slot: "amulet", level: 40, bonus: { life: 100, mana: 100 } } },
+  wyrmheart_bracelet: { name: "Wyrmheart Bracelet", description: "Drake scales around a ruby that beats like a heart.", price: 470, group: "artifact", wear: { slot: "bracelet", level: 45, bonus: { life: 150, attack: 100 } } },
+  starsteel_band: { name: "Starsteel Band", description: "Sky-metal and moon-metal, twisted together.", price: 345, group: "artifact", wear: { slot: "ring", level: 50, bonus: { attack: 120, defense: 120 } } },
 
   // Worn artifacts: one ring, one bracelet, one amulet.
   silver_ring: { name: "Silver Ring", description: "Plain and pretty. Keeps you a little healthier.", price: 40, group: "artifact", wear: { slot: "ring", level: 8, bonus: { life: 20 } } },
@@ -142,7 +143,7 @@ export const ITEMS = {
   antimony_ore: { name: "Antimony Ore", description: "Silvery and brittle alone, wonderful in armour.", price: 25, metal: { kind: "defense", power: 7 } },
   lithium_ore: { name: "Lithium Ore", description: "So light it almost floats. Armour you hardly feel.", price: 32, metal: { kind: "defense", power: 8 } },
   palladium_ore: { name: "Palladium Ore", description: "Rare and white. Shields of heroes.", price: 40, metal: { kind: "defense", power: 9 } },
-  adamant_ingot: { name: "Adamant Ingot", description: "Smelted from every ore there is. Fits blades and armour alike; nothing is stronger.", price: 600, metal: { kind: "any", power: 30 } },
+  adamant_ingot: { name: "Adamant Ingot", description: "Smelted from every ore there is. Fits blades and armour alike; nothing is stronger.", price: 430, metal: { kind: "any", power: 30 } },
   moonsilver_ore: { name: "Moonsilver Ore", description: "Glows faintly at night. The best armour metal there is.", price: 50, metal: { kind: "defense", power: 10 } },
 
   // Herbs, wood, gems and fish (stage 2).
@@ -185,17 +186,17 @@ export const ITEMS = {
   shard_of_luck: { name: "Shard of Luck", description: "Found by the lucky, for the lucky. Worn, gold mines give more.", price: 45, group: "artifact", wear: { slot: "amulet", level: 10, bonus: { gold: 10 } } },
   shard_of_knowledge: { name: "Shard of Knowledge", description: "Whispers things you almost understand. Worn, monsters teach you more.", price: 45, group: "artifact", wear: { slot: "amulet", level: 10, bonus: { xp: 10 } } },
   // Five of a size make one of the next at the Jeweller.
-  stone_of_knowledge: { name: "Stone of Knowledge", description: "Five shards grown into one. It hums when you learn.", price: 300, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { xp: 20 } } },
-  boulder_of_knowledge: { name: "Boulder of Knowledge", description: "Heavy with old lessons.", price: 1800, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { xp: 30 } } },
-  rock_of_knowledge: { name: "Rock of Knowledge", description: "A whole hill's memory in one stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { xp: 40 } } },
-  stone_of_luck: { name: "Stone of Luck", description: "Five shards grown into one. Coins roll towards it.", price: 300, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { gold: 20 } } },
-  boulder_of_luck: { name: "Boulder of Luck", description: "Miners rub it before a long day.", price: 1800, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { gold: 30 } } },
-  rock_of_luck: { name: "Rock of Luck", description: "Fortune itself, set in stone.", price: 10000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { gold: 40 } } },
+  stone_of_knowledge: { name: "Stone of Knowledge", description: "Five shards grown into one. It hums when you learn.", price: 225, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { xp: 20 } } },
+  boulder_of_knowledge: { name: "Boulder of Knowledge", description: "Heavy with old lessons.", price: 1125, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { xp: 30 } } },
+  rock_of_knowledge: { name: "Rock of Knowledge", description: "A whole hill's memory in one stone.", price: 5625, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { xp: 40 } } },
+  stone_of_luck: { name: "Stone of Luck", description: "Five shards grown into one. Coins roll towards it.", price: 225, group: "artifact", wear: { slot: "amulet", level: 25, bonus: { gold: 20 } } },
+  boulder_of_luck: { name: "Boulder of Luck", description: "Miners rub it before a long day.", price: 1125, group: "artifact", wear: { slot: "amulet", level: 45, bonus: { gold: 30 } } },
+  rock_of_luck: { name: "Rock of Luck", description: "Fortune itself, set in stone.", price: 5625, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { gold: 40 } } },
   // One of a kind: never dropped, sold or made; given by the realm's keepers.
   star_of_heaven: { name: "Star of Heaven", description: "A fallen star on a thin chain. It burns cold and bright, and every foe teaches twice as much.", price: 50000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { attack: 333, xp: 100 } } },
   heartstone: { name: "Heartstone", description: "A warm red stone that beats like a heart. It keeps you going and every foe teaches twice as much.", price: 50000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { xp: 100, life: 111, mana: 111, stamina: 111 } } },
   ring_of_fair_balance: { name: "Ring of Fair Balance", description: "Two scales in perfect rest. It weighs every fight fairly: more lessons, more spoils, more foes.", price: 50000, group: "artifact", wear: { slot: "ring", level: 50, bonus: { xp: 100, ripperPct: 44, hunting: 44 } } },
-  crystal_of_happiness: { name: "Crystal of Happiness", description: "Knowledge and luck grown together. It is hard to be sad near it.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { xp: 30, gold: 30 } } },
+  crystal_of_happiness: { name: "Crystal of Happiness", description: "Knowledge and luck grown together. It is hard to be sad near it.", price: 2790, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { xp: 30, gold: 30 } } },
   // Rings of the trades: while worn, a gathering or craft skill counts higher (its own growth stays the same).
   panners_ring: { name: "Ring of the Golden Pan", description: "A tiny gold pan hangs from it. Nuggets come out a little bigger.", price: 150, group: "artifact", wear: { slot: "ring", level: 15, bonus: { prospecting: 3 } } },
   panners_bracelet: { name: "Bracelet of the Golden Pan", description: "Grains of river gold strung on wire. Nuggets come out bigger.", price: 400, group: "artifact", wear: { slot: "bracelet", level: 30, bonus: { prospecting: 6 } } },
@@ -218,7 +219,7 @@ export const ITEMS = {
   lucky_penny: { name: "Lucky Penny", description: "Found heads up. Luck +1.", price: 100, group: "artifact", wear: { slot: "ring", level: 10, bonus: { luck: 1 } } },
   clover_charm: { name: "Clover Charm", description: "A four-leaf clover in clear resin. Luck +2.", price: 400, group: "artifact", wear: { slot: "bracelet", level: 25, bonus: { luck: 2 } } },
   fortunes_finch: { name: "Fortune's Finch", description: "A little golden bird that never sings, only winks. Luck +3.", price: 1200, group: "artifact", wear: { slot: "amulet", level: 40, bonus: { luck: 3 } } },
-  lucky_sevens: { name: "Lucky Sevens", description: "Three sevens in a row. Dropped by monsters of level 50 and up, or made from five Fortune's Finches. Luck +4.", price: 8000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { luck: 4 } } },
+  lucky_sevens: { name: "Lucky Sevens", description: "Three sevens in a row. Dropped by monsters of level 50 and up, or made from five Fortune's Finches. Luck +4.", price: 6000, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { luck: 4 } } },
   gudgeon: { name: "Gudgeon", description: "A tiny bottom fish.", price: 1, herb: { kind: "life", power: 5 } },
   roach: { name: "Roach", description: "Silver and common.", price: 2, herb: { kind: "life", power: 8 } },
   old_boot: { name: "Old Boot", description: "Someone's lost boot. Full of water.", price: 1 },
@@ -448,9 +449,9 @@ export const ITEMS = {
   soul_of_a_unicorn: { name: "Soul of a Unicorn", description: "Moonlight caught in silver.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { life: 100, mana: 100 } } },
   soul_of_a_dragon: { name: "Soul of a Dragon", description: "Golden eyes open inside the stone, then close.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { agility: 100 } } },
   soul_of_a_demon: { name: "Soul of a Demon", description: "It whispers of power and takes your magic as the price.", price: 2040, group: "artifact", wear: { slot: "amulet", level: 50, bonus: { strength: 150, mana: -150 } } },
-  soul_of_a_saint: { name: "Soul of a Saint", description: "Five souls of the bright creatures in one stone. It keeps you alive and your magic full.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 60, bonus: { life: 150, mana: 150 } } },
+  soul_of_a_saint: { name: "Soul of a Saint", description: "Five souls of the bright creatures in one stone. It keeps you alive and your magic full.", price: 10200, group: "artifact", wear: { slot: "amulet", level: 60, bonus: { life: 150, mana: 150 } } },
   tariels_stone: { name: "Tariel's Stone", description: "Five souls set in one clear stone. The hand that holds it is strong and quick.", price: 8000, group: "artifact", wear: { slot: "amulet", level: 60, bonus: { strength: 150, agility: 150 } } },
-  soul_of_a_devil: { name: "Soul of a Devil", description: "A demon's soul leads four others. It strikes hard and fears no blow.", price: 15000, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { attack: 250, defense: 250 } } },
+  soul_of_a_devil: { name: "Soul of a Devil", description: "A demon's soul leads four others. It strikes hard and fears no blow.", price: 10200, group: "artifact", wear: { slot: "amulet", level: 100, bonus: { attack: 250, defense: 250 } } },
 } as const satisfies Record<string, ItemDef>;
 
 export type ItemKey = keyof typeof ITEMS;

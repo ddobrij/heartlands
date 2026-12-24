@@ -9,6 +9,7 @@ import { ARENA, BOSS, RING, RING_WAYS, TOURNAMENT, inRing, type RingWay } from "
 import { heroMark } from "@/content/classes";
 import { SPELLS, duelSpell, type SpellDef, paysStamina } from "@/content/spells";
 import type { CharacterView } from "@/server/game/character-view";
+import { ringCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
 import { Act, Btn, Divider } from "./ui";
 
@@ -80,7 +81,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
     return (
       <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
         <p className="font-bold text-red-300">
-          🏟 {ARENA.name} · field [{me.x}, {me.y}]
+          🏟 {ARENA.name} · field [{ringCoords(me.x, me.y)}]
         </p>
         {gate ? (
           <Btn onClick={() => doAct({ action: "leave_ring" })} disabled={busy} tone="go" className="w-full py-3">
@@ -88,7 +89,7 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
           </Btn>
         ) : (
           <p className="text-xs text-zinc-500">
-            The way out is the gate ▲ at [{RING.gate.x}, {RING.gate.y}].
+            The way out is the gate ▲ at [{ringCoords(RING.gate.x, RING.gate.y)}].
           </p>
         )}
         {b?.here && (
@@ -307,7 +308,7 @@ function BossScreen({
 
 const PAD: (RingWay | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
 
-/** The field, north at the top, with N, S, W and E on its sides: @ is you (red when the Champion stands with you), ▲ the gate. */
+/** The field, north at the top: @ is you (red when the Champion stands with you), ▲ the gate. */
 function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boolean; mark: string }) {
   const rows = [];
   for (let y = RING.size; y >= 1; y--) {
@@ -328,12 +329,8 @@ function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boole
     );
   }
   return (
-    <div data-notr translate="no" className="grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-2 gap-y-1 self-center text-center font-mono text-xs">
-      <span className="col-start-2 text-sm font-bold text-sky-300">N</span>
-      <span className="col-start-1 text-sm font-bold text-sky-300">W</span>
-      <div>{rows}</div>
-      <span className="text-sm font-bold text-sky-300">E</span>
-      <span className="col-start-2 text-sm font-bold text-sky-300">S</span>
+    <div data-notr translate="no" className="font-mono text-xs">
+      {rows}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { ALCHEMY } from "@/content/alchemy";
 import { isMonsterKey } from "./combat";
 import { deathData, poisonKill } from "./fight-actions";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { brewChance, brewResult, brewSkillUpChance, checkIngredients, drinkEffect, elixirName, elixirPrice, vialChance } from "./alchemy";
 import { MONSTERS } from "@/content/monsters";
@@ -118,6 +119,7 @@ export async function useElixir(request: Request) {
   const log: string[] = [];
   let data: Record<string, unknown> = {};
   let lost = false;
+  let sold = 0;
   let venom = 0;
   let struck = false;
   if (action === "drink" && elixir.poison > 0) {
@@ -163,8 +165,9 @@ export async function useElixir(request: Request) {
       data = { ...deathData(character, now, log), buffAttack: 0, buffDefense: 0 };
     }
   } else if (action === "sell") {
-    const gold = elixirPrice(elixir) * count;
+    const gold = elixirPrice(elixir, character.trading) * count;
     log.push(count > 1 ? `The pawnbroker pays ${gold} gold for ${count} × ${elixirName(elixir)}.` : `The pawnbroker pays ${gold} gold for the ${elixirName(elixir)}.`);
+    sold = gold;
     data = { gold: { increment: gold } };
   } else {
     log.push(`You pour the ${elixirName(elixir)} out.`);
@@ -197,5 +200,6 @@ export async function useElixir(request: Request) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     throw err;
   }
+  countGold(["earned", "pawnshop", sold]);
   return Response.json({ character: await loadView(character.id, now), log });
 }

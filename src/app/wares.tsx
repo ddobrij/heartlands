@@ -7,6 +7,7 @@ import { GEAR_ICON, itemIcon, type IconRef } from "@/content/icons";
 import { ELIXIR_KEY, GEAR_KEY, VIAL_KEY } from "@/content/item-kinds";
 import { ITEMS, type ItemDef, type ItemKey } from "@/content/items";
 import type { CharacterView } from "@/server/game/character-view";
+import { elixirPrice } from "@/server/game/alchemy";
 import { gearPawnPrice, pawnPrice } from "@/server/game/city";
 import { GearDetails, ItemDetails } from "./item-details";
 import { KindChips, useKindFilter } from "./kind-filter";
@@ -71,7 +72,7 @@ export function ownGoods(c: CharacterView, withElixirs: boolean): Own[] {
     ...c.gear
       .filter((g) => !g.equipped && !g.listed)
       .sort((a, b) => b.power - a.power)
-      .map((g) => ({ id: `g:${g.id}`, name: g.name, item: null, gear: g, quantity: 1, pawn: gearPawnPrice(g.power, c.skills.trading), what: { gearId: g.id } })),
+      .map((g) => ({ id: `g:${g.id}`, name: g.name, item: null, gear: g, quantity: 1, pawn: gearPawnPrice(g, c.skills.trading), what: { gearId: g.id } })),
     ...c.items.map((i) => ({ id: `i:${i.key}`, name: i.name, item: i.key, gear: null, quantity: i.quantity, pawn: pawnPrice(i.key as ItemKey, c.skills.trading), what: { item: i.key } })),
     ...(withElixirs
       ? c.elixirs.map((e) => ({
@@ -81,7 +82,7 @@ export function ownGoods(c: CharacterView, withElixirs: boolean): Own[] {
           elixir: e.poison > 0 ? ("vial" as const) : ("elixir" as const),
           gear: null,
           quantity: e.quantity,
-          pawn: e.price,
+          pawn: elixirPrice(e, c.skills.trading),
           what: { elixirId: e.id },
         }))
       : []),

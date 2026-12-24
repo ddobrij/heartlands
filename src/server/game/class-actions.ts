@@ -5,6 +5,7 @@ import { MONSTERS } from "@/content/monsters";
 import { serverRng } from "./rng";
 import { TRAINER_LORE } from "@/content/trainer-lore";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { STAT_POINTS_PER_LEVEL } from "./leveling";
 import { saveCharacter } from "./inventory";
@@ -54,6 +55,7 @@ export async function heroClass(request: Request) {
   if (!who) return jsonError("There is no trainer here.", 400);
   const L = character.level;
   let data: Record<string, unknown>;
+  let paid = 0;
   let log: string[];
 
   if (body.action === "choose") {
@@ -63,6 +65,7 @@ export async function heroClass(request: Request) {
     if (character.xp < CLASS_RULES.classXp) return jsonError(`You need ${CLASS_RULES.classXp.toLocaleString("en")} experience.`, 400);
     const gold = L * CLASS_RULES.classGoldPerLevel;
     if (character.gold < gold) return jsonError(`It costs ${gold} gold.`, 400);
+    paid = gold;
     data = { ...freshStats(character), heroClass: who.key, mastery: null, gold: { decrement: gold } };
     log = [TRAINER_LORE[who.key].rite, `${def.trainer.name} accepts you. You are now ${article(def.name)}! (−${gold} gold)`, freeLine(L)];
   } else if (body.action === "trial") {
@@ -120,6 +123,7 @@ export async function heroClass(request: Request) {
     if (who.kind !== "unbinder") return jsonError("Only the Unbinder can do that.", 400);
     const gold = L * CLASS_RULES.resetGoldPerLevel;
     if (character.gold < gold) return jsonError(`It costs ${gold} gold.`, 400);
+    paid = gold;
     data = {
       ...freshStats(character),
       heroClass: null,
@@ -148,5 +152,6 @@ export async function heroClass(request: Request) {
     if (err instanceof Conflict) return jsonError("Too fast — try again.", 409);
     throw err;
   }
+  countGold(["spent", "trainers", paid]);
   return Response.json({ character: await loadView(character.id), log });
 }

@@ -6,6 +6,7 @@ import { CRAFTING, CRAFTS, IMPROVE, GEAR, MATERIAL_NAME, SMITHING, type Craft, t
 import { atBuilding } from "./world";
 import { CITY } from "@/content/city";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { NotEnough, countsText, giveItems, saveCharacter, takeItems, BagFull, ensureRoom } from "./inventory";
@@ -229,6 +230,7 @@ export async function changeGear(request: Request) {
         const named = await tx.gear.updateMany({ where: { id: piece.id, title: null }, data: { title } });
         if (named.count !== 1) throw new Conflict();
       });
+      countGold(["spent", "engraver", CITY.nameGold]);
       log = `The engraver cuts «${title}» into the ${piece.name}. (−${CITY.nameGold} gold)`;
     } else if (body.action === "repair") {
       const craft = GEAR[piece.kind].craft;

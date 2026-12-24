@@ -56,10 +56,10 @@ describe("gems and artifacts", () => {
   });
 
   it("melting gives an artifact no higher than Jewelcraft / 2", () => {
-    const top = { int: (_: number, max: number) => max, chance: () => true };
+    const top = { int: (_: number, max: number) => max, chance: () => false };
     const level = (k: string) => (ITEMS[k as keyof typeof ITEMS] as { wear?: { level: number } }).wear!.level;
-    expect(level(meltArtifacts(10, top))).toBeLessThanOrEqual(5);
-    expect(level(meltArtifacts(80, top))).toBeLessThanOrEqual(40);
+    expect(level(meltArtifacts("sunfire_ring_of_the_lion", 10, top))).toBeLessThanOrEqual(5);
+    expect(level(meltArtifacts("sunfire_ring_of_the_lion", 80, top))).toBeLessThanOrEqual(40);
     expect(ARTIFACTS.length).toBeGreaterThanOrEqual(10);
   });
 });
@@ -201,3 +201,39 @@ describe("the jeweller's words in Russian", () => {
     }
   });
 });
+
+describe("no gold from the Jeweller through the pawnshop", () => {
+  it("making a thing and selling it never beats selling its parts, at the best chance and any Trading", async () => {
+    const { pawnPrice } = await import("@/server/game/city");
+    const p = JEWELS.combineMax / 100;
+    for (let trading = 0; trading <= CITY.tradingMax; trading++) {
+      const price = (k: string) => pawnPrice(k as ItemKey, trading);
+      for (const r of TABLE_WORK) {
+        const parts = Object.entries(r.parts);
+        const all = parts.reduce((s, [k, n]) => s + price(k) * n, 0);
+        const broken = parts.reduce((s, [k]) => s + price(k), 0) / parts.length;
+        expect(price(r.make), `${recipeId(r)} at Trading ${trading}`).toBeLessThanOrEqual(all + ((1 - p) / p) * broken);
+      }
+      expect((price("rune_a") * RUNECRAFT.carveMax) / 100, `rune at Trading ${trading}`).toBeLessThanOrEqual(price("rune_stone"));
+    }
+  });
+
+  it("every rune costs the same and still drops from level 14", async () => {
+    const { itemLevel } = await import("@/content/loot");
+    for (const l of LETTERS) {
+      expect(ITEMS[runeKey(l) as ItemKey].price).toBe(ITEMS.rune_a.price);
+      expect(itemLevel(runeKey(l) as ItemKey)).toBe(14);
+    }
+  });
+
+  it("a signature adds nothing to the pawnshop price", async () => {
+    const { gearPawnPrice } = await import("@/server/game/city");
+    for (const sig of SIGNATURES)
+      for (const power of [1, 7, 250, 999]) expect(gearPawnPrice({ power: boosted(power, sig), signature: sig.word }, 0)).toBe(gearPawnPrice({ power }, 0));
+  });
+});
+
+import { CITY } from "@/content/city";
+import type { ItemKey } from "@/content/items";
+import { JEWELS } from "@/content/jewels";
+import { RUNECRAFT, runeKey } from "@/content/runes";

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RING, RING_WAYS, bossStep, inRing } from "@/content/arena";
 import { atGate as gateCheck } from "@/content/arena";
+import { ringCoords } from "@/server/game/world";
 
 describe("the Proving Grounds field", () => {
   it("is size × size with the gate inside", () => {
@@ -9,6 +10,13 @@ describe("the Proving Grounds field", () => {
     expect(inRing(0, 5)).toBe(false);
     expect(inRing(5, RING.size + 1)).toBe(false);
     expect(inRing(RING.gate.x, RING.gate.y)).toBe(true);
+  });
+
+  it("cells are written like the world map, from the middle of the field", () => {
+    expect(ringCoords(10, 10)).toBe("0N / 0E");
+    expect(ringCoords(12, 3)).toBe("7S / 2E");
+    expect(ringCoords(RING.gate.x, RING.gate.y)).toBe("9S / 0E");
+    expect(ringCoords(1, RING.size)).toBe("10N / 9W");
   });
 
   it("the Champion walks one cell and never leaves the field", () => {

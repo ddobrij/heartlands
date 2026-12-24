@@ -1,6 +1,7 @@
 import "server-only";
 import { currentTask, TUTORIAL, type TutorialEvent } from "@/content/tutorial";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { loadAction } from "./load";
 import { loadView } from "./view";
@@ -31,6 +32,7 @@ export async function progressTutorial(characterId: string, event: TutorialEvent
     return true;
   });
   if (!done) return [];
+  countGold(["earned", "guide", task.reward.gold]);
 
   const lines = [`Task done: ${task.title}! Reward: ${task.reward.gold} gold${task.reward.items ? " and a gift in your bag" : ""}.`];
   const next = currentTask(fresh.tutorialStep + 1);

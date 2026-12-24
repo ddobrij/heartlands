@@ -352,7 +352,7 @@ function Artifacts({ c, busy, run, here }: Room) {
               ) : (
                 <>
                   <div className="flex flex-col gap-1.5 border-t border-violet-900/70 pt-3">
-                    <p className="text-sm text-zinc-300">{`${JEWELS.artifactsToCombine} alike melt into a random new one, up to level ${top}.`}</p>
+                    <p className="text-sm text-zinc-300">{`${JEWELS.artifactsToCombine} alike melt into a random new one worth about as much (${JEWELS.meltProfit}% more on average), up to level ${top}.`}</p>
                     <Do disabled={busy || melts === 0} onClick={() => run("art", { action: "combine_artifacts", item: cur.key, times: melts })}>
                       {melts === 0 ? `To melt, choose ${JEWELS.artifactsToCombine} or more` : `Melt ${melts * JEWELS.artifactsToCombine}, get ${melts}`}
                     </Do>

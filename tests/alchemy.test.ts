@@ -26,7 +26,8 @@ describe("alchemy", () => {
     expect(r.poison).toBe(0);
     expect(brewResult({ hemlock: 1, yarrow: 1 }).poison).toBe(5);
     expect(elixirName(r.stats)).toBe("Elixir [Life 308 · Mana 200 · Stamina 16]");
-    expect(elixirPrice(r.stats)).toBe(262);
+    expect(elixirPrice(r.stats)).toBe(78);
+    expect(elixirPrice(r.stats, 100)).toBe(157);
   });
 
   it("more ingredients: harder brew, faster skill", () => {

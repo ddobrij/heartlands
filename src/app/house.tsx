@@ -95,12 +95,14 @@ export function HousePanel({
   busy,
   act,
   inside,
+  messages,
   onEnter,
 }: {
   c: CharacterView;
   busy: boolean;
   act: ActFn;
   inside: boolean;
+  messages: ReactNode;
   onEnter: () => void;
 }) {
   const onPlot = c.inCity && !c.insideMine && isHousePlot(cityOf(c), c.x, c.y);
@@ -150,6 +152,8 @@ export function HousePanel({
           gear: (gearId) => doAct({ action: "put_gear", gearId }),
           elixir: (id, quantity) => doAct({ id, quantity, action: "put_elixir" }),
         }}
+        many={(toBag, things) => doAct({ action: toBag ? "take_many" : "put_many", things })}
+        answer={messages}
         bagFooter={
           <>
             {c.items.length > 0 && (

@@ -70,3 +70,9 @@ export const titleWord = (w: string) => w.toLowerCase().replace(/\b\w/g, (c) => 
 
 /** The piece's power after the boost. */
 export const boosted = (power: number, sig: Signature) => Math.round((power * (100 + sig.boost)) / 100);
+
+/** The piece's power without its signature's boost. */
+export function unsignedPower(piece: { power: number; signature?: string | null }) {
+  const sig = signatureOf(piece.signature);
+  return sig ? Math.round((piece.power * 100) / (100 + sig.boost)) : piece.power;
+}

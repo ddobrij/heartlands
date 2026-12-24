@@ -32,6 +32,8 @@ export const BOSS = {
 export const RING = {
   size: 20,
   gate: { x: 10, y: 1 },
+  /** Shown as [0N / 0E]; the side is even, so this is the cell just south-west of the exact middle. */
+  centre: { x: 10, y: 10 },
   moveSeconds: 10,
   strikeSeconds: 10,
 };

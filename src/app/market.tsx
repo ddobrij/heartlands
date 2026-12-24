@@ -60,7 +60,8 @@ export function Market({ c, busy, act, messages }: Props) {
       words="Striped awnings, lanterns, a dozen voices at once. Heroes sell to heroes here."
       skills={[
         ["Your gold", <Coins key="gold" gold={c.gold} />],
-        ["On your stall", `${mine.length} / ${CITY.maxLotsPerSeller}`],
+        ["On your stall", mine.length],
+        ["Trading", c.skills.trading],
       ]}
     >
       <Tabs
@@ -91,6 +92,19 @@ type Sort = "new" | "cheap" | "dear";
 /** Search and order appear once there is something to look through. */
 const MANY = 6;
 
+/** A long list opens in steps, so that a phone never draws hundreds of lots at once. */
+const STEP = 30;
+const STALL_STEP = 10;
+
+function More({ left, onClick }: { left: number; onClick: () => void }) {
+  if (left <= 0) return null;
+  return (
+    <div className="flex justify-center">
+      <Small onClick={onClick}>{`Show more (${left})`}</Small>
+    </div>
+  );
+}
+
 function Stalls({ c, busy, lots, send, here, setAt }: Room) {
   const goods = lots.filter((l) => !l.mine);
   const filter = useKindFilter();
@@ -102,6 +116,7 @@ function Stalls({ c, busy, lots, send, here, setAt }: Room) {
   const [about, setAbout] = useState(false);
   /** The lot of the last purchase: its answer moves to the top once the lot is sold out. */
   const [last, setLast] = useState<string | null>(null);
+  const [limit, setLimit] = useState(STEP);
 
   const shown = filter.keep(goods, kindOf).filter((l) => matches(nameOf(l), search));
   if (sort !== "new") shown.sort((a, b) => (sort === "cheap" ? a.price - b.price : b.price - a.price));
@@ -124,7 +139,7 @@ function Stalls({ c, busy, lots, send, here, setAt }: Room) {
       {goods.length === 0 && <Empty>Nobody is selling anything yet.</Empty>}
       {goods.length > 0 && shown.length === 0 && <Empty>Nothing with that name.</Empty>}
       <div className="flex flex-col gap-2">
-        {shown.map((l) => {
+        {shown.slice(0, limit).map((l) => {
           const isOpen = open === l.id;
           const icon = iconOf(l);
           // No more than the purse pays for and the bag has room for.
@@ -196,6 +211,7 @@ function Stalls({ c, busy, lots, send, here, setAt }: Room) {
           );
         })}
       </div>
+      <More left={shown.length - limit} onClick={() => setLimit(limit + STEP)} />
     </section>
   );
 }
@@ -209,7 +225,7 @@ function YourStall({ c, busy, lots, send, here, setAt }: Room) {
   const [about, setAbout] = useState(false);
   const own = goods.find((g) => g.id === picked) ?? null;
   const count = own ? Math.min(n, own.quantity) : 0;
-  const full = mine.length >= CITY.maxLotsPerSeller;
+  const [limit, setLimit] = useState(STALL_STEP);
   const each = Number(price);
   // Gear is never the same twice, so only stacks are compared with the neighbours.
   const rivals = own && !own.gear ? lots.filter((l) => !l.mine && !l.gear && l.name === own.name).map((l) => l.price) : [];
@@ -222,7 +238,7 @@ function YourStall({ c, busy, lots, send, here, setAt }: Room) {
         <Empty>Your stall is empty. Choose a thing below.</Empty>
       ) : (
         <div className="flex flex-col gap-2">
-          {mine.map((l) => {
+          {mine.slice(0, limit).map((l) => {
             const icon = iconOf(l);
             return (
               <div key={l.id} className="flex items-center gap-3 rounded-xl border border-indigo-900/60 bg-zinc-950/40 px-3 py-2">
@@ -249,29 +265,26 @@ function YourStall({ c, busy, lots, send, here, setAt }: Room) {
               </div>
             );
           })}
+          <More left={mine.length - limit} onClick={() => setLimit(limit + STALL_STEP)} />
         </div>
       )}
       {here("stall")}
 
-      <Heading title="Put on sale" note={full ? undefined : "Tap a thing, name your price, and it goes on the stall."} />
-      {full ? (
-        <Empty>No room on the stall: take something back or wait for a buyer.</Empty>
-      ) : (
-        <OwnTray
-          goods={goods}
-          picked={own?.id ?? null}
-          taken={count}
-          onPick={(id) => {
-            const next = id === own?.id ? null : goods.find((g) => g.id === id);
-            setPicked(next?.id ?? null);
-            setN(next?.quantity ?? 1);
-            setPrice("");
-            setAbout(false);
-            setAt(null);
-          }}
-        />
-      )}
-      {!full && own && (
+      <Heading title="Put on sale" note="Tap a thing, name your price, and it goes on the stall." />
+      <OwnTray
+        goods={goods}
+        picked={own?.id ?? null}
+        taken={count}
+        onPick={(id) => {
+          const next = id === own?.id ? null : goods.find((g) => g.id === id);
+          setPicked(next?.id ?? null);
+          setN(next?.quantity ?? 1);
+          setPrice("");
+          setAbout(false);
+          setAt(null);
+        }}
+      />
+      {own && (
         <Bench awake>
           <OwnInHand own={own} c={c} about={about} setAbout={setAbout} />
           <Part>

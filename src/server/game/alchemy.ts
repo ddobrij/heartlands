@@ -64,9 +64,10 @@ export function elixirName(e: ElixirStats & { poison?: number }) {
   return `Elixir [${parts.join(" · ")}]`;
 }
 
-/** What the pawnshop pays for one elixir. */
-export function elixirPrice(e: ElixirStats & { poison?: number }) {
-  return Math.max(1, Math.floor((ELIXIR_PARTS.reduce((s, p) => s + e[p], 0) + (e.poison ?? 0)) * ALCHEMY.goldPerPoint));
+/** What the pawnshop pays for one elixir or vial: like for everything else, Trading adds its percent. */
+export function elixirPrice(e: ElixirStats & { poison?: number }, trading = 0) {
+  const gold = ELIXIR_PARTS.reduce((s, p) => s + e[p], 0) * ALCHEMY.goldPerPoint + (e.poison ?? 0) * ALCHEMY.goldPerPoison;
+  return Math.max(1, Math.floor(gold * (1 + trading / 100)));
 }
 
 /** What drinking does: new health, mana, stamina and buffs. */

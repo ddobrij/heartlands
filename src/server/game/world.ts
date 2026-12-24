@@ -24,7 +24,7 @@ import type { MineKey } from "@/content/gathering";
 import { TRADER_GROUPS, traderAt } from "@/content/quests";
 import { CLASSES, MASTERIES, UNBINDER, classTrainerAt } from "@/content/classes";
 import { LANDMARKS } from "@/content/ahead";
-import { ARENA } from "@/content/arena";
+import { ARENA, RING } from "@/content/arena";
 import { CASTLES, castleAt, type CastleKey } from "@/content/castles";
 import { isHousePlot } from "@/content/houses";
 import { CITY_MONSTERS, type MonsterKey } from "@/content/monsters";
@@ -304,6 +304,9 @@ export function exits(pos: Pos) {
 export function formatCoords(x: number, y: number) {
   return `${Math.abs(y)}${y >= 0 ? "N" : "S"} / ${Math.abs(x)}${x >= 0 ? "E" : "W"}`;
 }
+
+/** A cell of the Proving Grounds field, written like the world map: counted from the middle of the field. */
+export const ringCoords = (x: number, y: number) => formatCoords(x - RING.centre.x, y - RING.centre.y);
 
 /** What grows back around the hero, in seconds: the herbs and the tree underfoot (0 = ready), and every felled tree on the small map. */
 export type Regrow = { herbs: number; wood: number; felled: { x: number; y: number; seconds: number }[] };

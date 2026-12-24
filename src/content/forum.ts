@@ -25,4 +25,4 @@ export const TALK_LIMITS = {
 };
 
 /** The one hero (by lowercase name) who gets a red mark when others post on the forum. */
-export const FORUM_WATCHER = "imhustlemaleikum";
+export const FORUM_WATCHER = "your_hero_name";

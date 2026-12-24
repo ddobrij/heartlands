@@ -3,6 +3,7 @@ import { guildDay, guildTasks, taskText } from "@/content/guild";
 import { ITEMS } from "@/content/items";
 import { CITY_DEFS, isCityKey } from "@/content/world";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { addExperience } from "./character";
 import { NotEnough, giveItems, saveCharacter, takeItems, BagFull } from "./inventory";
@@ -51,7 +52,7 @@ export async function guild(request: Request) {
     if (p.levelsGained > 0) log.push(`Level up! You are now level ${p.level}. +${p.levelsGained * 5} stat points.`);
     // Keep only today's finished ids.
     const done = [...character.guildDone.filter((id) => id.startsWith(day)), current.id];
-    return save(character, { guildTask: null, guildDone: done, xp: p.xp, level: p.level, statPoints: p.statPoints, gold: { increment: current.gold } }, take, give, log);
+    return save(character, { guildTask: null, guildDone: done, xp: p.xp, level: p.level, statPoints: p.statPoints, gold: { increment: current.gold } }, take, give, log, current.gold);
   }
   return jsonError("Unknown action.", 400);
 }
@@ -62,6 +63,7 @@ async function save(
   take: Record<string, number>,
   give: Record<string, number>,
   log: string[],
+  earned = 0,
 ) {
   try {
     await db.$transaction(async (tx) => {
@@ -75,5 +77,6 @@ async function save(
     if (err instanceof NotEnough) return jsonError(`You do not have enough ${err.message}.`, 400);
     throw err;
   }
+  countGold(["earned", "guild", earned]);
   return Response.json({ character: await loadView(character.id), log });
 }

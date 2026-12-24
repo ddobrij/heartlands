@@ -3,6 +3,7 @@ import { heroSpellPower } from "./smithing";
 import { CLAN, clanRoom, clanScore, cleanClanName, cleanClanTag, isLeader, mayInvite, mayKick, rankOf, type ClanRank } from "@/content/clans";
 import { SPELLS, knownSpells, type SpellDef, type SpellKey } from "@/content/spells";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { auraNow } from "./auras";
@@ -171,6 +172,7 @@ export async function clanAction(request: Request) {
       await saveCharacter(tx, me, { gold: { decrement: CLAN.foundPrice }, clanId: clan.id, clanRank: "leader" });
       await tx.clanInvite.deleteMany({ where: { characterId: me.id } });
       await tx.clanRequest.deleteMany({ where: { characterId: me.id } });
+      countGold(["spent", "clan_founding", CLAN.foundPrice]);
       return [`You found the clan [${clan.tag}] ${clan.name}. You are its leader.`];
     });
   }
@@ -354,6 +356,7 @@ export async function clanAction(request: Request) {
     return run(me.id, async (tx) => {
       await saveCharacter(tx, me, { gold: { decrement: gold } });
       await tx.clan.update({ where: { id: clanId }, data: { treasury: { increment: gold } } });
+      countGold(["passed", "clan_treasury", gold]);
       return [`You put ${gold} gold into the clan treasury.`];
     });
   }

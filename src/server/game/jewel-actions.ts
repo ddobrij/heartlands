@@ -160,7 +160,7 @@ export async function jeweller(request: Request) {
     const grown: string[] = [];
     const skill = grower(character, "jewelcraft", "Jewelcraft", grown);
     for (let i = 0; i < tries; i++) {
-      add(give, meltArtifacts(skill.skill(), lucky));
+      add(give, meltArtifacts(item, skill.skill(), serverRng));
       skill.grow();
     }
     take = { [item]: JEWELS.artifactsToCombine * tries };

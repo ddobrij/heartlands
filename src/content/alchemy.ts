@@ -19,8 +19,10 @@ export const ALCHEMY = {
   skillUpMax: 100,
   /** A poisonous herb in the pot explodes: damage = poison × this (never below 1 health). */
   blastFactor: 2,
-  /** The pawnshop pays this much gold per point of an elixir. */
-  goldPerPoint: 0.5,
+  /** The pawnshop pays this much gold per point of an elixir, and per point of a vial's poison, before the Trading bonus:
+   *  a few percent over the herbs at the best chance (tests/craft-prices.test.ts). */
+  goldPerPoint: 0.15,
+  goldPerPoison: 0.23,
   /** Attack and defense from elixirs last for one fight and stack up to this. */
   maxBuff: 500,
   /** Poison vials: brewed from poisonous herbs only (power adds up), thrown in a fight. */

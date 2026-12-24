@@ -456,6 +456,7 @@ export function GameScreen({
               busy={busy}
               act={act}
               inside={inside}
+              messages={messages}
               onEnter={() => setHouseAt(`${c.city}:${c.x}:${c.y}`)}
             />
           )}

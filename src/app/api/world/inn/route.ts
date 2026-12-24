@@ -2,6 +2,7 @@ import { hpNow } from "@/server/game/character-view";
 import { INN_PRICE } from "@/content/world";
 import { atBuilding } from "@/server/game/world";
 import { db } from "@/server/db/client";
+import { countGold } from "@/server/game/gold-count";
 import { jsonError } from "@/server/auth/request";
 import { loadView } from "@/server/game/view";
 import { loadAction } from "@/server/game/load";
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
     },
   });
   if (updated.count !== 1) return jsonError("Please try again.", 409);
+
+  countGold(["spent", "inn", INN_PRICE]);
 
   return Response.json({ character: await loadView(character.id, now) });
 }

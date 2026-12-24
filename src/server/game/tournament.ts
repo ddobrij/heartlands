@@ -2,6 +2,7 @@ import "server-only";
 import { ARENA, CRIER, DUEL, TOURNAMENT, nextTournament, prizes, tierOf } from "@/content/arena";
 import { ITEMS } from "@/content/items";
 import { db } from "@/server/db/client";
+import { countGold } from "./gold-count";
 import { duel } from "./duel";
 import { duelist } from "./arena-actions";
 import { serverRng } from "./rng";
@@ -34,6 +35,8 @@ async function runTournament(id: string) {
   const notes = new Map<string, string>();
   const places = new Map<string, number>();
   const winners: string[] = [];
+  let fees = 0;
+  let paid = 0;
 
   TOURNAMENT.tiers.forEach((tier, i) => {
     const group = entries.filter((e) => e.tier === i);
@@ -60,10 +63,12 @@ async function runTournament(id: string) {
           : `Round ${b.round}: ${name(b.winner)} beats ${name(b.winner === b.a ? b.b : b.a)} in ${b.rounds} rounds.`,
       );
     }
+    fees += pot - tier.prize;
     const money = prizes(pot, [...result.places.values()]);
     for (const [cid, place] of result.places) {
       places.set(cid, place);
       gold.set(cid, money.get(place) ?? 0);
+      paid += money.get(place) ?? 0;
       if (place === 1) winners.push(cid);
     }
     const podium = [...result.places.entries()].sort((x, y) => x[1] - y[1]);
@@ -91,6 +96,8 @@ async function runTournament(id: string) {
     for (const cid of winners) await giveItems(tx, cid, { [TOURNAMENT.trophy]: 1 }, true);
     await tx.tournament.update({ where: { id }, data: { status: "done", log } });
   });
+  // The entrants' own fees go round; the rest of the prizes comes from the game.
+  countGold(["passed", "tournament", Math.min(fees, paid)], ["earned", "tournament", paid - fees]);
   await crierPost(log);
 }
 

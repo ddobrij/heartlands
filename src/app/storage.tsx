@@ -3,10 +3,11 @@
 // A vault or a chest (the bank, a house): two tabs, "what is kept here" and "what you carry", each one
 // list where every thing shows its level and what it gives at a glance. Tap a row for the full card;
 // the button on the row moves it at once (a whole stack), the card lets you pick how many.
+// Tick several things on the left and a bar at the bottom moves them all together.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CharacterView } from "@/server/game/character-view";
-import { fitsInBag } from "@/content/bag";
+import { fitsInBag, takesPlace } from "@/content/bag";
 import { GEAR, type GearKind } from "@/content/smithing";
 import { GEAR_ICON, itemIcon, type IconRef } from "@/content/icons";
 import { ITEMS, type ItemDef } from "@/content/items";
@@ -30,6 +31,10 @@ export type Mover = {
   gear: (id: string) => Promise<unknown> | unknown;
   elixir: (id: string, quantity: number) => Promise<unknown> | unknown;
 };
+
+/** A ticked thing on its way to the server. */
+export type Ticked = { kind: "item" | "gear" | "elixir"; id: string; quantity: number };
+const TICKED_KIND = { i: "item", g: "gear", e: "elixir" } as const;
 
 type Sort = "kind" | "level" | "name";
 type Side = "kept" | "bag";
@@ -331,6 +336,8 @@ export function Storage({
   putLabel,
   emptyKept,
   messages,
+  many,
+  answer,
   capacity,
   bagFooter,
   defaultSort = "kind",
@@ -350,6 +357,10 @@ export function Storage({
   emptyKept: string;
   /** The answer to the last move; shown over the list once this list has moved something. */
   messages?: ReactNode;
+  /** Moves everything ticked, into the bag or out of it. */
+  many: (toBag: boolean, things: Ticked[]) => Promise<boolean>;
+  /** The same answer for the note at the bottom, after ticked things have moved. */
+  answer: ReactNode;
   /** How full the chest is, when it has a limit. */
   capacity?: { used: number; size: number };
   /** Below the bag list: "put everything", a note about worn gear. */
@@ -366,6 +377,11 @@ export function Storage({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [acted, setActed] = useState(false);
+  /** Ticked rows, in the order they were ticked, with what is typed as "how many". */
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   const matches = useNameMatch();
 
   const shelf = side === "kept" ? kept : bag;
@@ -394,6 +410,51 @@ export function Storage({
     all.filter((l) => (activeKind === "all" || itemKind(l.kindKey) === activeKind) && matches(l.name, q)),
     sort,
   );
+  const byId = new Map(all.map((l) => [l.id, l]));
+  // Things that have left the list in the meantime are no longer ticked.
+  const ticked = Object.entries(picks).flatMap(([id, text]) => {
+    const line = byId.get(id);
+    return line ? [{ line, n: Math.min(line.quantity, Number(text)) }] : [];
+  });
+  const picking = ticked.length > 0;
+  const allTicked = shown.length > 0 && shown.every((l) => l.id in picks);
+  const count = ticked.reduce((a, t) => a + t.n, 0);
+  const free = side === "kept" ? Math.max(0, c.bag.size - c.bag.used) : capacity ? Math.max(0, capacity.size - capacity.used) : Infinity;
+  // Into the bag: elixirs go to the first-aid kit and arrows to the quiver, neither takes a place.
+  const needs = ticked.reduce((a, { line, n }) => a + (side === "kept" && (line.id.startsWith("e:") || !takesPlace(line.kindKey)) ? 0 : n), 0);
+  const over = Math.max(0, needs - free);
+
+  function tick(l: Line) {
+    setOpen(null);
+    setToast(false);
+    setPicks((prev) => {
+      const next = { ...prev };
+      if (l.id in next) delete next[l.id];
+      else next[l.id] = String(l.quantity);
+      return next;
+    });
+  }
+  function tickAll() {
+    setOpen(null);
+    setToast(false);
+    setPicks((prev) => {
+      const next = { ...prev };
+      for (const l of shown) {
+        if (allTicked) delete next[l.id];
+        else next[l.id] ??= String(l.quantity);
+      }
+      return next;
+    });
+  }
+  async function moveTicked() {
+    setActed(false);
+    const things = ticked.filter((t) => t.n > 0).map(({ line, n }) => ({ kind: TICKED_KIND[line.id[0] as "i" | "g" | "e"], id: line.id.slice(2), quantity: n }));
+    if (await many(side === "kept", things)) setPicks({});
+    clearTimeout(toastTimer.current);
+    setToast(true);
+    toastTimer.current = setTimeout(() => setToast(false), 8000);
+  }
+
   const pieces = (s: Shelf) => s.items.reduce((a, i) => a + i.quantity, 0) + s.gear.length + s.elixirs.reduce((a, e) => a + e.quantity, 0);
 
   const tab = (s: Side, icon: string, label: string, count: number, total: number) => (
@@ -405,6 +466,8 @@ export function Storage({
         setSide(s);
         setOpen(null);
         setKind("all");
+        setPicks({});
+        setToast(false);
       }}
       className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition ${
         side === s ? "bg-amber-900/50 text-amber-100 shadow-inner ring-1 ring-amber-500/60" : "text-zinc-400 hover:text-zinc-200"
@@ -419,9 +482,9 @@ export function Storage({
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${picking ? "pb-28" : ""}`}>
       {/* The house chest and the bank vault can grow long: a ↓ key jumps to the end, then ↑ back to the top. */}
-      <ScrollDown />
+      {!toast && <ScrollDown lift={picking ? (over > 0 ? 124 : 100) : 0} />}
       <div className="flex gap-1 rounded-xl border border-zinc-800 bg-zinc-900/60 p-1" role="tablist">
         {tab("kept", "🗄", keptTitle, keptCount, pieces(kept))}
         {tab("bag", "🎒", "In the bag", bagCount, pieces(bag))}
@@ -470,33 +533,62 @@ export function Storage({
         <p className="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-zinc-500">Nothing with that name.</p>
       ) : (
         <div className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 bg-zinc-900/60 px-2 text-sm text-zinc-300">
+            <span className="flex w-7 shrink-0 justify-center">
+              <input type="checkbox" className="h-5 w-5 cursor-pointer accent-sky-500" checked={allTicked} onChange={tickAll} />
+            </span>
+            <span>Select all</span>
+            {!picking && <span className="ml-auto text-right text-xs text-zinc-500">Tick what you need</span>}
+          </label>
           {shown.map((l) => {
-            const isOpen = open === l.id;
-            const toggle = () => setOpen(isOpen ? null : l.id);
+            const isPicked = l.id in picks;
+            const isOpen = open === l.id && !picking;
+            // Once something is ticked, a tap anywhere on a row ticks it too.
+            const toggle = () => (picking ? tick(l) : setOpen(isOpen ? null : l.id));
             return (
-              <div key={l.id} className={`${isOpen ? "bg-zinc-800/30" : ""} ${l.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
+              <div key={l.id} className={`${isPicked ? "bg-sky-950/50" : isOpen ? "bg-zinc-800/30" : ""} ${l.broken ? "border-l-2 border-l-rose-500/70" : ""}`}>
                 <div
                   role="button"
                   tabIndex={0}
-                  aria-expanded={isOpen}
+                  aria-expanded={picking ? undefined : isOpen}
                   onClick={toggle}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       toggle();
                     }
                   }}
-                  className="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/30"
+                  className="flex cursor-pointer items-center gap-1.5 px-2 py-1.5 hover:bg-zinc-800/30"
                 >
+                  {/* The whole left edge of the row is the tick, easy to hit with a thumb. */}
+                  <label className="-my-1.5 flex w-7 shrink-0 cursor-pointer items-center justify-center self-stretch" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" aria-label={`Select ${l.name}`} className="h-5 w-5 cursor-pointer accent-sky-500" checked={isPicked} onChange={() => tick(l)} />
+                  </label>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-800/80">
                     {l.icon === "elixir" ? <span aria-hidden>🧪</span> : l.icon === "vial" ? <span aria-hidden>☠</span> : <Icon name={l.icon.name} size="1.25em" className={l.icon.tint} />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate text-sm font-semibold leading-tight ${l.color ?? ""}`}>{l.name}</p>
+                    {/* Two lines if need be: on a phone the ores must be told apart. */}
+                    <p className={`line-clamp-2 text-sm font-semibold leading-tight ${l.color ?? ""}`}>{l.name}</p>
                     <p className="truncate text-[11px] leading-snug text-zinc-500">{l.facts}</p>
                   </div>
-                  {l.quantity > 1 && <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-400">×{l.quantity}</span>}
-                  <button
+                  {isPicked && l.quantity > 1 && (
+                    <input
+                      inputMode="numeric"
+                      aria-label="How many"
+                      className="h-9 w-16 shrink-0 rounded-md border border-sky-600 bg-zinc-950 px-1 text-center text-base font-bold tabular-nums text-zinc-100 focus:border-sky-400 focus:outline-none"
+                      value={picks[l.id]}
+                      onClick={(e) => e.stopPropagation()}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, "").slice(0, 7);
+                        setPicks((prev) => ({ ...prev, [l.id]: v && String(Math.min(l.quantity, Number(v))) }));
+                      }}
+                    />
+                  )}
+                  {l.quantity > 1 && <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-400">{isPicked ? `/ ${l.quantity}` : `×${l.quantity}`}</span>}
+                  {!picking && <button
                     type="button"
                     disabled={busy}
                     onClick={(e) => {
@@ -507,10 +599,12 @@ export function Storage({
                     className="h-8 shrink-0 rounded-md border border-sky-600/70 bg-sky-950/60 px-2.5 text-xs font-semibold text-sky-200 transition hover:border-sky-400 active:scale-95 disabled:opacity-40"
                   >
                     {side === "kept" ? "⬆" : "⬇"} <span>{action}</span>
-                  </button>
-                  <span aria-hidden className="shrink-0 text-xs text-zinc-600">
-                    {isOpen ? "▴" : "▾"}
-                  </span>
+                  </button>}
+                  {!picking && (
+                    <span aria-hidden className="shrink-0 text-xs text-zinc-600">
+                      {isOpen ? "▴" : "▾"}
+                    </span>
+                  )}
                 </div>
                 {isOpen && (
                   <div className="flex flex-col gap-1.5 px-2.5 pb-2.5">
@@ -525,6 +619,39 @@ export function Storage({
       )}
       {side === "bag" && bagFooter}
       {all.length > 0 && <p className="text-[11px] text-zinc-600">The button on a row moves the whole stack. Tap a row for everything about the thing and to choose how many.</p>}
+
+      {picking && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-700 bg-zinc-950/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_20px_rgba(0,0,0,0.35)] backdrop-blur">
+          <div className="mx-auto flex max-w-xl flex-col gap-2 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-zinc-300">{`Picked: ${ticked.length}`}</span>
+              {free !== Infinity && <span className={over > 0 ? "font-semibold text-amber-300" : "text-zinc-500"}>{side === "kept" ? `Free in the bag: ${free}` : `Free in the chest: ${free}`}</span>}
+            </div>
+            {over > 0 && <p className="text-xs text-amber-300">{`No room for ${over}: the rest will stay where it is.`}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setPicks({})} className="min-h-11 shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 px-4 font-semibold text-zinc-300 hover:border-zinc-500">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy || count - over < 1}
+                onClick={() => void moveTicked()}
+                className="min-h-11 flex-1 rounded-lg border border-emerald-600/70 bg-emerald-950/60 px-3 text-base font-semibold text-emerald-200 transition hover:border-emerald-400 active:scale-95 disabled:opacity-40"
+              >
+                {side === "kept" ? "⬆" : "⬇"} <span>{action}</span> <span>{`×${count - over}`}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {toast && (
+        <div role="status" className="fixed inset-x-3 z-40 mx-auto max-w-xl rounded-xl border border-amber-700/60 bg-zinc-950/95 p-3 pr-9 text-sm shadow-lg backdrop-blur" style={{ bottom: picking ? 128 : 16 }}>
+          {answer}
+          <button type="button" aria-label="Close" onClick={() => setToast(false)} className="absolute right-2 top-1.5 px-1 text-lg text-zinc-500 hover:text-zinc-200">
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }
