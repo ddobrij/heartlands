@@ -158,6 +158,11 @@ describe("one-of-a-kind gear", () => {
     expect(gearBonus([{ ...gloves, equipped: false }])).toMatchObject({ attack: 0, life: 0, xp: 0 });
     expect(gearBonus([{ ...gloves, durability: 0 }])).toMatchObject({ life: 0, xp: 0 });
   });
+  it("Poison on worn boots adds to the hero's poison", () => {
+    const boots = { ...worn("boots", 250), bonus: { xp: 100, poison: 200 } };
+    expect(gearBonus([boots])).toMatchObject({ agility: 250, xp: 100, poison: 200 });
+    expect(gearBonus([{ ...boots, equipped: false }])).toMatchObject({ poison: 0 });
+  });
   it("Energy on a worn piece makes spells stronger, like the hero's own Energy", () => {
     const shield = { ...worn("shield", 250), bonus: { xp: 100, energy: 200 } };
     const hero = { energy: 10, heroClass: null, mastery: null };
