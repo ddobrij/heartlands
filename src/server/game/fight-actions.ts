@@ -1,5 +1,5 @@
 
-import { auraNow, castPoison, summonOf } from "./auras";
+import { auraNow, castPoison, summonOf, testCastMark } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
 import { bagRoom, fitLoot } from "./inventory";
@@ -456,7 +456,9 @@ export async function cast(request: Request) {
   const power = heroSpellPower(character, auraNow(character, now)?.magic ?? 0);
   if (s.kind === "aura") {
     // Health is saved first, so a new aura (Regeneration) never counts for the time before it.
-    spend = { ...(spend as object), hp: hp.value, hpUpdatedAt: hp.updatedAt, aura: key, auraUntil: new Date(now.getTime() + (s.minutes ?? 0) * 60_000) };
+    const auraUntil = new Date(now.getTime() + (s.minutes ?? 0) * 60_000);
+    const mark = testCastMark(character, key, auraUntil);
+    spend = { ...(spend as object), hp: hp.value, hpUpdatedAt: hp.updatedAt, aura: key, auraUntil, ...(mark ? { quests: { push: mark } } : {}) };
   }
 
   const fight = character.fight;

@@ -423,63 +423,181 @@ export type PortraitFx = "fog" | "rain" | "lightning" | "fireflies" | "embers" |
 /**
  * Painted portraits in public/trainers/<key>.webp (about 3:4). A trainer
  * without one gets the drawn portrait instead. Add a key here when its picture is in.
- * glows: where magic shines (a staff crystal, a hand); fx: what moves over the picture.
+ * glows: where magic shines (a staff crystal, a hand); fx: what moves over the picture;
+ * faceX, faceY: where the face is (% of the width and height; faceY only when it is not near the top), for the small close-up shown before the trial is won; the middle if not given;
+ * glow: the light's colour when the picture needs another than the trainer's own.
  */
-export const TRAINER_IMAGES: Partial<Record<TrainerKey, { src: string; glows: Glow[]; fx: PortraitFx[] }>> = {
+export const TRAINER_IMAGES: Partial<Record<TrainerKey, { src: string; glows: Glow[]; fx: PortraitFx[]; faceX?: number; faceY?: number; glow?: string }>> = {
   grovekeeper: {
-    src: "/trainers/grovekeeper.webp",
+    src: "/trainers/grovekeeper-2.webp",
+    // The living leaves on his staff and the mistletoe at his belt.
     glows: [
-      { x: 28, y: 28, r: 9 },
-      { x: 60, y: 68, r: 8 },
+      { x: 22, y: 14, r: 7 },
+      { x: 52, y: 53, r: 6 },
     ],
     fx: ["fog", "fireflies"],
+    glow: "#bef264",
   },
   spellweaver: {
-    src: "/trainers/spellweaver.webp",
-    glows: [
-      { x: 23, y: 19, r: 9 },
-      { x: 74, y: 33, r: 8 },
-    ],
-    fx: ["rain", "lightning", "fog"],
-  },
-  wildborn: {
-    src: "/trainers/wildborn.webp",
-    glows: [
-      { x: 62, y: 17, r: 7 },
-      { x: 73, y: 56, r: 6 },
-    ],
-    fx: ["snow", "fog", "embers"],
-  },
-  gravecaller: {
-    src: "/trainers/gravecaller.webp",
-    glows: [
-      { x: 21, y: 18, r: 6 },
-      { x: 73, y: 25, r: 8 },
-      { x: 78, y: 84, r: 6 },
-    ],
+    // A new name for a new picture, so nobody keeps seeing the old one from the cache.
+    src: "/trainers/spellweaver-2.webp",
+    // The crystal of his staff.
+    glows: [{ x: 18.5, y: 17.5, r: 10 }],
     fx: ["fog", "souls"],
   },
-  sworn_blade: {
-    src: "/trainers/sworn_blade.webp",
+  wildborn: {
+    src: "/trainers/wildborn-2.webp",
+    // A cold glint on the edge of his axe.
+    glows: [{ x: 43, y: 68.3, r: 3 }],
+    fx: ["snow", "fog"],
+    glow: "#cbd5e1",
+  },
+  gravecaller: {
+    src: "/trainers/gravecaller-2.webp",
+    // The ghost fire in his palm and the eye of the bird skull on his staff.
     glows: [
-      { x: 82, y: 11, r: 5 },
-      { x: 10, y: 43, r: 5 },
+      { x: 74.5, y: 32, r: 10 },
+      { x: 18.5, y: 5.5, r: 2.5 },
     ],
+    fx: ["fog", "souls"],
+    glow: "#86efac",
+  },
+  sworn_blade: {
+    src: "/trainers/sworn_blade-2.webp",
+    // A cold glint on the point of his sword.
+    glows: [{ x: 69, y: 18.7, r: 2.5 }],
     fx: ["fog", "rain"],
+    glow: "#cbd5e1",
   },
   lightwarden: {
-    src: "/trainers/lightwarden.webp",
+    src: "/trainers/lightwarden-2.webp",
+    // The light breaking through the clouds and the golden sun on his shield.
     glows: [
-      { x: 48, y: 26, r: 7 },
-      { x: 72, y: 78, r: 9 },
+      { x: 23, y: 8, r: 13 },
+      { x: 69.5, y: 50.8, r: 6 },
     ],
+    fx: ["fog", "souls"],
+    glow: "#fde68a",
+  },
+  duskwarden: {
+    src: "/trainers/duskwarden.webp",
+    // The black flame in her lantern.
+    glows: [{ x: 22.5, y: 61, r: 9 }],
+    fx: ["fog", "souls"],
+    faceX: 41,
+  },
+  hexlord: {
+    src: "/trainers/hexlord.webp",
+    // The orb of curses above her palm.
+    glows: [{ x: 72.5, y: 31.5, r: 11 }],
+    fx: ["fog", "souls"],
+    faceX: 50,
+  },
+  starseer: {
+    src: "/trainers/starseer.webp",
+    // The crescent moon, and the one star that brightens in her rite.
+    glows: [
+      { x: 15.5, y: 12.5, r: 8 },
+      { x: 83, y: 38, r: 2.5 },
+    ],
+    fx: ["fog", "fireflies"],
+    faceX: 48,
+    faceY: 33,
+  },
+  bonelord: {
+    src: "/trainers/bonelord.webp",
+    // The rider's eyes and his horse's eye, in the pale green of the ghost lights.
+    glows: [
+      { x: 40.5, y: 12, r: 5 },
+      { x: 82.5, y: 23, r: 3 },
+    ],
+    fx: ["fog", "souls"],
+    glow: "#86efac",
+    faceX: 42,
+  },
+  soulbinder: {
+    src: "/trainers/soulbinder.webp",
+    // The caged soul on his chain.
+    glows: [{ x: 84, y: 74.5, r: 10 }],
+    fx: ["fog", "souls"],
+    glow: "#67e8f9",
+    faceX: 41,
+  },
+  pitfighter: {
+    src: "/trainers/pitfighter.webp",
+    // The four torches in the stands.
+    glows: [
+      { x: 0.5, y: 28, r: 6 },
+      { x: 8, y: 26, r: 4 },
+      { x: 71, y: 27.5, r: 5 },
+      { x: 99, y: 24, r: 7 },
+    ],
+    fx: ["fog", "embers"],
+    glow: "#fb923c",
+    faceX: 47,
+  },
+  spiritcaller: {
+    src: "/trainers/spiritcaller.webp",
+    // The campfire, and the eye of the wolf spirit in its smoke.
+    glows: [
+      { x: 77, y: 84, r: 11 },
+      { x: 61, y: 11, r: 2.5 },
+    ],
+    fx: ["fog", "embers"],
+    glow: "#fb923c",
+    faceX: 37.5,
+    faceY: 32,
+  },
+  pathfinder: {
+    src: "/trainers/pathfinder.webp",
+    // The beast's tracks in the mud.
+    glows: [
+      { x: 55.5, y: 77, r: 3 },
+      { x: 49.5, y: 83.5, r: 3 },
+      { x: 64, y: 84.5, r: 3 },
+    ],
+    fx: ["fog", "fireflies"],
+    glow: "#bef264",
+    faceX: 57,
+    faceY: 23,
+  },
+  stormcaller: {
+    src: "/trainers/stormcaller.webp",
+    // The lightning caught on the tip of her staff.
+    glows: [{ x: 28, y: 30.5, r: 9 }],
+    fx: ["fog", "rain", "lightning"],
+    glow: "#93c5fd",
+    faceX: 53,
+    faceY: 35,
+  },
+  nightblade: {
+    src: "/trainers/nightblade.webp",
+    // The full moon: white, not the red of his own magic.
+    glows: [{ x: 78, y: 7, r: 9 }],
     fx: ["fog", "rain"],
+    glow: "#dbeafe",
+    faceX: 47.5,
+  },
+  ironknight: {
+    src: "/trainers/ironknight.webp",
+    // The faded cross on his shield.
+    glows: [{ x: 28, y: 50, r: 9 }],
+    fx: ["fog", "rain"],
+    faceX: 50.5,
+  },
+  truthseeker: {
+    src: "/trainers/truthseeker.webp",
+    // The white holy fire in the brazier.
+    glows: [{ x: 11.5, y: 47, r: 10 }],
+    fx: ["fog", "souls"],
+    faceX: 51,
   },
   unbinder: {
-    src: "/trainers/unbinder.webp",
+    src: "/trainers/unbinder-2.webp",
+    // The lantern and the letters fading off the page of his book.
     glows: [
-      { x: 90, y: 62, r: 6 },
-      { x: 62, y: 69, r: 7 },
+      { x: 67.7, y: 67, r: 6 },
+      { x: 28.5, y: 34, r: 5 },
     ],
     fx: ["fog"],
   },

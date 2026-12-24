@@ -3,9 +3,9 @@
 .root {
   --mx: 0;
   --my: 0;
-  --night: #0b0c10;
-  --bone: #efe3d0;
-  --ash: #b9aa98;
+  --night: #090a0e;
+  --bone: #e6e4de;
+  --ash: #a3a8b2;
   --ember: #f0924a;
   position: fixed;
   inset: 0;
@@ -31,13 +31,13 @@
   position: absolute;
   /* The whole picture (16:10), always wider than the screen; --castle is its place across the screen, --shift moves it up or down. */
   --wide: max(120vw, 172svh);
-  --castle: 59%;
+  --castle: 50%;
   width: var(--wide);
   height: calc(var(--wide) / 1.6);
   left: calc(var(--castle) - var(--wide) * 0.508);
   top: 0;
   margin-top: calc(var(--wide) / 1.6 * var(--shift, -0.16));
-  background: url("/welcome/valley.webp") center / 100% 100%, linear-gradient(#2b2324, #8a5233 45%, #14161b);
+  background: url("/welcome/valley-night.webp") center / 100% 100%, linear-gradient(#1a1d24, #4b515e 45%, #101217);
   transform: translate(calc(var(--mx) * -5px), calc(var(--my) * -3px));
   animation: dawn 1.6s ease-out both;
 }
@@ -54,8 +54,8 @@
   position: absolute;
   inset: 42% -30% 0;
   background:
-    radial-gradient(ellipse 45% 38% at 30% 45%, rgba(214, 138, 88, 0.34), transparent 70%),
-    radial-gradient(ellipse 50% 34% at 72% 55%, rgba(120, 128, 146, 0.32), transparent 70%);
+    radial-gradient(ellipse 45% 38% at 30% 45%, rgba(150, 162, 184, 0.36), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 72% 55%, rgba(128, 138, 160, 0.34), transparent 70%);
   animation: drift 26s ease-in-out infinite alternate;
 }
 
@@ -80,12 +80,24 @@
   animation: arrive 1.5s cubic-bezier(0.16, 0.8, 0.3, 1) both;
   animation-delay: var(--late);
 }
-.grovekeeper { --near: 5; --late: 0.55s; width: 18%; right: 1%; bottom: 3%; }
-.gravecaller { --near: 5; --late: 0.55s; width: 25.5%; left: 0; bottom: 4%; }
-.spellweaver { --near: 8; --late: 0.4s; width: 27%; right: 14%; bottom: 0; }
-.wildborn { --near: 8; --late: 0.4s; width: 25.5%; left: 18%; bottom: -2%; }
-.lightwarden { --near: 11; --late: 0.25s; width: 29.5%; left: 36%; bottom: -2%; }
-.sworn_blade { --near: 15; --late: 0.1s; width: 25%; left: 48%; bottom: -9%; }
+.grovekeeper { --near: 5; --late: 0.7s; width: 23.5%; right: -6%; bottom: 3%; }
+.gravecaller { --near: 5; --late: 0.7s; width: 23.5%; left: -5%; bottom: 3%; }
+.spellweaver { --near: 8; --late: 0.5s; width: 25.5%; right: 11%; bottom: 0; }
+.wildborn { --near: 8; --late: 0.5s; width: 24%; left: 14%; bottom: -1%; }
+.sworn_blade { --near: 12; --late: 0.3s; width: 25.5%; left: 44%; bottom: -5%; }
+.lightwarden { --near: 14; --late: 0.15s; width: 35.5%; left: 25%; bottom: -8%; }
+
+/* Magic in a hero's hand: it breathes. */
+.light {
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, currentColor, transparent 65%);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  animation: breathe 3.6s 1.6s ease-in-out infinite backwards;
+}
 
 /* The heroes' feet go down into the dark, where the words are. */
 .ground {
@@ -131,11 +143,11 @@
   font-size: clamp(4.25rem, 19vw, min(10rem, 17svh));
   line-height: 0.95;
   color: transparent;
-  background: linear-gradient(#fff3dc 22%, #f3c48c 52%, #c0602c 82%);
+  background: linear-gradient(#ffffff 20%, #cfd6e2 50%, #75809a 84%);
   background-clip: text;
   -webkit-background-clip: text;
   padding: 0 0.12em 0.08em;
-  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 28px rgba(240, 120, 50, 0.38));
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 30px rgba(170, 195, 240, 0.4));
   animation: forge 1.8s 0.5s ease-out both;
 }
 
@@ -185,7 +197,7 @@
 .note { margin-top: 0.25rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.4; color: var(--ash); text-wrap: balance; }
 
 @media (max-width: 640px) {
-  .valley { --wide: max(150vw, 146svh); --castle: 66%; --shift: -0.13; }
+  .valley { --wide: max(150vw, 146svh); --castle: 52%; --shift: -0.13; }
   .party { --stage: min(56rem, 78svh); bottom: 33svh; }
   .ground {
     background:
@@ -209,9 +221,10 @@
 @keyframes dawn { from { opacity: 0; filter: brightness(0.3); scale: 1.06; } }
 @keyframes arrive { from { opacity: 0; translate: 0 5%; filter: brightness(0); } }
 @keyframes forge { from { opacity: 0; filter: brightness(2.6) blur(8px); } }
+@keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 0.7; } }
 @keyframes drift { from { translate: -6% 0; } to { translate: 6% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .valley, .mist, .hero img, .title { animation: none; }
+  .valley, .mist, .hero img, .light, .title { animation: none; }
   .enter::after { display: none; }
 }

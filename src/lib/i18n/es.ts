@@ -2745,7 +2745,7 @@ export const ES: Dict = {
   "Walk softly. Every root here is older than your grandfather's grandfather.": "Camina despacio. Cada raíz aquí es más vieja que el abuelo de tu abuelo.",
   "Elowen presses a seed into your hand and it sprouts at once. «You have learnt the secret speech of the woods. The trees will remember you.»": "Elowen pone una semilla en tu mano y brota al instante. «Has aprendido el habla secreta del bosque. Los árboles te recordarán».",
   "Ah, a spellweaver who wants more. They always want more. Good.": "Ah, un tejehechizos que quiere más. Siempre quieren más. Bien.",
-  "The Hex Queen kisses your forehead; it burns like frost. «Now your curses will eat through iron. Use them on someone who deserves it.»": "La Reina del Maleficio te besa la frente; quema como la escarcha. «Ahora tus maldiciones atravesarán el hierro. Úsalas con quien lo merezca».",
+  "The Hex Queen kisses your forehead; it burns like frost. «Now your curses will eat through iron. Use them on someone who deserves it.»": "La Reina Bruja te besa la frente; quema como la escarcha. «Ahora tus maldiciones atravesarán el hierro. Úsalas con quien lo merezca».",
   "I saw you coming three winters ago. You are late.": "Vi tu llegada hace tres inviernos. Llegas tarde.",
   "Sabeth turns your face to the sky. One star brightens. «That one is yours. Read it, and read everyone else's.»": "Sabeth vuelve tu rostro al cielo. Una estrella brilla más. «Esa es la tuya. Léela, y lee las de todos los demás».",
   "You didn't see me. Remember that feeling — you'll give it to others.": "No me viste. Recuerda esa sensación: ahora se la darás a otros.",
@@ -4320,6 +4320,12 @@ export const ES: Dict = {
   "Wear it, or set it into gear at a jeweller.": "Llévalo o engástalo en el equipo en el joyero.",
   "Shoots one arrow a round; needs arrows.": "Dispara una flecha por ronda; necesita flechas.",
   "Your foe in the trial": "Tu rival en la prueba",
+  "You do not fight the trainer.": "No luchas contra el maestro.",
+  "How to take the mastery": "Cómo obtener la maestría",
+  "Defeat your foe in the trial: {0}.": "Derrota a tu rival en la prueba: {0}.",
+  "Come back here to your trainer: {0}.": "Vuelve aquí con tu maestro: {0}.",
+  "The trainer gives you the mastery.": "El maestro te concede la maestría.",
+  "⚔ Your foe in the trial": "⚔ Tu rival en la prueba",
   "Varro the Unbroken": "Varro el Inquebrantable",
   "Brakka's old champion: bronze greaves, a notched blade, scars as thick as hide. Blows barely get through; only poison bites.": "El viejo campeón de Brakka: grebas de bronce, una hoja mellada, cicatrices gruesas como cuero. Los golpes apenas pasan; solo el veneno muerde.",
   "{0}: «Show me what you are without your armour.» The gates grind open, and {1} walks out onto the sand!": "{0}: «Muéstrame lo que eres sin tu armadura.» ¡Las rejas se abren chirriando y {1} sale a la arena!",
@@ -5401,4 +5407,8 @@ export const ES: Dict = {
   // News of 2026-12-24: the new address (src/content/news.ts).
   "Heartlands has a new address: heartlands.quest": "Heartlands tiene una nueva dirección: heartlands.quest",
   "The game is moving to an address of its own. Your heroes, items and gold stay with you.\n\nYou can already play at heartlands.quest. On the evening of December 25 the old link will start opening the new address by itself. You will need to sign in there once more, the same way as before, for example with the same email or through Google. If the game offers to create a new hero, you signed in another way: sign out and try the one you used before.\n\nYou may have to choose the theme, the language and the order of spells again. If the game is on your phone's home screen, replace the old icon with a new one.": "El juego se muda a su propia dirección. Tus héroes, objetos y oro se quedan contigo.\n\nYa puedes entrar en heartlands.quest. El 25 de diciembre por la noche, el enlace antiguo empezará a abrir la nueva dirección por sí solo. Allí tendrás que iniciar sesión una vez más, de la misma forma que antes, por ejemplo con el mismo correo o con Google. Si el juego te ofrece crear un héroe nuevo, es que has entrado de otra forma: cierra la sesión y prueba la de antes.\n\nPuede que tengas que volver a elegir el tema, el idioma y el orden de los hechizos. Si tienes el juego en la pantalla de inicio del teléfono, cambia el icono antiguo por uno nuevo.",
+  // Library search.
+  "Search in all books": "Buscar en todos los libros",
+  "Nothing found. Try another word or a shorter one.": "No se encontró nada. Prueba otra palabra o una más corta.",
+  "In the books": "En los libros",
 };

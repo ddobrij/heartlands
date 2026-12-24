@@ -1,12 +1,12 @@
-// The living part of the welcome screen: a dragon circling the castle, and sparks rising past the heroes.
+// The living part of the welcome screen: a dragon circling the castle before the moon, and sparks rising past the heroes.
 // Also moves the scene a little after the mouse. Still for people who prefer less motion.
 
 type V3 = [number, number, number];
 
-/** Where the top of the castle stands in public/welcome/valley.webp (parts of its width and height), and its shape. */
+/** Where the top of the castle stands in public/welcome/valley-night.webp (parts of its width and height), and its shape. */
 const CASTLE = { x: 0.508, y: 0.33 };
 
-const DRAGON = "#120d0e";
+const DRAGON = "#08090d";
 const LAP = 34; // seconds for one circle around the castle
 
 export function startSky(root: HTMLElement, valley: HTMLElement, far: HTMLCanvasElement, near: HTMLCanvasElement): () => void {
@@ -174,7 +174,7 @@ export function startSky(root: HTMLElement, valley: HTMLElement, far: HTMLCanvas
     const g = air!;
     g.clearRect(0, 0, w, h);
     g.globalCompositeOperation = "lighter";
-    const count = w < 640 ? 38 : sparks.length;
+    const count = w < 640 ? 26 : 46;
     for (let i = 0; i < count; i++) {
       const e = sparks[i];
       e.y -= e.speed * dt * (0.6 + e.size * 0.3);

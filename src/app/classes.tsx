@@ -18,44 +18,79 @@ const becomeLine = (name: string) => `Become ${/^[AEIOU]/.test(name) ? "an" : "a
 
 /**
  * Portrait, name and what the trainer says. After the rite the picture glows and the trainer says the rite words.
- * foe: before the trial is won, its painted foe stands here instead of the trainer's shadow, and the trainer's name goes under the picture.
+ * foe: before the trial is won. The trainer then stands first, small, and the painted foe below in a frame of his own:
+ * players took the big picture for the trainer and thought they had to fight the trainer.
  */
 function TrainerHead({ k, name, icon, title, done, foe }: { k: TrainerKey; name: string; icon: string; title: string; done: boolean; foe?: TrialScene }) {
   const lore = TRAINER_LORE[k];
   const image = TRAINER_IMAGES[k];
+  const speech = (
+    <p className="rounded border border-zinc-700 bg-zinc-900/70 p-2 text-zinc-200 italic">
+      <span>{done ? lore.rite : lore.greet}</span>
+    </p>
+  );
+  const portrait = image ? (
+    <LivingPortrait src={image.src} glows={image.glows} fx={image.fx} color={image.glow ?? lore.look.glow} alive={done} seed={k} />
+  ) : (
+    <TrainerPortrait k={k} look={lore.look} glowing={done} style="shadow" className="absolute inset-0 h-full w-full" />
+  );
+
+  if (foe) {
+    const foeName = MONSTERS[foe.monster].name;
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded border border-zinc-800">
+            {/* A painted trainer stands at full height: come closer, so the face is seen. */}
+            {image ? <div className="absolute h-[190%] w-[190%]" style={{ left: `${50 - 1.9 * (image.faceX ?? 50)}%`, top: `${Math.min(0, 38 - 1.9 * (image.faceY ?? 0))}%` }}>{portrait}</div> : portrait}
+          </div>
+          <div>
+            <p className="text-base font-bold" style={{ color: lore.look.trim }}>
+              {name}
+            </p>
+            <p className="text-xs text-zinc-400">
+              {icon} <span>{title}</span>
+            </p>
+            <p className="mt-1 text-xs text-emerald-400">You do not fight the trainer.</p>
+          </div>
+        </div>
+        {speech}
+        <div className="rounded border border-zinc-700 bg-zinc-900/70 p-2">
+          <p className="font-bold text-amber-200">How to take the mastery</p>
+          <ol className="list-decimal pl-5 text-zinc-300">
+            <li>Defeat your foe in the trial: {foeName}.</li>
+            <li>Come back here to your trainer: {name}.</li>
+            <li>The trainer gives you the mastery.</li>
+          </ol>
+        </div>
+        <div className="rounded border border-red-900 p-2">
+          <p className="mb-2 text-center font-bold text-red-400">⚔ Your foe in the trial</p>
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-[18rem] overflow-hidden rounded border border-zinc-800">
+            <LivingPortrait src={foe.before} glows={[]} fx={[]} color={foe.glow} alive={false} seed={k} />
+            <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent px-3 pt-10 pb-2 font-bold text-red-300">{foeName}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div
         className={`relative mx-auto aspect-[3/4] w-full max-w-[18rem] overflow-hidden rounded border border-zinc-800 ${done ? "tp-rite" : ""}`}
         style={{ ["--tp-glow" as string]: lore.look.glow }}
       >
-        {foe ? (
-          <LivingPortrait src={foe.before} glows={[]} fx={[]} color={foe.glow} alive={false} seed={k} />
-        ) : image ? (
-          <LivingPortrait src={image.src} glows={image.glows} fx={image.fx} color={lore.look.glow} alive={done} seed={k} />
-        ) : (
-          <TrainerPortrait k={k} look={lore.look} glowing={done} style="shadow" className="absolute inset-0 h-full w-full" />
-        )}
+        {portrait}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent px-3 pt-10 pb-2">
           <p className="font-bold" style={{ color: lore.look.trim }}>
-            <span>{foe ? MONSTERS[foe.monster].name : name}</span>
+            <span>{name}</span>
           </p>
           <p className="text-xs text-zinc-400">
-            {foe ? "⚔" : icon} <span>{foe ? "Your foe in the trial" : title}</span>
+            {icon} <span>{title}</span>
           </p>
         </div>
       </div>
-      {foe && (
-        <p>
-          <span className="font-bold text-amber-200">{name}</span>{" "}
-          <span className="text-xs text-zinc-400">
-            {icon} <span>{title}</span>
-          </span>
-        </p>
-      )}
-      <p className="rounded border border-zinc-700 bg-zinc-900/70 p-2 text-zinc-200 italic">
-        <span>{done ? lore.rite : lore.greet}</span>
-      </p>
+      {speech}
     </div>
   );
 }

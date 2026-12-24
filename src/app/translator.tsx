@@ -39,11 +39,8 @@ export function setLang(lang: Lang) {
   window.location.reload();
 }
 
-/**
- * For searching by name in the player's language: a function that says whether a
- * name (in English) matches what was typed, in English or in the chosen language.
- */
-export function useNameMatch() {
+/** Translates English game words into the chosen language; null while it loads and when that is English. */
+export function useDictionary() {
   const [tr, setTr] = useState<((s: string) => string | null) | null>(null);
   useEffect(() => {
     const lang = currentLang();
@@ -55,6 +52,15 @@ export function useNameMatch() {
       live = false;
     };
   }, []);
+  return tr;
+}
+
+/**
+ * For searching by name in the player's language: a function that says whether a
+ * name (in English) matches what was typed, in English or in the chosen language.
+ */
+export function useNameMatch() {
+  const tr = useDictionary();
   return (name: string, query: string) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;

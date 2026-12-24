@@ -64,17 +64,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   pitfighter: {
     monster: "trial_gladiator",
     intro: "The gates grind open, and Varro the Unbroken walks out onto the sand!",
-    before: "/trials/pitfighter.webp",
-    after: "/trials/pitfighter-down.webp",
-    // The dropped helmet, the bloody blade and the light through the far arch.
+    before: "/trials/pitfighter-2.webp",
+    after: "/trials/pitfighter-2-down.webp",
+    // The sun on his bronze greave and on the helmet in the sand.
     glows: [
-      { x: 76, y: 62, r: 7 },
-      { x: 30, y: 80, r: 8 },
-      { x: 90, y: 9, r: 7 },
+      { x: 51, y: 81, r: 3 },
+      { x: 92, y: 76, r: 3 },
     ],
-    fx: ["fog", "embers"],
-    glow: "#fbbf24",
-    ratio: 608 / 826,
+    fx: ["embers"],
+    glow: "#d6a55c",
+    ratio: 740 / 987,
     win: [
       "Varro the Unbroken staggers, drops his blade and sinks onto the sand. His helmet rolls away in the dust.",
       "For a heartbeat the stands are silent. Then the whole arena roars, and the roar is your name.",
@@ -84,17 +83,13 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   spiritcaller: {
     monster: "trial_shaman",
     intro: "Somewhere behind the stones a drum begins to beat. Ahto the Drum-Keeper steps out of the smoke, and the spirits of the forest come with him.",
-    before: "/trials/spiritcaller.webp",
-    after: "/trials/spiritcaller-down.webp",
-    // The drum, the embers of the fire and the totem in the smoke.
-    glows: [
-      { x: 69, y: 81, r: 9 },
-      { x: 68, y: 53, r: 6 },
-      { x: 85, y: 22, r: 7 },
-    ],
-    fx: ["fog", "souls", "snow"],
-    glow: "#a5f3fc",
-    ratio: 508 / 590,
+    before: "/trials/spiritcaller-2.webp",
+    after: "/trials/spiritcaller-2-down.webp",
+    // The heart of the campfire.
+    glows: [{ x: 86.5, y: 80.5, r: 6 }],
+    fx: ["fog", "embers"],
+    glow: "#ea580c",
+    ratio: 740 / 987,
     win: [
       "The drum falls silent. Ahto sinks down against a mossy stone, the beater slips from his fingers into the snow.",
       "The smoke of the fire stops and hangs in the air. Then, one by one, the spirits leave him — and settle around you.",
@@ -104,17 +99,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   pathfinder: {
     monster: "trial_hunter",
     intro: "A twig snaps somewhere in the ferns — on purpose. Kell the Silent steps out of the rain with an arrow already on the string.",
-    before: "/trials/pathfinder.webp",
-    after: "/trials/pathfinder-down.webp",
-    // The stream behind him, his knife in the moss and the fallen bow.
+    before: "/trials/pathfinder-2.webp",
+    after: "/trials/pathfinder-2-down.webp",
+    // A glint on the running stream and on the knife in the moss.
     glows: [
-      { x: 42, y: 46, r: 7 },
-      { x: 80, y: 71, r: 6 },
-      { x: 70, y: 87, r: 7 },
+      { x: 86, y: 41, r: 4 },
+      { x: 47, y: 72, r: 3 },
     ],
-    fx: ["fog", "rain", "fireflies"],
-    glow: "#d9f99d",
-    ratio: 742 / 986,
+    fx: ["fog", "rain"],
+    glow: "#7c93a3",
+    ratio: 740 / 987,
     win: [
       "Kell slides down against a mossy rock. His bow clatters into the ferns, the arrows scatter across the wet path.",
       "For a long moment there is only the rain and the stream. Then he laughs quietly, without opening his eyes.",
@@ -124,18 +118,17 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   stormcaller: {
     monster: "trial_sage",
     intro: "Thunder rolls over the forest outside the tower window. Old Corwen closes his book, takes up his staff, and the candle flames bend towards you.",
-    before: "/trials/stormcaller.webp",
-    after: "/trials/stormcaller-down.webp",
-    // The two candlesticks, the fire basket and the storm light in the window.
+    before: "/trials/stormcaller-2.webp",
+    after: "/trials/stormcaller-2-down.webp",
+    // The fire in the brazier and the two candles, while the storm goes on outside.
     glows: [
-      { x: 20, y: 45, r: 6 },
-      { x: 81, y: 42, r: 6 },
-      { x: 93, y: 72, r: 6 },
-      { x: 8, y: 30, r: 8 },
+      { x: 89.5, y: 34, r: 5 },
+      { x: 97.5, y: 41.5, r: 3 },
+      { x: 3, y: 37.5, r: 3 },
     ],
-    fx: ["lightning", "embers"],
-    glow: "#fde68a",
-    ratio: 612 / 826,
+    fx: ["fog", "lightning"],
+    glow: "#ea8a1e",
+    ratio: 740 / 987,
     win: [
       "The staff slips from Corwen's hand and rolls across the floor. The old man sinks down among his scattered pages.",
       "Lightning flashes in the window — and for a moment it lights only you. The candles stand straight again.",
@@ -145,17 +138,13 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   nightblade: {
     monster: "trial_rogue",
     intro: "Rain hisses on the castle roofs. A shadow drops from the battlements without a sound — Vesper the Unseen, a knife in each hand.",
-    before: "/trials/nightblade.webp",
-    after: "/trials/nightblade-down.webp",
-    // His dropped knife, the blades by the wall and the lit chapel window.
-    glows: [
-      { x: 30, y: 86, r: 7 },
-      { x: 88, y: 86, r: 6 },
-      { x: 70, y: 43, r: 6 },
-    ],
+    before: "/trials/nightblade-2.webp",
+    after: "/trials/nightblade-2-down.webp",
+    // The one lit window of the chapel.
+    glows: [{ x: 83.5, y: 36.5, r: 5 }],
     fx: ["fog", "rain"],
-    glow: "#cbd5e1",
-    ratio: 712 / 984,
+    glow: "#b4690e",
+    ratio: 740 / 987,
     win: [
       "Vesper sinks down against the wet parapet. His knives ring on the stones and slide away into the rain.",
       "He pulls down the mask. Under it is a tired face with a fresh cut across the cheek — and, for the first time, a smile.",
@@ -165,18 +154,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   hexlord: {
     monster: "trial_warlock",
     intro: "One by one the candles in the crypt burn violet. Valdric the Renegade looks up from the open book, and black smoke coils around his fingers.",
-    before: "/trials/hexlord.webp",
-    after: "/trials/hexlord-down.webp",
-    // The last candle on the altar, the candles by the statue, his smoking palm and the burnt book.
+    before: "/trials/hexlord-2.webp",
+    after: "/trials/hexlord-2-down.webp",
+    // The two candles left on the altar. His palm stays dark: the power has let him go.
     glows: [
-      { x: 48, y: 39, r: 6 },
-      { x: 83, y: 46, r: 8 },
-      { x: 25, y: 80, r: 7 },
-      { x: 22, y: 90, r: 8 },
+      { x: 26.5, y: 1, r: 5 },
+      { x: 32.5, y: 2.5, r: 5 },
     ],
     fx: ["fog", "souls"],
     glow: "#c4b5fd",
-    ratio: 738 / 982,
+    ratio: 740 / 987,
     win: [
       "Valdric slides down against the altar. The knife rings on the flagstones, and the black smoke in his palm thins to a grey thread.",
       "The book falls open beside him, and its pages blacken by themselves. For the first time in years the crypt is quiet: no one is whispering.",
@@ -186,18 +173,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   starseer: {
     monster: "trial_stargazer",
     intro: "Snow drifts through the broken arches of the old observatory. Orian the Grey lifts his staff, the crystal flares, and the stars come out in broad daylight.",
-    before: "/trials/starseer.webp",
-    after: "/trials/starseer-down.webp",
-    // The dying crystal of his staff, the armillary sphere, the star pendant and the last light over the mountains.
+    before: "/trials/starseer-2.webp",
+    after: "/trials/starseer-2-down.webp",
+    // The last flicker in the crystal of his staff and the star pendant on his chest.
     glows: [
-      { x: 53, y: 92, r: 8 },
-      { x: 91, y: 69, r: 6 },
-      { x: 42, y: 78, r: 5 },
-      { x: 80, y: 43, r: 8 },
+      { x: 12, y: 80.5, r: 6 },
+      { x: 43, y: 55.6, r: 4 },
     ],
     fx: ["fog", "snow"],
     glow: "#bfdbfe",
-    ratio: 740 / 985,
+    ratio: 740 / 987,
     win: [
       "The staff slips from Orian's fingers and rolls across the stones. The crystal gives one last flicker and goes out in a wisp of smoke.",
       "The old man sinks down against a fallen block and looks up through the broken vault. Snow settles in his beard, and he does not brush it off.",
@@ -207,18 +192,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   ironknight: {
     monster: "trial_knight",
     intro: "Rain drums on the castle wall. Iron steps ring on the wet stones: Roland the Last Guard comes out of the mist and raises his shield without a word.",
-    before: "/trials/ironknight.webp",
-    after: "/trials/ironknight-down.webp",
-    // The blade on the stones, the shield, his visor and the wet flagstones.
+    before: "/trials/ironknight-2.webp",
+    after: "/trials/ironknight-2-down.webp",
+    // A cold glint on the fallen blade and on the rim of the shield.
     glows: [
-      { x: 54, y: 91, r: 6 },
-      { x: 74, y: 61, r: 7 },
-      { x: 34, y: 47, r: 5 },
-      { x: 18, y: 90, r: 6 },
+      { x: 38, y: 87, r: 4 },
+      { x: 86, y: 61, r: 3 },
     ],
     fx: ["fog", "rain"],
-    glow: "#cbd5e1",
-    ratio: 613 / 820,
+    glow: "#94a3b8",
+    ratio: 740 / 987,
     win: [
       "Roland's knee strikes the stones. The shield slides off his arm, and his sword rings long and clear on the wet flagstones.",
       "He leans back against the battlements he has guarded all his life. The rain runs down his visor, and behind it, for the first time, you hear him breathe out.",
@@ -228,18 +211,16 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   duskwarden: {
     monster: "trial_dusk",
     intro: "The moon goes behind a cloud, and the mist between the ruins thickens. Kael of the Dusk walks out of it without haste, dragging his heavy blade over the stones.",
-    before: "/trials/duskwarden.webp",
-    after: "/trials/duskwarden-down.webp",
-    // The moon in the clouds, the slit of his visor, the censer at his belt and the blade in the mud.
+    before: "/trials/duskwarden-2.webp",
+    after: "/trials/duskwarden-2-down.webp",
+    // The moon that came out of the clouds and its glint on the fallen blade.
     glows: [
-      { x: 32, y: 10, r: 9 },
-      { x: 63, y: 47, r: 3 },
-      { x: 65, y: 76, r: 5 },
-      { x: 58, y: 87, r: 7 },
+      { x: 74.4, y: 4.6, r: 9 },
+      { x: 38, y: 85, r: 3 },
     ],
-    fx: ["fog", "souls"],
-    glow: "#a5b4fc",
-    ratio: 740 / 984,
+    fx: ["fog"],
+    glow: "#cbd5e1",
+    ratio: 740 / 987,
     win: [
       "The blade drops from Kael's hand and sinks into the mud. The spiked plate groans, and he settles heavily against a mossy stone.",
       "The moon comes out from behind the clouds, and its light falls on his helmet. He does not turn away from it, for the first time in many years.",
@@ -249,17 +230,17 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   truthseeker: {
     monster: "trial_inquisitor",
     intro: "Iron steps echo under the vaults of the abandoned cathedral. Ignatius the Merciless raises his lantern to your face, looks for a long time, and takes up his mace.",
-    before: "/trials/truthseeker.webp",
-    after: "/trials/truthseeker-down.webp",
-    // The fallen lantern, the tall window over the altar and the light in the puddle.
+    before: "/trials/truthseeker-2.webp",
+    after: "/trials/truthseeker-2-down.webp",
+    // Grey light in the tall windows and its shine on the wet floor. The lantern has rolled away.
     glows: [
-      { x: 70, y: 87, r: 7 },
-      { x: 84, y: 27, r: 8 },
-      { x: 78, y: 81, r: 5 },
+      { x: 49, y: 18, r: 8 },
+      { x: 14, y: 13, r: 8 },
+      { x: 13, y: 91, r: 4 },
     ],
-    fx: ["fog", "embers"],
-    glow: "#fde68a",
-    ratio: 740 / 985,
+    fx: ["fog"],
+    glow: "#94a3b8",
+    ratio: 740 / 987,
     win: [
       "The mace crashes onto the flagstones. The lantern rolls away between the pews, and its flame shrinks to a spark.",
       "Ignatius sinks down against a broken pew. It grows quiet in the cathedral, and grey light from the tall windows falls on his armour.",
@@ -269,18 +250,17 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   bonelord: {
     monster: "trial_deathknight",
     intro: "The wind dies down over the snowy graveyard. A blue light kindles between the headstones: Helgar the Unburied opens his eyes, and frost runs along the runes of his sword.",
-    before: "/trials/bonelord.webp",
-    after: "/trials/bonelord-down.webp",
-    // The runes on the sword, its hilt, his eyes under the helmet and the ice on his chest.
+    before: "/trials/bonelord-2.webp",
+    after: "/trials/bonelord-2-down.webp",
+    // The runes on the fallen sword, fading one after another.
     glows: [
-      { x: 45, y: 86, r: 7 },
-      { x: 33, y: 81, r: 4 },
-      { x: 39, y: 50, r: 3 },
-      { x: 49, y: 62, r: 5 },
+      { x: 36.6, y: 77.7, r: 4 },
+      { x: 51.4, y: 82.3, r: 4 },
+      { x: 71, y: 89, r: 3 },
     ],
     fx: ["fog", "snow"],
-    glow: "#7dd3fc",
-    ratio: 616 / 822,
+    glow: "#38bdf8",
+    ratio: 740 / 987,
     win: [
       "The sword falls into the snow, and the runes on it fade one after another. The ice on the black plate cracks from shoulder to shoulder.",
       "Helgar leans back against a headstone. There is a name on it, almost worn away, and it is his own. The blue light under the helmet grows calm.",
@@ -290,18 +270,17 @@ export const TRIAL_SCENES: Partial<Record<MasteryKey, TrialScene>> = {
   soulbinder: {
     monster: "trial_lich",
     intro: "Frost creeps over the walls of the tomb. The lid of the sarcophagus slides aside, and King Mortis rises to his full height; in the eyes of the skull on his staff a cold fire lights up.",
-    before: "/trials/soulbinder.webp",
-    after: "/trials/soulbinder-down.webp",
-    // The skull on his staff, his eyes, the bone charms on his chest and the light from the broken vault.
+    before: "/trials/soulbinder-2.webp",
+    after: "/trials/soulbinder-2-down.webp",
+    // The freed souls rising to the light. The skull on the staff has gone quiet, so it stays dark.
     glows: [
-      { x: 17, y: 71, r: 7 },
-      { x: 43, y: 53, r: 3 },
-      { x: 49, y: 61, r: 4 },
-      { x: 66, y: 6, r: 10 },
+      { x: 49, y: 34, r: 6 },
+      { x: 39, y: 51, r: 5 },
+      { x: 57, y: 87, r: 4 },
     ],
-    fx: ["fog", "souls", "snow"],
-    glow: "#a5f3fc",
-    ratio: 742 / 988,
+    fx: ["fog", "souls"],
+    glow: "#93c5fd",
+    ratio: 740 / 987,
     win: [
       "The staff falls onto the icy floor, and the skull on it falls silent. King Mortis sways and sinks down against his own sarcophagus.",
       "The souls he had kept for centuries slip out from under his cloak one by one. They circle beneath the broken vault and drift away towards the light.",

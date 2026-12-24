@@ -156,10 +156,10 @@ function entries(): Entry[] {
   return [...gear, ...items, ...potions];
 }
 
-export function ThingCatalog({ only }: { only?: ItemKind }) {
+export function ThingCatalog({ only, find = "" }: { only?: ItemKind; find?: string }) {
   const all = useMemo(() => entries(), []);
   const [kind, setKind] = useState<KindChoice>(only ?? "all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(find);
   const [opened, setOpened] = useState<string | null>(null);
   const matches = useNameMatch();
   const pool = only ? all.filter((e) => e.kind === only) : all;

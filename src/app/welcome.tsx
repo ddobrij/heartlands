@@ -14,15 +14,16 @@ import s from "./welcome.module.css";
 const title = Grenze_Gotisch({ variable: "--w-title", subsets: ["latin"], weight: "600", preload: false });
 const text = Alegreya({ variable: "--w-text", subsets: ["latin", "cyrillic"], preload: false });
 
-// From the back row to the front. The size is the picture's own; the place is in welcome.module.css.
-const PARTY = [
-  { id: "grovekeeper", w: 370, h: 753 },
-  { id: "gravecaller", w: 493, h: 653 },
-  { id: "spellweaver", w: 552, h: 763 },
-  { id: "wildborn", w: 464, h: 780 },
-  { id: "lightwarden", w: 455, h: 705 },
-  { id: "sworn_blade", w: 531, h: 671 },
-] as const;
+// The six class trainers, cut out of their portraits. From the back row to the front.
+// w: the picture's own width (all are 900 high); light: what shines in the hand (% of the picture); the place is in welcome.module.css.
+const PARTY: { id: string; w: number; light?: { x: number; y: number; color: string } }[] = [
+  { id: "grovekeeper", w: 527 },
+  { id: "gravecaller", w: 505, light: { x: 91, y: 39, color: "#86efac" } },
+  { id: "spellweaver", w: 508, light: { x: 9.5, y: 11, color: "#a78bfa" } },
+  { id: "wildborn", w: 467 },
+  { id: "sworn_blade", w: 512 },
+  { id: "lightwarden", w: 698 },
+];
 
 type Props = { players: number; signingIn: boolean; disabled: boolean; error: string | null; onSignIn: () => void };
 
@@ -45,7 +46,8 @@ export function Welcome({ players, signingIn, disabled, error, onSignIn }: Props
         <div className={s.party}>
           {PARTY.map((h) => (
             <div key={h.id} className={`${s.hero} ${s[h.id]}`}>
-              <Image src={`/welcome/${h.id}.webp`} alt="" width={h.w} height={h.h} unoptimized loading="eager" draggable={false} />
+              <Image src={`/welcome/${h.id}-2.webp`} alt="" width={h.w} height={900} unoptimized loading="eager" draggable={false} />
+              {h.light && <span className={s.light} style={{ left: `${h.light.x}%`, top: `${h.light.y}%`, color: h.light.color }} />}
             </div>
           ))}
         </div>

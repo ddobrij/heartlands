@@ -52,7 +52,7 @@ body {
 .lp-drift { animation: lp-drift 24s ease-in-out infinite; }
 .lp-awaken { animation: lp-awaken 2.6s ease-out; }
 .lp-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff, var(--lp-glow) 40%, transparent 75%); animation: lp-flash 2.6s ease-out forwards; pointer-events: none; }
-.lp-glow { position: absolute; border-radius: 9999px; background: radial-gradient(circle, #fff 0%, var(--lp-glow) 25%, transparent 70%); mix-blend-mode: screen; animation: lp-glow 3s ease-in-out infinite; pointer-events: none; }
+.lp-glow { position: absolute; transform: translate(-50%, -50%); border-radius: 9999px; background: radial-gradient(circle, #fff 0%, var(--lp-glow) 25%, transparent 70%); mix-blend-mode: screen; animation: lp-glow 3s ease-in-out infinite; pointer-events: none; }
 .lp-fog { position: absolute; left: -40%; right: -40%; bottom: -5%; height: 45%; background: radial-gradient(ellipse at 30% 60%, rgba(220, 225, 230, 0.22), transparent 60%), radial-gradient(ellipse at 75% 70%, rgba(220, 225, 230, 0.16), transparent 55%); filter: blur(6px); animation: lp-fog 18s ease-in-out infinite alternate; pointer-events: none; }
 .lp-fog-2 { bottom: 25%; height: 35%; opacity: 0.6; animation-duration: 26s; animation-direction: alternate-reverse; }
 .lp-rain { position: absolute; inset: 0; background-image: repeating-linear-gradient(100deg, transparent 0 9px, rgba(210, 220, 235, 0.22) 9px 10px, transparent 10px 23px); background-size: 120px 200px; animation: lp-rain 0.5s linear infinite; pointer-events: none; }

@@ -21,6 +21,7 @@ import { Act, Btn, Divider, Icon, Menu, Section, Smileys } from "./ui";
 import { UI_ICON, monsterIcon } from "@/content/icons";
 import { ThingCatalog } from "./thing-catalog";
 import { H, P } from "./library-ui";
+import { LibrarySearch, PASSAGES } from "./library-search";
 import { MORE_BOOKS, MoreBook, type MoreBookKey } from "./library-books";
 import { BathRoom, ParcelForm, type ChatData, type Props as CityProps } from "./city";
 import { TavernTalk } from "./tavern";
@@ -41,7 +42,7 @@ type Page =
   | { kind: "section"; section: ForumSection }
   | { kind: "topic"; id: string; section: ForumSection }
   | { kind: "library" }
-  | { kind: "book"; book: BookKey }
+  | { kind: "book"; book: BookKey; at?: number; find?: string }
   | { kind: "parcel" }
   | { kind: "gold" }
   | { kind: "friends" }
@@ -67,6 +68,8 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
   const [page, setPage] = useState<Page>(
     start === "mail" || start === "clanchat" ? { kind: start } : start ? { kind: "topic", id: start.topic, section: start.section as ForumSection } : { kind: "menu" },
   );
+  /** What was typed in the library, kept while a found book is read. */
+  const [asked, setAsked] = useState("");
   const toMenu = <Act home={false} onClick={() => setPage({ kind: "menu" })}>« Info</Act>;
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
   const clanChat = useQuery({ queryKey: ["chat", "clan"], queryFn: () => getJson<ChatData>("/api/chat?room=clan"), enabled: page.kind === "menu" && props.c.inClan });
@@ -180,8 +183,8 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
         <ForumTopics section={page.section} open={(id) => setPage({ kind: "topic", id, section: page.section })} />
       )}
       {page.kind === "topic" && <ForumTopic id={page.id} onWrite={(to) => setPage({ kind: "mail", to })} />}
-      {page.kind === "library" && <Library open={(book) => setPage({ kind: "book", book })} />}
-      {page.kind === "book" && <Book book={page.book} />}
+      {page.kind === "library" && <Library asked={asked} setAsked={setAsked} open={(book, to) => setPage({ kind: "book", book, ...to })} />}
+      {page.kind === "book" && <Book book={page.book} at={page.at} find={page.find} />}
       {(page.kind === "library" || page.kind === "book" || page.kind === "mail" || page.kind === "gold" || page.kind === "parcel" || page.kind === "forum" || page.kind === "section" || page.kind === "topic") && <ScrollDown />}
 
       <Divider />
@@ -916,7 +919,17 @@ const BOOK_LOOK: Record<BookKey, { icon: string; tint: string; about: string }> 
   credits: { icon: "hearts", tint: "text-pink-300", about: "Who drew the pictures, and thanks." },
 };
 
-function Library({ open }: { open: (b: BookKey) => void }) {
+/** All the books for the search to read; the things have a search of their own. */
+const allBooks = () =>
+  (Object.keys(BOOKS) as BookKey[])
+    .filter((b) => b !== "items" && b !== "credits")
+    .map((b) => (
+      <div key={b} data-book={b}>
+        <Book book={b} textOnly />
+      </div>
+    ));
+
+function Library({ asked, setAsked, open }: { asked: string; setAsked: (q: string) => void; open: (b: BookKey, to?: { at?: number; find?: string }) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-bold">
@@ -924,23 +937,25 @@ function Library({ open }: { open: (b: BookKey) => void }) {
         Library
       </h2>
       <p className="text-zinc-400">Dusty shelves with everything a hero should know.</p>
-      <div className="flex flex-col gap-1">
-        {(Object.keys(BOOKS) as BookKey[]).map((b) => (
-          <button
-            key={b}
-            type="button"
-            onClick={() => open(b)}
-            className="flex items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-900"
-          >
-            <Icon name={BOOK_LOOK[b].icon} size="1.6em" className={`mt-0.5 ${BOOK_LOOK[b].tint}`} />
-            <span>
-              <span className="text-sky-400">{BOOKS[b]}</span>
-              <br />
-              <span className="text-xs text-zinc-500">{BOOK_LOOK[b].about}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      <LibrarySearch query={asked} setQuery={setAsked} books={allBooks} open={(b, at) => open(b as BookKey, { at })} openThing={(find) => open("items", { find })}>
+        <div className="flex flex-col gap-1">
+          {(Object.keys(BOOKS) as BookKey[]).map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => open(b)}
+              className="flex items-start gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-900"
+            >
+              <Icon name={BOOK_LOOK[b].icon} size="1.6em" className={`mt-0.5 ${BOOK_LOOK[b].tint}`} />
+              <span>
+                <span className="text-sky-400">{BOOKS[b]}</span>
+                <br />
+                <span className="text-xs text-zinc-500">{BOOK_LOOK[b].about}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </LibrarySearch>
     </div>
   );
 }
@@ -977,10 +992,22 @@ function MonsterRow({ k }: { k: MonsterKey }) {
   );
 }
 
-function Book({ book }: { book: BookKey }) {
+/** `at` is the passage the search found: the book opens there. `textOnly` leaves out the lists of things. */
+function Book({ book, at, find, textOnly }: { book: BookKey; at?: number; find?: string; textOnly?: boolean }) {
   const cityAnimals = CITY_MONSTERS;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at === undefined) return;
+    // After the Translator: the translated text has another height.
+    const t = setTimeout(() => {
+      const el = box.current?.querySelectorAll(PASSAGES)[at];
+      el?.scrollIntoView({ block: "center" });
+      el?.animate([{ backgroundColor: "rgb(251 191 36 / 0.3)" }, { backgroundColor: "transparent" }], 2500);
+    }, 50);
+    return () => clearTimeout(t);
+  }, [at]);
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       <h2 className="font-bold">
         <Icon name={BOOK_LOOK[book].icon} className={`mr-1.5 ${BOOK_LOOK[book].tint}`} />
         {BOOKS[book]}
@@ -1006,7 +1033,7 @@ function Book({ book }: { book: BookKey }) {
         <>
           <P>
             Each round you strike, then the enemy strikes back. Your attack is rolled between strength and attack;
-            the defense between agility and defense. A blow can miss: {COMBAT.missBase}% + √(foe&apos;s agility) − √(your agility), at most {COMBAT.missMax}%. It can be critical:
+            the defense between agility and defense. A blow can miss: {COMBAT.missBase}% + √(foe&apos;s agility) − √(your agility), at most {COMBAT.missMax}%. It can be critical:{" "}
             {COMBAT.critBase}% + √(your strength) − √(foe&apos;s strength), at most {COMBAT.critMax}% (×{COMBAT.critMultiplier}).
           </P>
           <P>
@@ -1103,7 +1130,7 @@ function Book({ book }: { book: BookKey }) {
       {book === "ores" && (
         <>
           <P>Attack metals go into blades, defense metals into armor. Every ore mine gives any of these ores, each as likely as the next, on any day; Mining only makes a good dig more likely.</P>
-          <ThingCatalog only="ore" />
+          {!textOnly && <ThingCatalog only="ore" />}
         </>
       )}
       {book === "smithing" && (
@@ -1144,7 +1171,7 @@ function Book({ book }: { book: BookKey }) {
           ))}
         </>
       )}
-      {book === "items" && <ThingCatalog />}
+      {book === "items" && <ThingCatalog find={find} />}
     </div>
   );
 }
