@@ -5441,6 +5441,9 @@ export const RU: Dict = {
   // News of 2026-12-25: trade between heroes (src/content/news.ts).
   "Realm news: trade between heroes": "Вести королевства: торговля между героями",
   "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.": "Теперь, торгуя друг с другом на Торговом ряду, вы можете получить +1 к навыку «Торговля».\n\nЭти плюсы влияют только на цены в ломбарде.",
+  // News of 2026-12-25: direction keys, spellbook, fishing, Pathfinder (src/content/news.ts).
+  "Realm news": "Вести королевства",
+  "The direction keys now stay in one place, and on a computer you can walk with the arrow keys of the keyboard. The spellbook now has icons. Fishing now costs stamina.\n\nThe Pathfinder is a little weaker: \"Spirit of the Wilds\" gives +85% health instead of +95%, and the Pathfinder's signature on a bow gives +20 to Accuracy instead of +50.": "Стрелочки теперь стоят на одном месте, а с компьютера можно ходить стрелками клавиатуры. Книга заклинаний стала со значками. Рыбалка теперь тратит выносливость.\n\nСледопыт стал немного слабее: «Дух дебрей» даёт +85% здоровья вместо +95%, а его подпись на луке +20 к Меткости вместо +50.",
   "Trading may grow from": "Торговля может вырасти от",
   "Trading may grow": "Торговля может вырасти",
 };

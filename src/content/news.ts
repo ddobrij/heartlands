@@ -10,7 +10,7 @@ type News = {
 };
 
 export const NEWS: News = {
-  id: "news-2026-12-25-trade",
-  title: "Realm news: trade between heroes",
-  text: "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.",
+  id: "news-2026-12-25-keys",
+  title: "Realm news",
+  text: "The direction keys now stay in one place, and on a computer you can walk with the arrow keys of the keyboard. The spellbook now has icons. Fishing now costs stamina.\n\nThe Pathfinder is a little weaker: \"Spirit of the Wilds\" gives +85% health instead of +95%, and the Pathfinder's signature on a bow gives +20 to Accuracy instead of +50.",
 };

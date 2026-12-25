@@ -5446,6 +5446,9 @@ export const ES: Dict = {
   // News of 2026-12-25: trade between heroes (src/content/news.ts).
   "Realm news: trade between heroes": "Noticias del reino: comercio entre héroes",
   "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.": "Ahora podéis ganar +1 en la habilidad de comercio comerciando entre vosotros en el mercado.\n\nEstos puntos solo influyen en los precios de la casa de empeños.",
+  // News of 2026-12-25: direction keys, spellbook, fishing, Pathfinder (src/content/news.ts).
+  "Realm news": "Noticias del reino",
+  "The direction keys now stay in one place, and on a computer you can walk with the arrow keys of the keyboard. The spellbook now has icons. Fishing now costs stamina.\n\nThe Pathfinder is a little weaker: \"Spirit of the Wilds\" gives +85% health instead of +95%, and the Pathfinder's signature on a bow gives +20 to Accuracy instead of +50.": "Las flechas de dirección ahora se quedan en su sitio, y en el ordenador podéis caminar con las flechas del teclado. El libro de hechizos ahora tiene iconos. Pescar ahora gasta aguante.\n\nEl Rastreador es un poco más débil: «Espíritu de lo Salvaje» da +85% de salud en lugar de +95%, y su firma en el arco da +20 de Precisión en lugar de +50.",
   "Trading may grow from": "El comercio puede subir desde",
   "Trading may grow": "El comercio puede subir",
 };
