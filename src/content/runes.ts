@@ -163,7 +163,7 @@ export const SIGNATURES: Signature[] = [
   { word: "TOTEM SHIELD OF THE BOUND BEASTS SPIRITS", boost: 77, bonus: { block: 18 }, kinds: ["shield"], cls: "spiritcaller", description: "Spiritcallers' shield. Works only for Spiritcallers." },
   // Pathfinders
   { word: "WHISPERING SKINNING KNIFE OF THE TRACKER", boost: 100, bonus: { ripper: 100, accuracy: 30 }, kinds: ["weapon"], cls: "pathfinder", description: "Pathfinders' blade. Works only for Pathfinders." },
-  { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 80, bonus: { accuracy: 50 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
+  { word: "ASH BOW OF THE RIDERS OF WHITE UNICORNS", boost: 80, bonus: { accuracy: 20 }, kinds: ["bow"], cls: "pathfinder", description: "Pathfinders' bow. Works only for Pathfinders." },
   { word: "FLAWLESS RANGER MAIL OF THE COLDEST PATH", boost: 80, bonus: { ripper: 100, life: 300 }, absorb: 60, kinds: ["armor"], cls: "pathfinder", description: "Pathfinders' armour. Works only for Pathfinders." },
   { word: "SHIELD OF THE FEARLESS SEEKERS OF HOARDS", boost: 90, bonus: { agility: 300 }, kinds: ["shield"], cls: "pathfinder", description: "Pathfinders' shield. Works only for Pathfinders." },
   // Stormcallers

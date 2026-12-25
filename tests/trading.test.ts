@@ -8,7 +8,7 @@ type Hero = { id: string; version: number; trading: number; xp: number; level: n
 let heroes: Record<string, Hero>;
 type Day = { day: string; heroA: string; heroB: string; deals: number };
 let days: Day[];
-let letters: { toId: string; text: string }[];
+let letters: { id?: string; toId: string; text: string }[];
 let conflicts = 0;
 const chance = vi.fn();
 const noted = vi.fn();
@@ -53,7 +53,14 @@ vi.mock("@/server/db/client", () => ({
       }),
     },
     tradeTry: { create: noted },
-    message: { create: async ({ data }: { data: (typeof letters)[number] }) => letters.push(data) },
+    message: {
+      create: async ({ data }: { data: (typeof letters)[number] }) => letters.push(data),
+      updateMany: async ({ where, data }: { where: { id: string }; data: { text: string } }) => {
+        const mine = letters.filter((l) => l.id === where.id);
+        for (const l of mine) Object.assign(l, data);
+        return { count: mine.length };
+      },
+    },
   },
 }));
 const { growFromDeal, tradeFrom } = await import("@/server/game/trading");
@@ -94,6 +101,23 @@ describe("Trading from deals between heroes", () => {
     expect((await growFromDeal(deal("a", "b"), true))[0]).toBe("Trading grows to 31! +3100 experience.");
     expect([heroes.a.trading, heroes.b.trading]).toEqual([31, 31]);
     expect(letters.map((l) => l.toId)).toEqual(["a"]);
+  });
+  it("+1 is written into the letters about the sale; without +1 they stay as they were", async () => {
+    const sale = { id: "s", toId: "a", text: "Auction won: Rune sold for 300 gold. The gold is in your bank account." };
+    const prize = { id: "p", toId: "b", text: "You won the auction: Rune for 300 gold. It is in your bag." };
+    letters = [{ ...sale }, { ...prize }];
+    const full = { ...deal("a", "b"), sellerLetter: sale, buyerLetter: prize };
+    chance.mockReturnValue(false);
+    await growFromDeal(full, false);
+    expect(letters).toEqual([sale, prize]);
+    chance.mockReturnValue(true);
+    await growFromDeal(full, false);
+    const more = "\nYour Trading skill: +1, now 31. +3100 experience.";
+    expect(letters).toEqual([{ ...sale, text: sale.text + more }, { ...prize, text: prize.text + more }]);
+  });
+  it("if the letter about the sale is already deleted, a short one comes instead", async () => {
+    await growFromDeal({ ...deal("a", "b"), sellerLetter: { id: "gone", text: "Bought at the market." } }, true);
+    expect(letters).toEqual([{ fromId: "a", toId: "a", text: "Your deal went well. Trading grows to 31! +3100 experience." }]);
   });
   it("the winner of an auction that ran out gets a letter", async () => {
     expect(await growFromDeal(deal("a", "b"), false)).toEqual([]);
@@ -136,6 +160,16 @@ describe("Trading from deals between heroes", () => {
     for (const dict of [RU, ES]) {
       const tr = makeTranslator(dict);
       expect(tr("Your deal went well. Trading grows to 31! +3100 experience.")).not.toMatch(/deal|Trading|experience/);
+      const more = "\nYour Trading skill: +1, now 31. +3100 experience.";
+      for (const text of [
+        "Bought at the market: 10 Tin Ore for 300 gold. The gold is in your bank account.",
+        "Auction won: 10 Tin Ore sold for 300 gold. The gold is in your bank account.",
+        "You won the auction: 10 Tin Ore for 300 gold. It is in your bag.",
+      ]) {
+        const [sale, plus] = tr(text + more)!.split("\n");
+        expect(sale).toBe(tr(text));
+        expect(plus).toMatch(/\+1, (теперь|ahora) 31\. \+3100 /);
+      }
       expect(tr("Show more (12)")).not.toContain("Show");
       expect(tr("Trading may grow from")).not.toContain("Trading");
       expect(

@@ -11,9 +11,13 @@ import { serverRng } from "./rng";
 import { noteTry } from "./trade-try";
 import { Conflict } from "./view";
 
-/** A finished sale from hero to hero: it counts when `price` reaches `from` (see tradeFrom). */
-export type Deal = { sellerId: string; buyerId: string; price: number; from: number };
+/** The letter that told a side about the sale: +1 Trading is added to it. */
+type Letter = { id: string; text: string };
 
+/** A finished sale from hero to hero: it counts when `price` reaches `from` (see tradeFrom). */
+export type Deal = { sellerId: string; buyerId: string; price: number; from: number; sellerLetter?: Letter; buyerLetter?: Letter };
+
+type Grown = { trading: number; xp: number; lines: string[] };
 type Side = "seller" | "buyer";
 type Goods = { item?: string | null; gear?: Parameters<typeof gearPawnPrice>[0] | null; elixir?: Parameters<typeof elixirPrice>[0] | null };
 
@@ -42,16 +46,16 @@ async function claim({ sellerId, buyerId, price, from }: Deal): Promise<Record<S
 }
 
 /** Rolls for +1 Trading, with the same chance as a sale at the pawnshop. */
-async function grow(id: string, withId: string, side: Side): Promise<string[]> {
+async function grow(id: string, withId: string, side: Side): Promise<Grown | null> {
   const roll = serverRng.chance;
   for (let attempt = 0; attempt < 3; attempt++) {
     const c = await db.character.findUnique({ where: { id }, select: { id: true, version: true, trading: true, xp: true, level: true, statPoints: true } });
-    if (!c || c.trading >= CITY.tradingMax) return [];
+    if (!c || c.trading >= CITY.tradingMax) return null;
     // A lost race only repeats the save: the roll was already won.
     if (attempt === 0) {
       const won = roll(tradingUpChance(c.trading));
       noteTry({ heroId: id, withId, side, skill: c.trading, won });
-      if (!won) return [];
+      if (!won) return null;
     }
     const trading = c.trading + 1;
     const xp = trading * CITY.tradingXpPerPoint;
@@ -62,30 +66,40 @@ async function grow(id: string, withId: string, side: Side): Promise<string[]> {
       if (err instanceof Conflict) continue;
       throw err;
     }
-    return [`Trading grows to ${trading}! +${xp} experience.`, ...(p.levelsGained > 0 ? [`Level up! You are now level ${p.level}.`] : [])];
+    const lines = [`Trading grows to ${trading}! +${xp} experience.`, ...(p.levelsGained > 0 ? [`Level up! You are now level ${p.level}.`] : [])];
+    return { trading, xp, lines };
   }
-  return [];
+  return null;
 }
 
-const letter = (id: string, lines: string[]) =>
-  db.message.create({ data: { fromId: id, toId: id, text: `Your deal went well. ${lines[0]}` } });
+/** Adds +1 Trading to the letter about the sale. If the hero has already deleted that letter, a short one comes instead. */
+async function tell(id: string, { trading, xp, lines }: Grown, letter?: Letter) {
+  if (letter) {
+    const text = `${letter.text}\nYour Trading skill: +1, now ${trading}. +${xp} experience.`;
+    const added = await db.message.updateMany({ where: { id: letter.id }, data: { text } });
+    if (added.count > 0) return;
+  }
+  await db.message.create({ data: { fromId: id, toId: id, text: `Your deal went well. ${lines[0]}` } });
+}
 
 /**
  * Trading grows for both sides of a deal. Call it after the deal is saved: the goods and the gold have already
- * changed hands, and if anything fails here only the growth is lost. The seller is told by letter; the buyer's
- * lines are returned, or go by letter too when the buyer is not there (an auction that ran out).
+ * changed hands, and if anything fails here only the growth is lost. The seller reads of it in the
+ * letter about the sale. The buyer's lines are returned to be shown with the purchase; at the auction the buyer's
+ * letter tells it too.
  */
 export async function growFromDeal(deal: Deal, buyerIsHere: boolean): Promise<string[]> {
   try {
     const may = await claim(deal);
     if (may.seller) {
-      const lines = await grow(deal.sellerId, deal.buyerId, "seller");
-      if (lines.length) await letter(deal.sellerId, lines);
+      const grown = await grow(deal.sellerId, deal.buyerId, "seller");
+      if (grown) await tell(deal.sellerId, grown, deal.sellerLetter);
     }
     if (!may.buyer) return [];
-    const lines = await grow(deal.buyerId, deal.sellerId, "buyer");
-    if (lines.length && !buyerIsHere) await letter(deal.buyerId, lines);
-    return buyerIsHere ? lines : [];
+    const grown = await grow(deal.buyerId, deal.sellerId, "buyer");
+    if (!grown) return [];
+    if (deal.buyerLetter || !buyerIsHere) await tell(deal.buyerId, grown, deal.buyerLetter);
+    return buyerIsHere ? grown.lines : [];
   } catch (err) {
     console.error("trading growth", deal.sellerId, deal.buyerId, err);
     return [];

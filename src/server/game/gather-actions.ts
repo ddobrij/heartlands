@@ -270,8 +270,8 @@ export async function gatherWild(request: Request) {
     }
   }
   const stamina = settleStamina(character, now);
-  const cost = action === "wood" ? NATURE.chopStamina : 0;
-  if (stamina.value < cost) return jsonError(`Too tired — chopping takes ${cost} stamina.`, 400);
+  const cost = action === "wood" ? NATURE.chopStamina : action === "fish" ? NATURE.fishStamina : 0;
+  if (stamina.value < cost) return jsonError(`Too tired — ${action === "fish" ? "fishing" : "chopping"} takes ${cost} stamina.`, 400);
 
   const skillKey = action === "herbs" ? "herbalism" : action === "wood" ? "woodcutting" : "fishing";
   const skill = character[skillKey];

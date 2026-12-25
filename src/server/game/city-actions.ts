@@ -454,6 +454,7 @@ export async function market(request: Request) {
     const cost = lot.price * quantity;
     if (character.gold < cost) return jsonError(`It costs ${cost} gold. You have ${character.gold}.`, 400);
     let goods: Parameters<typeof tradeFrom>[0] = {};
+    let sellerLetter: { id: string; text: string } | undefined;
     const deal = async (tx: Tx) => {
       await saveCharacter(tx, character, { gold: { decrement: cost } });
       const taken = await tx.marketLot.updateMany({
@@ -479,7 +480,7 @@ export async function market(request: Request) {
         name = `${quantity} ${ITEMS[lot.item as ItemKey].name}`;
         goods = { item: lot.item };
       }
-      await tx.message.create({
+      sellerLetter = await tx.message.create({
         data: {
           fromId: character.id,
           toId: lot.sellerId,
@@ -491,7 +492,7 @@ export async function market(request: Request) {
     };
     return run(character, deal, async () => {
       const from = lot.tradeFrom ?? tradeFrom(goods, (await db.character.findUniqueOrThrow({ where: { id: lot.sellerId }, select: { trading: true } })).trading);
-      return growFromDeal({ sellerId: lot.sellerId, buyerId: character.id, price: lot.price, from }, true);
+      return growFromDeal({ sellerId: lot.sellerId, buyerId: character.id, price: lot.price, from, sellerLetter }, true);
     });
   }
   return jsonError("Unknown action.", 400);

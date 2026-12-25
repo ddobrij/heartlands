@@ -50,10 +50,10 @@ async function finish(tx: Tx, lot: Lot, winner: string | null, price: number | n
   else await giveItems(tx, to, { [lot.item as ItemKey]: lot.quantity }, true);
   if (winner && price !== null) {
     await tx.character.update({ where: { id: lot.sellerId }, data: { bankGold: { increment: price } } });
-    await tx.message.create({ data: { fromId: winner, toId: lot.sellerId, text: `Auction won: ${name} sold for ${price} gold. The gold is in your bank account.` } });
-    await tx.message.create({ data: { fromId: lot.sellerId, toId: winner, text: `You won the auction: ${name} for ${price} gold. It is in your bag.` } });
+    const sellerLetter = await tx.message.create({ data: { fromId: winner, toId: lot.sellerId, text: `Auction won: ${name} sold for ${price} gold. The gold is in your bank account.` } });
+    const buyerLetter = await tx.message.create({ data: { fromId: lot.sellerId, toId: winner, text: `You won the auction: ${name} for ${price} gold. It is in your bag.` } });
     countGold(["passed", "auction", price]);
-    return { sellerId: lot.sellerId, buyerId: winner, price, from: await lotTradeFrom(tx, lot) };
+    return { sellerId: lot.sellerId, buyerId: winner, price, from: await lotTradeFrom(tx, lot), sellerLetter, buyerLetter };
   } else {
     await tx.message.create({ data: { fromId: lot.sellerId, toId: lot.sellerId, text: `Your auction ended with no bids: ${name} is back in your bag.` } });
     return null;

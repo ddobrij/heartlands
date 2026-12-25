@@ -152,7 +152,7 @@ export const SPELLS = {
   walking_bastion: form("Walking Bastion", 70, 130, "ironknight", "Walls do not step back."),
   night_colossus: form("Night Colossus", 70, 130, "duskwarden", "Your shadow stands up, and you stand in it."),
   wall_of_bones: form("Wall of Bones", 70, 130, "bonelord", "The dead lend you their bones."),
-  spirit_of_the_wilds: form("Spirit of the Wilds", 95, 145, "pathfinder", "The forest breathes with you."),
+  spirit_of_the_wilds: form("Spirit of the Wilds", 85, 145, "pathfinder", "The forest breathes with you."),
 
   // Class forms, only until a mastery is taken: the three classes that lost most attacks in the wilds.
   oaken_hide: classForm("Oaken Hide", "grovekeeper", "Bark closes over you, ring by ring."),

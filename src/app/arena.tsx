@@ -12,6 +12,7 @@ import type { CharacterView } from "@/server/game/character-view";
 import { ringCoords } from "@/server/game/world";
 import { getJson } from "./lib/api";
 import { Act, Btn, Divider } from "./ui";
+import { holdScroll, useArrowKeys } from "./walk";
 
 type ArenaData = {
   boss: { hp: number; maxHp: number; respawnAt: string | null; myDamage: number; best: { name: string; damage: number }[]; here: boolean; tracks: string | null; moveIn: number; wait: number; atGate: boolean };
@@ -80,9 +81,11 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
 
     return (
       <div className="flex flex-col gap-3 rounded border border-red-900 p-2 text-sm">
+        {/* The direction keys come before everything that appears and goes away, so they never move. */}
         <p className="font-bold text-red-300">
           🏟 {ARENA.name} · field [{ringCoords(me.x, me.y)}]
         </p>
+        <RingPad at={me} busy={busy} diagonal={diagonal} onStep={(w) => doAct({ action: "ring_step", direction: w })} />
         {gate ? (
           <Btn onClick={() => doAct({ action: "leave_ring" })} disabled={busy} tone="go" className="w-full py-3">
             🚪 Leave the field
@@ -116,26 +119,6 @@ export function ArenaPanel({ c, busy, act }: { c: CharacterView; busy: boolean; 
             </span>
           </button>
         )}
-        <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
-          {PAD.map((w, i) =>
-            w && !diagonal && w.length === 2 ? (
-              <span key={w} className="h-11 w-11" />
-            ) : w ? (
-              <Btn
-                key={w}
-                onClick={() => doAct({ action: "ring_step", direction: w })}
-                disabled={busy || !inRing(me.x + RING_WAYS[w].dx, me.y + RING_WAYS[w].dy)}
-                className="h-11 w-11 px-0 py-0"
-              >
-                {w.toUpperCase()}
-              </Btn>
-            ) : (
-              <span key={i} className="flex h-11 w-11 items-center justify-center text-zinc-600">
-                {busy ? "…" : "+"}
-              </span>
-            ),
-          )}
-        </div>
         <RingMap at={me} boss={!!b?.here} mark={heroMark(c.heroClass, c.mastery)} />
         <div>
           <p className="font-bold">{BOSS.name}</p>
@@ -307,6 +290,38 @@ function BossScreen({
 }
 
 const PAD: (RingWay | null)[] = ["nw", "n", "ne", "w", null, "e", "sw", "s", "se"];
+
+/** The direction keys on the field; the keyboard arrows walk too. */
+function RingPad({ at, busy, diagonal, onStep }: { at: { x: number; y: number }; busy: boolean; diagonal: boolean; onStep: (w: RingWay) => void }) {
+  const canGo = (w: RingWay) => !busy && inRing(at.x + RING_WAYS[w].dx, at.y + RING_WAYS[w].dy);
+  const go = (w: RingWay) => {
+    holdScroll();
+    onStep(w);
+  };
+  useArrowKeys(canGo, go);
+  return (
+    <div data-notr translate="no" className="grid w-fit grid-cols-3 gap-1 self-center text-center">
+      {PAD.map((w, i) =>
+        w && !diagonal && w.length === 2 ? (
+          <span key={w} className="h-11 w-11" />
+        ) : w ? (
+          <Btn
+            key={w}
+            onClick={() => go(w)}
+            disabled={!canGo(w)}
+            className="h-11 w-11 px-0 py-0"
+          >
+            {w.toUpperCase()}
+          </Btn>
+        ) : (
+          <span key={i} className="flex h-11 w-11 items-center justify-center text-zinc-600">
+            {busy ? "…" : "+"}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
 
 /** The field, north at the top: @ is you (red when the Champion stands with you), ▲ the gate. */
 function RingMap({ at, boss, mark }: { at: { x: number; y: number }; boss: boolean; mark: string }) {

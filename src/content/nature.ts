@@ -265,6 +265,8 @@ export const NATURE = {
   fishingMax: 300,
   /** Chopping a tree costs stamina. */
   chopStamina: 2,
+  /** Every cast costs stamina, like a step or a dig in a mine. */
+  fishStamina: 1,
   /** Fishing: pause between casts = this / ⌈√skill⌉ seconds, at least fishMinSeconds (our own, faster than the old game's 300). */
   fishSeconds: 120,
   fishMinSeconds: 10,

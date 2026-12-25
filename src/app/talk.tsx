@@ -1042,7 +1042,7 @@ function Book({ book, at, find, textOnly }: { book: BookKey; at?: number; find?:
             tile at [0, 0]. The lands up to {OPEN_RADIUS} steps from the capital are open, with ten cities to visit.
           </P>
           <P>
-            Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine. When stamina runs low, 1 point comes back every {STAMINA_REGEN_SECONDS} s, but only up to {STAMINA_REST_CAP}; food, drinks, elixirs, the inn, your own bed or the bench for newcomers restore more. Health comes back by itself only for a Wildborn (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
+            Each step costs 1 stamina, in the city and on the world map, and so does each dig in a mine and each cast when fishing. When stamina runs low, 1 point comes back every {STAMINA_REGEN_SECONDS} s, but only up to {STAMINA_REST_CAP}; food, drinks, elixirs, the inn, your own bed or the bench for newcomers restore more. Health comes back by itself only for a Wildborn (1 point every {COMBAT.hpRegenSeconds / CLASS_RULES.fastHealing} s), mana only
             for a Gravecaller (1 point every {SPELL_RULES.manaRegenSeconds / SPELL_RULES.fastMana} s), not for their masteries; everyone else heals with drinks, elixirs, spells, the Regeneration scroll and the inn. A room at the inn ({INN_PRICE}{" "}
             gold) restores everything at once.
           </P>

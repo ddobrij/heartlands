@@ -60,6 +60,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
           The icons of things, monsters, buildings and menus are from game-icons.net, by Lorc, Delapouite, Caro Asercion, Sbed, Skoll, Carl Olsen,
           Cathelineau, Faithtoken and others, under the Creative Commons Attribution 3.0 licence. Thank you!
         </P>
+        <P>Some of the spell pictures are from Phosphor Icons, under the MIT licence.</P>
         <Small>
           <a href="https://game-icons.net" target="_blank" rel="noreferrer" className="text-sky-400 underline" data-notr>
             game-icons.net
@@ -438,6 +439,7 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
   return (
     <>
       <P>The world map is 600 × 600 tiles; the capital Hearthmere is at [0, 0]. Each step costs 1 stamina.</P>
+      <P>On a computer you can also walk with the arrow keys of the keyboard: one press is one step.</P>
       <H>Cities</H>
       {CITIES.map((c) => (
         <Small key={c.key}>

@@ -24,7 +24,7 @@ describe("forms", () => {
   it("every mastery has exactly one, with the owner's numbers", () => {
     const power = Object.fromEntries(forms.map((s) => [s.for, s.power]));
     expect(power).toEqual({
-      pathfinder: 95, ironknight: 70, duskwarden: 70, bonelord: 70, nightblade: 50, hexlord: 40, pitfighter: 40,
+      pathfinder: 85, ironknight: 70, duskwarden: 70, bonelord: 70, nightblade: 50, hexlord: 40, pitfighter: 40,
       starseer: 30, stormcaller: 30, soulbinder: 30, spiritcaller: 30, truthseeker: 30,
     });
     expect(forms.length).toBe(Object.keys(MASTERIES).length);
@@ -62,12 +62,12 @@ describe("forms", () => {
   it("health above the maximum stays, and never passes the form's own top", async () => {
     const { hpSettle } = await import("@/server/game/character-view");
     const now = new Date();
-    const hero = { hp: 1900, maxHp: 1000, hpUpdatedAt: new Date(now.getTime() - 3_600_000), heroClass: "wildborn", mastery: "pathfinder" as string | null };
-    expect(hpCeiling(hero)).toBe(1950);
-    expect(hpSettle(hero, now).value).toBe(1900);
-    expect(hpSettle({ ...hero, hp: 5000 }, now).value).toBe(1950);
+    const hero = { hp: 1800, maxHp: 1000, hpUpdatedAt: new Date(now.getTime() - 3_600_000), heroClass: "wildborn", mastery: "pathfinder" as string | null };
+    expect(hpCeiling(hero)).toBe(1850);
+    expect(hpSettle(hero, now).value).toBe(1800);
+    expect(hpSettle({ ...hero, hp: 5000 }, now).value).toBe(1850);
     expect(hpSettle({ ...hero, mastery: null }, now).value).toBe(1000);
-    expect(hpSettle({ ...hero, aura: "regeneration", auraUntil: new Date(now.getTime() + 60_000) }, now).value).toBe(1900);
+    expect(hpSettle({ ...hero, aura: "regeneration", auraUntil: new Date(now.getTime() + 60_000) }, now).value).toBe(1800);
   });
   it("healing neither adds to a form nor cuts it", () => {
     expect([healTo(500, 1000, 200), healTo(900, 1000, 200), healTo(1300, 1000, 200)]).toEqual([700, 1000, 1300]);
@@ -104,6 +104,7 @@ describe("Absorption", () => {
   it("Pathfinder gear also gives Life and Accuracy", () => {
     expect(armour("pathfinder").bonus.life).toBe(300);
     expect(SIGNATURES.find((s) => s.cls === "pathfinder" && s.kinds.includes("weapon"))!.bonus.accuracy).toBe(30);
+    expect(SIGNATURES.find((s) => s.cls === "pathfinder" && s.kinds.includes("bow"))!.bonus.accuracy).toBe(20);
   });
 });
 

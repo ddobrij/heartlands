@@ -1,7 +1,7 @@
 "use client";
 
 // The door of the game: a film-poster scene for heroes who are not signed in yet.
-// The valley, the castle and the heroes are pictures in public/welcome; the dragon and the sparks are drawn live (welcome-sky.ts).
+// The valley, the castle and the heroes are pictures in public/welcome; the dragon, the flags and the sparks are drawn live (welcome-sky.ts).
 
 import { Alegreya, Grenze_Gotisch } from "next/font/google";
 import Image from "next/image";

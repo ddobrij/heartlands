@@ -2,7 +2,6 @@
 
 // The spell picker (in a fight, and heals and auras outside it), and the spellbook.
 
-import { CLASSES } from "@/content/classes";
 import { CITY_DEFS, type CityKey } from "@/content/world";
 import {
   SCROLL_RULES,
@@ -14,11 +13,13 @@ import {
   type SpellKey,
   paysStamina,
 } from "@/content/spells";
+import { SPELL_ICON, SPELL_PARTS, spellPart, type SpellPart } from "@/content/spell-icons";
 import type { CharacterView } from "@/server/game/character-view";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { postJson } from "./lib/api";
-import { Btn } from "./ui";
+import book from "./spells.module.css";
+import { Btn, Icon } from "./ui";
 
 type Act = (url: string, body?: unknown) => Promise<boolean>;
 
@@ -187,15 +188,21 @@ export function SpellPicker({
   );
 }
 
-/** Everything you can learn on your path, with what you know already. */
+/** Pictures in one row of the spellbook (grid-cols-4). */
+const COLUMNS = 4;
+
+/** The spells the hero knows, as pictures: tap one and its description opens right under its row. */
 export function SpellBook({ c }: { c: CharacterView }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [open, setOpen] = useState<SpellKey | null>(null);
+  const [help, setHelp] = useState(false);
   // The spell whose «forget» was tapped once: tap «yes» to confirm.
   const [asking, setAsking] = useState<SpellKey | null>(null);
   async function forget(k: SpellKey) {
     setAsking(null);
+    setOpen(null);
     setBusy(true);
     try {
       const data = await postJson<{ character: CharacterView; log?: string[] }>("/api/scroll", { forget: k });
@@ -207,69 +214,146 @@ export function SpellBook({ c }: { c: CharacterView }) {
       setBusy(false);
     }
   }
-  const line = (Object.keys(SPELLS) as SpellKey[]).filter((k) => {
+  const known = (Object.keys(SPELLS) as SpellKey[]).filter((k) => c.spells.includes(k));
+  const parts: { key: string; name: string; spells: SpellKey[] }[] = (Object.keys(SPELL_PARTS) as SpellPart[])
+    .map((p) => ({ key: p, name: SPELL_PARTS[p], spells: known.filter((k) => !c.scrolls.includes(k) && spellPart(SPELLS[k]) === p) }))
+    .filter((p) => p.spells.length > 0);
+  const tap = (k: SpellKey) => {
+    setAsking(null);
+    setNote(null);
+    setOpen(open === k ? null : k);
+  };
+  const card = (k: SpellKey) => {
     const s: SpellDef = SPELLS[k];
-    if (s.for === "all") return true;
-    if (!c.heroClass) return false;
+    const icon = SPELL_ICON[k];
     return (
-      s.for === c.heroClass ||
-      (CLASSES[c.heroClass].masteries as string[]).includes(s.for)
+      <div id="spell-card" className={`${book.card} col-span-full rounded-xl border p-3 ${icon.tint}`}>
+        <div className="flex items-start gap-3">
+          <Icon name={icon.name} size="2.25rem" className="mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">{s.name}</p>
+            <p className="text-xs italic text-zinc-400">{s.description}</p>
+          </div>
+          <button type="button" onClick={() => tap(k)} aria-label="Close" className="-mr-1 -mt-1 px-2 py-1 text-zinc-400">
+            ✕
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-zinc-100">{spellText(s)}</p>
+        <p className="mt-1 text-xs text-zinc-400">
+          <span>level {s.level}</span> · <span>{spellSchool(s)}</span>
+        </p>
+        {c.scrolls.includes(k) && (
+          <div className="mt-2 border-t border-zinc-800 pt-2 text-sm">
+            {asking === k ? (
+              <div className="flex items-center gap-2 text-red-300">
+                <span className="flex-1">Forget it?</span>
+                <button type="button" onClick={() => forget(k)} disabled={busy} className="rounded border border-red-500 px-4 py-1 text-red-400">
+                  yes
+                </button>
+                <button type="button" onClick={() => setAsking(null)} className="rounded border border-zinc-600 px-4 py-1 text-zinc-300">
+                  no
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAsking(k)}
+                  disabled={busy || c.fight !== null}
+                  className="text-red-400 underline disabled:text-zinc-600 disabled:no-underline"
+                >
+                  forget
+                </button>
+                {c.fight !== null && <span className="text-xs text-zinc-500"> (not in a fight)</span>}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     );
-  });
-  return (
-    <div>
-      <h3 className="font-bold">Spellbook</h3>
-      <p className="text-xs text-zinc-500">
-        Spell power ×{c.spellPower}: grows with Energy and your class&apos;s
-        magic power. Only the spells you know are listed; all of them are in the
-        Library («Spells and strikes»).
-      </p>
-      <p className="text-xs text-zinc-500">
-        Spells from scrolls: {c.scrolls.length}/{SCROLL_RULES.slots}. To learn a new one when the book is full, forget one (free).
-      </p>
-      {note && <p className="text-amber-300">{note}</p>}
-      {line.filter((k) => c.spells.includes(k)).length === 0 && (
-        <p className="text-zinc-500">You know no spells yet.</p>
-      )}
-      {line
-        .filter((k) => c.spells.includes(k))
-        .map((k) => {
-          const s: SpellDef = SPELLS[k];
+  };
+  const grid = (spells: SpellKey[], slots = 0) => {
+    const at = open ? spells.indexOf(open) : -1;
+    const cells = Math.max(spells.length, slots);
+    // The card goes after the last tile of the tapped tile's row, so the tapped picture stays right above it.
+    const after = at < 0 ? -1 : Math.min(cells, (Math.floor(at / COLUMNS) + 1) * COLUMNS) - 1;
+    return (
+      <div className="grid grid-cols-4 gap-2">
+        {Array.from({ length: cells }, (_, i) => {
+          const k = spells[i];
           return (
-            <p key={k}>
-              <span className="text-violet-300">{s.name}</span>{" "}
-              <span className="text-xs text-zinc-500">
-                {spellText(s)} · level {s.level} · {spellSchool(s)}
-              </span>
-              {c.scrolls.includes(k) && (
-                <>
-                  {" "}
-                  {asking === k ? (
-                    <span className="text-xs text-red-300">
-                      Forget it?{" "}
-                      <button type="button" onClick={() => forget(k)} disabled={busy} className="text-red-400 underline">
-                        yes
-                      </button>{" "}
-                      <button type="button" onClick={() => setAsking(null)} className="text-zinc-400 underline">
-                        no
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setAsking(k)}
-                      disabled={busy || c.fight !== null}
-                      className="text-xs text-red-400 underline disabled:text-zinc-600 disabled:no-underline"
-                    >
-                      forget
-                    </button>
-                  )}
-                  {asking !== k && c.fight !== null && <span className="text-xs text-zinc-500"> (not in a fight)</span>}
-                </>
+            <Fragment key={k ?? `free-${i}`}>
+              {k ? (
+                <button
+                  type="button"
+                  onClick={() => tap(k)}
+                  aria-expanded={open === k}
+                  aria-controls={open === k ? "spell-card" : undefined}
+                  className="flex min-w-0 flex-col items-center gap-1 text-center"
+                >
+                  <span className={`${book.rune} ${open === k ? book.lit : ""} ${SPELL_ICON[k].tint}`}>
+                    <Icon name={SPELL_ICON[k].name} size="2.6rem" />
+                  </span>
+                  <span className={`w-full hyphens-auto break-words text-[11px] leading-tight ${open === k ? "text-zinc-100" : "text-zinc-400"}`}>
+                    {(SPELLS[k] as SpellDef).name}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-col items-center gap-1 text-center">
+                  <span className={`${book.rune} ${book.free} text-zinc-600`} />
+                  <span className="text-[11px] leading-tight text-zinc-500">empty</span>
+                </div>
               )}
-            </p>
+              {i === after && open && card(open)}
+            </Fragment>
           );
         })}
+      </div>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3 className="flex-1 font-bold">Spellbook</h3>
+        <span className="text-xs text-violet-300">
+          <span>Spell power</span> <span>×{c.spellPower}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setHelp((h) => !h)}
+          aria-expanded={help}
+          aria-label="About the spellbook"
+          className="h-7 w-7 rounded-full border border-violet-800 text-sm text-violet-300"
+        >
+          ?
+        </button>
+      </div>
+      {help && (
+        <div className="flex flex-col gap-1 text-xs text-zinc-400">
+          <p>
+            Spell power ×{c.spellPower}: grows with Energy and your class&apos;s
+            magic power. Only the spells you know are listed; all of them are in the
+            Library («Spells and strikes»).
+          </p>
+          <p>
+            Spells from scrolls: {c.scrolls.length}/{SCROLL_RULES.slots}. To learn a new one when the book is full, forget one (free).
+          </p>
+        </div>
+      )}
+      {note && <p className="text-amber-300">{note}</p>}
+      {known.length === 0 && <p className="text-zinc-500">You know no spells yet.</p>}
+      {parts.map((p) => (
+        <section key={p.key} className="flex flex-col gap-2">
+          <h4 className={book.part}>{p.name}</h4>
+          {grid(p.spells)}
+        </section>
+      ))}
+      <section className="flex flex-col gap-2">
+        <h4 className={book.part}>
+          <span>From scrolls</span> <span>{`${c.scrolls.length}/${SCROLL_RULES.slots}`}</span>
+        </h4>
+        {grid(known.filter((k) => c.scrolls.includes(k)), SCROLL_RULES.slots)}
+      </section>
     </div>
   );
 }

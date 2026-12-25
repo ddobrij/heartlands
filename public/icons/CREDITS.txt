@@ -11,3 +11,6 @@ sbed: death-skull
 skoll: hearts, skeleton, troll
 
 tree-stump.svg: our own drawing.
+
+Files that begin with "ph-" are from Phosphor Icons, https://phosphoricons.com, MIT License, Copyright (c) 2020 Phosphor Icons.
+hand-mirror.svg, thorn-whip.svg: our own drawings.

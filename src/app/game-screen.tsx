@@ -38,6 +38,7 @@ import { Building, Teleport, TreasureMapList } from "./city";
 import { Kit } from "./alchemy";
 import { Forge } from "./forge";
 import { Ahead } from "./ahead";
+import { freeScroll, holdScroll, useArrowKeys } from "./walk";
 import { HeroMenu } from "./hero";
 import { TREASURE } from "@/content/treasure";
 import { MAP_RADIUS, NATURE, waitText } from "@/content/nature";
@@ -137,6 +138,11 @@ export function GameScreen({
   const [lootId, setLootId] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(preloadInfoIcons, []);
+  useEffect(freeScroll, [view]);
+
+  const inHouse = houseAt === `${c.city}:${c.x}:${c.y}` && c.inCity && !c.insideMine;
+  // Where the direction keys are on screen, notices go below them, so that the keys never move.
+  const walking = !c.fight && view === "here" && !foe && !inHouse && !c.insideMine;
 
   async function act(
     url: string,
@@ -254,9 +260,10 @@ export function GameScreen({
 
   return (
     <GoHome.Provider value={!c.fight && view !== "here" ? goHome : null}>
-    <section className="flex flex-col gap-3">
+    <section data-game-page className="flex flex-col gap-3">
       <StatusLine
         c={c}
+        walking={walking}
         onMail={() => {
           setMailOpen((n) => n + 1);
           setToForum(null);
@@ -463,9 +470,7 @@ export function GameScreen({
               onEnter={() => setHouseAt(`${c.city}:${c.x}:${c.y}`)}
             />
           )}
-          inHouse={
-            houseAt === `${c.city}:${c.x}:${c.y}` && c.inCity && !c.insideMine
-          }
+          inHouse={inHouse}
           onLeaveHouse={() => setHouseAt(null)}
           c={c}
           busy={busy}
@@ -749,7 +754,48 @@ function CrierLine({ minutes }: { minutes: number }) {
   );
 }
 
-function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMail: () => void; onClanChat: () => void; onForum: (t: { id: string; section: string }) => void }) {
+/** Warnings and things at work: low stamina, a full bag, elixirs, the Town Crier, an aura. */
+function Notices({ c, stamina }: { c: CharacterView; stamina: number }) {
+  return (
+    <>
+      {stamina <= 10 && (
+        <p className="text-red-400">
+          ⚠ Stamina is running out ({stamina} left). Rest at an inn, drink
+          something or wait a little.
+        </p>
+      )}
+      <BagWarning bag={c.bag} />
+      {(c.buffs.attack > 0 || c.buffs.defense > 0) && (
+        <p
+          className="text-amber-200"
+          title="From elixirs, until the end of your next fight"
+        >
+          🧪 {c.buffs.attack > 0 && `+${c.buffs.attack} attack `}
+          {c.buffs.defense > 0 && `+${c.buffs.defense} defense`} for the next
+          fight
+        </p>
+      )}
+      {c.tournamentIn !== null && <CrierLine minutes={c.tournamentIn} />}
+      {c.aura && (
+        <p className="text-violet-300" title="Aura">
+          ✦ {c.aura.name}: {c.aura.text} · {c.aura.minutesLeft} min left
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The same notices below the direction keys, where they push nothing you click on. */
+function WalkNotices({ c }: { c: CharacterView }) {
+  const { stamina } = useLiveStamina(c);
+  return (
+    <div className="flex flex-col gap-1 text-sm empty:hidden">
+      <Notices c={c} stamina={stamina} />
+    </div>
+  );
+}
+
+function StatusLine({ c, walking, onMail, onClanChat, onForum }: { c: CharacterView; walking: boolean; onMail: () => void; onClanChat: () => void; onForum: (t: { id: string; section: string }) => void }) {
   const colors = !c.hiddenUi.includes("stat_colors");
   const live = useLiveStamina(c);
   const clanFresh = useChatFresh("clan", c.name, c.clanTalk);
@@ -759,7 +805,8 @@ function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMa
   const fresh = c.forumPosts.filter((p) => p.at > since);
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="flex flex-wrap gap-x-4">
+      {/* While walking, always two lines tall: the stamina countdown and the ✉ marks come and go. */}
+      <p className={`flex flex-wrap content-start gap-x-4 ${walking ? "min-h-[2.75rem]" : ""}`}>
         <span className="text-rose-400" title="Health">
           <Icon name={UI_ICON.health} />{" "}
           <span className={colors ? levelMark(c.hp, c.maxHp) : ""}>
@@ -818,29 +865,7 @@ function StatusLine({ c, onMail, onClanChat, onForum }: { c: CharacterView; onMa
           </button>
         )}
       </p>
-      {live.stamina <= 10 && (
-        <p className="text-red-400">
-          ⚠ Stamina is running out ({live.stamina} left). Rest at an inn, drink
-          something or wait a little.
-        </p>
-      )}
-      <BagWarning bag={c.bag} />
-      {(c.buffs.attack > 0 || c.buffs.defense > 0) && (
-        <p
-          className="text-amber-200"
-          title="From elixirs, until the end of your next fight"
-        >
-          🧪 {c.buffs.attack > 0 && `+${c.buffs.attack} attack `}
-          {c.buffs.defense > 0 && `+${c.buffs.defense} defense`} for the next
-          fight
-        </p>
-      )}
-      {c.tournamentIn !== null && <CrierLine minutes={c.tournamentIn} />}
-      {c.aura && (
-        <p className="text-violet-300" title="Aura">
-          ✦ {c.aura.name}: {c.aura.text} · {c.aura.minutesLeft} min left
-        </p>
-      )}
+      {!walking && <Notices c={c} stamina={live.stamina} />}
       {!c.hiddenUi.includes("xp_line") && (
         <p className="text-amber-300" title="Experience">
           {/* One text node: the translator rewrites it in place and never has to glue pieces together. */}
@@ -948,11 +973,13 @@ function Here({
   if (c.ring) {
     return (
       <>
+        {/* The field first: its direction keys must not move when a line appears. */}
+        {stall}
+        <WalkNotices c={c} />
+        {messages}
         {c.tutorial && (
           <Guide task={c.tutorial} busy={busy} onSkip={onSkipGuide} />
         )}
-        {messages}
-        {stall}
         {kit}
         <Divider />
         <Menu>{common}</Menu>
@@ -1024,16 +1051,25 @@ function Here({
 
   return (
     <>
-      <div>
-        <h2 className="flex items-center gap-2 font-bold">
-          <TileIcon tile={tile} />
-          <span>
-            {tile.title}{" "}
-            <span className="font-normal text-zinc-500">
-              [{formatCoords(c.x, c.y)}]
-            </span>
+      {/* Above the direction keys only what is always the same height: everything that comes and goes is below them. */}
+      <h2 className="flex h-10 items-center gap-2 font-bold leading-5">
+        <TileIcon tile={tile} />
+        <span className="line-clamp-2">
+          {tile.title}{" "}
+          <span className="font-normal text-zinc-500">
+            [{formatCoords(c.x, c.y)}]
           </span>
-        </h2>
+        </span>
+      </h2>
+      <Compass
+        open={open}
+        busy={busy}
+        onMove={onMove}
+        diagonal={show("diagonal")}
+      />
+      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass, c.mastery)} felled={c.regrow.felled} />}
+      <WalkNotices c={c} />
+      <div>
         <p className="text-zinc-400">{tile.description}</p>
         {tile.opensInStep && (
           <p className="text-xs text-amber-500">Opens soon.</p>
@@ -1100,13 +1136,6 @@ function Here({
       {stall}
       {house(false)}
 
-      <Compass
-        open={open}
-        busy={busy}
-        onMove={onMove}
-        diagonal={show("diagonal")}
-      />
-      {show("map") && <MiniMap pos={c} mark={heroMark(c.heroClass, c.mastery)} felled={c.regrow.felled} />}
       {players}
       {messages}
       {kit}
@@ -1121,7 +1150,8 @@ function Here({
             onGo={() => onWild("fish")}
             text="Fish"
             icon={UI_ICON.fish}
-            note={`Fishing ${skillText(c, "fishing")}`}
+            note={`Fishing ${skillText(c, "fishing")}, ${NATURE.fishStamina} stamina`}
+            cost={NATURE.fishStamina}
           />
         )}
         {tile.herbs && (
@@ -1479,6 +1509,11 @@ function Compass({
   onMove: (d: Direction) => void;
   diagonal?: boolean;
 }) {
+  const go = (d: Direction) => {
+    holdScroll();
+    onMove(d);
+  };
+  useArrowKeys((d) => open[d] && !busy, go);
   return (
     <div
       data-notr
@@ -1492,7 +1527,7 @@ function Compass({
           <button
             key={d}
             type="button"
-            onClick={() => onMove(d)}
+            onClick={() => go(d)}
             disabled={!open[d] || busy}
             aria-label={`Go ${DIRECTIONS[d].label}`}
             className={`compass-key h-14 w-14 ${DIAGONALS.includes(d) ? "compass-diag" : ""}`}

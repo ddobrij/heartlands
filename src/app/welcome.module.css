@@ -37,7 +37,7 @@
   left: calc(var(--castle) - var(--wide) * 0.508);
   top: 0;
   margin-top: calc(var(--wide) / 1.6 * var(--shift, -0.135));
-  background: url("/welcome/castle-night.webp") center / 100% 100%, linear-gradient(#1a1d24, #4b515e 45%, #101217);
+  background: url("/welcome/castle-night-2.webp") center / 100% 100%, linear-gradient(#1d1b1b, #57504a 45%, #121112);
   transform: translate(calc(var(--mx) * -5px), calc(var(--my) * -3px));
   animation: dawn 1.6s ease-out both;
 }
@@ -54,8 +54,8 @@
   position: absolute;
   inset: 42% -30% 0;
   background:
-    radial-gradient(ellipse 45% 38% at 30% 45%, rgba(150, 162, 184, 0.36), transparent 70%),
-    radial-gradient(ellipse 50% 34% at 72% 55%, rgba(128, 138, 160, 0.34), transparent 70%);
+    radial-gradient(ellipse 45% 38% at 30% 45%, rgba(128, 122, 116, 0.36), transparent 70%),
+    radial-gradient(ellipse 50% 34% at 72% 55%, rgba(116, 110, 105, 0.34), transparent 70%);
   animation: drift 26s ease-in-out infinite alternate;
 }
 

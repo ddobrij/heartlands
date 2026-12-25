@@ -1,10 +1,21 @@
-// The living part of the welcome screen: a dragon circling the castle before the moon, and sparks rising past the heroes.
+// The living part of the welcome screen: a dragon circling the castle before the moon, flags waving on its towers, and sparks rising past the heroes.
 // Also moves the scene a little after the mouse. Still for people who prefer less motion.
 
 type V3 = [number, number, number];
 
-/** Where the top of the castle stands in public/welcome/castle-night.webp (parts of its width and height). */
+/** Where the top of the castle stands in public/welcome/castle-night-2.webp (parts of its width and height). */
 const CASTLE = { x: 0.508, y: 0.25 };
+
+/** Flagpoles of the same picture: [x, y of the top, size of the flag], in pixels of a picture 2560 wide. The picture has bare poles, the cloth is drawn here. The other poles stay bare: on a wide screen their flags would touch the heroes' heads. */
+const FLAGS: [number, number, number][] = [
+  [1055, 574, 6.4],
+  [1155, 396, 6.4],
+  [1365, 386, 6],
+  [1454, 257, 6.6],
+  [1533, 346, 5.9],
+  [2415, 510, 7],
+];
+const PICTURE = 2560;
 
 const DRAGON = "#08090d";
 const LAP = 34; // seconds for one circle around the castle
@@ -19,6 +30,7 @@ export function startSky(root: HTMLElement, valley: HTMLElement, far: HTMLCanvas
   let frame = 0;
   let last = 0;
   let time = 4;
+  let age = 0; // seconds on the screen
   const aim = { x: 0, y: 0 };
   const now = { x: 0, y: 0 };
 
@@ -43,9 +55,60 @@ export function startSky(root: HTMLElement, valley: HTMLElement, far: HTMLCanvas
     if (calm.matches) draw(0);
   }
 
+  /** Swallow-tailed pennants in the wind: the wave runs from the pole to the tail, gusts make it stronger. */
+  function flags(t: number) {
+    const g = sky!;
+    // Not before the picture itself has come out of the dark.
+    const shown = calm.matches ? 1 : Math.min(1, Math.max(0, (age - 0.8) / 0.7));
+    if (!shown) return;
+    const scale = valley.offsetWidth / PICTURE;
+    // The picture moves after the mouse (.valley in welcome.module.css), the flags move with it.
+    const left = valley.offsetLeft - now.x * 5;
+    const top = valley.offsetTop - now.y * 3;
+    const N = 16;
+    g.globalAlpha = shown;
+    FLAGS.forEach(([fx, fy, size], n) => {
+      const u = size * scale;
+      const wind = 0.72 + 0.28 * Math.sin(t * 0.8 - fx * 0.004) * Math.sin(t * 0.37 + n);
+      const pace = t * (6.2 + (n % 3) * 0.5) + n * 2.1;
+      let x = left + fx * scale;
+      const y0 = top + fy * scale + u * 0.15;
+      // The upper and the lower edge, from the pole to the tail.
+      const edge: { x: number; y: number; half: number; slope: number }[] = [];
+      for (let i = 0; i <= N; i++) {
+        const k = i / N;
+        const wave = k * 7.2 - pace;
+        const slope = Math.cos(wave) * Math.min(1, k * 2.5) * wind;
+        const half = u * (1.05 - 0.5 * k);
+        const y = y0 + u * 1.05 + Math.sin(wave) * u * 0.55 * k ** 0.7 * wind + (1 - wind) * k * k * u * 3.4;
+        edge.push({ x, y, half, slope });
+        x += ((u * 6.6) / N) * (1 - 0.22 * Math.abs(slope)) * (0.82 + 0.18 * wind);
+      }
+      for (let i = 0; i < N; i++) {
+        const a = edge[i];
+        const b = edge[i + 1];
+        const light = 1 + a.slope * 0.36;
+        // A gold band by the pole, then dark red.
+        const [cr, cg, cb] = i === 1 || i === 2 ? [112, 90, 62] : [92, 34, 34];
+        g.fillStyle = `rgb(${cr * light}, ${cg * light}, ${cb * light})`;
+        const over = i < N - 1 ? 0.5 : 0; // no seams between the strips
+        const cut = (q: number) => Math.max(0, (q / N - 0.68) / 0.32); // the notch of the tail
+        for (const side of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(a.x, a.y + side * a.half);
+          g.lineTo(b.x + over, b.y + side * b.half);
+          g.lineTo(b.x + over, b.y + side * b.half * cut(i + 1) * 0.98 - side * 0.2);
+          g.lineTo(a.x, a.y + side * a.half * cut(i) * 0.98 - side * 0.2);
+          g.closePath();
+          g.fill();
+        }
+      }
+    });
+    g.globalAlpha = 1;
+  }
+
   function dragon(t: number) {
     const g = sky!;
-    g.clearRect(0, 0, w, h);
     const cx = valley.offsetLeft + CASTLE.x * valley.offsetWidth;
     const cy = valley.offsetTop + CASTLE.y * valley.offsetHeight;
     const f = Math.min(w * 1.15, h * 1.15);
@@ -198,12 +261,15 @@ export function startSky(root: HTMLElement, valley: HTMLElement, far: HTMLCanvas
   }
 
   function draw(dt: number) {
+    sky!.clearRect(0, 0, w, h);
+    flags(time);
     dragon(time);
     embers(time, dt);
   }
 
   function tick(ms: number) {
     const dt = last ? Math.min(0.05, (ms - last) / 1000) : 0;
+    if (last) age += (ms - last) / 1000;
     last = ms;
     time += dt;
     now.x += (aim.x - now.x) * Math.min(1, dt * 3);
