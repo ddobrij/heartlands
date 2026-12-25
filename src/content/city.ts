@@ -24,12 +24,11 @@ export const CITY = {
   /** Chance (%) of +1 Trading per sale: tradingUpFactor / skill. */
   tradingUpFactor: 20,
   tradingXpPerPoint: 100,
-  /** The same for a deal between heroes (Market Row and its auction), for each side: factor / skill. */
-  dealUpFactor: { seller: 500, buyer: 250 },
-  /** Which deals count: both heroes from this level, goods worth this much gold at the pawnshop and not sold for less,
-   *  one deal a day (UTC) with the same hero and at most this many a day in all. */
+  /** Sales to heroes (Market Row and its auction) roll like a sale to the pawnbroker, for the seller and the buyer alike,
+   *  when the price is at least this % above what the pawnbroker would pay the seller. */
+  dealOverPawn: 10,
+  /** Both heroes from this level; in a day (UTC) this many sales and purchases count for one hero. */
   dealMinLevel: 20,
-  dealMinWorth: 100,
   dealsPerDay: 20,
 
   /** Market: as many lots per seller as they like (owner's word); a buyer gets this many of the newest at once. */

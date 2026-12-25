@@ -507,6 +507,8 @@ model MarketLot {
   elixirId  String?   @unique
   quantity  Int
   price     Int
+  /// Sold for this much a piece or more, it may raise Trading (src/server/game/trading.ts). Empty on lots from before 2026-12-25.
+  tradeFrom Int?
   createdAt DateTime  @default(now())
 
   @@index([createdAt])
@@ -523,6 +525,8 @@ model AuctionLot {
   quantity   Int
   startPrice Int
   buyout     Int?
+  /// The same for the whole lot.
+  tradeFrom  Int?
   bid        Int?
   bidderId   String?
   endsAt     DateTime
@@ -770,13 +774,30 @@ model GoldDay {
   @@id([day, kind, source])
 }
 
-/// A deal between two heroes that counted for the Trading skill (src/server/game/trading.ts): one per pair and day.
+/// What two heroes traded in a day, as counted for the Trading skill (src/server/game/trading.ts): one row per pair and day.
 model TradeDay {
   /// "2026-12-25", by UTC
   day   String
   /// The two hero ids in alphabetical order, whoever sold.
   heroA String
   heroB String
+  deals Int    @default(1)
 
   @@id([day, heroA, heroB])
+}
+
+/// One try for +1 Trading, to watch how the skill grows. The game itself never reads it.
+model TradeTry {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  heroId String
+  /// The other hero of the deal; empty at the pawnshop.
+  withId String?
+  /// "seller", "buyer" or "pawnshop"
+  side   String
+  /// Trading before the try.
+  skill  Int
+  won    Boolean
+
+  @@index([at])
 }

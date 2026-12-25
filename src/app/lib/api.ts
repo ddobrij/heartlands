@@ -14,6 +14,17 @@ async function readAnswer<T>(res: Response): Promise<T> {
   return object as T;
 }
 
+/** No answer came at all: the internet blinked, the phone slept. The browser's own words for it ("Load failed", "Failed to fetch") tell a player nothing. */
+export class NoAnswer extends Error {}
+
+async function ask(url: string, init: RequestInit, words: string): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new NoAnswer(words);
+  }
+}
+
 /** The build this page came with, and the key that remembers which newer build we already reloaded for. */
 const PAGE_BUILD = process.env.BUILD_VERSION ?? "dev";
 const RELOADED_FOR = "reloadedForBuild";
@@ -37,7 +48,7 @@ function reloadIfOutdated(res: Response) {
 }
 
 export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await ask(url, { cache: "no-store" }, "No connection to the server. Check the internet and try again.");
   return readAnswer<T>(res);
 }
 
@@ -45,10 +56,15 @@ export async function postJson<T = Record<string, unknown>>(
   url: string,
   body?: unknown,
 ): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  // Never sent again by itself: the server may have done it already, only its answer got lost.
+  const res = await ask(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    },
+    "The connection broke off. Check whether it worked before you try again.",
+  );
   return readAnswer<T>(res);
 }

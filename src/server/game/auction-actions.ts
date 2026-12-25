@@ -6,10 +6,10 @@ import { countGold } from "./gold-count";
 import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { storedGearView } from "./character-view";
-import { gearPawnPrice, pawnPrice, positiveInt } from "./city";
+import { positiveInt } from "./city";
 import { NotEnough, giveItems, saveCharacter, takeItems, type Tx, BagFull } from "./inventory";
 import { loadAction } from "./load";
-import { growFromDeal, type Deal } from "./trading";
+import { growFromDeal, tradeFrom, type Deal } from "./trading";
 import { Conflict, loadView } from "./view";
 import { atBuilding, buildingName, cityOf } from "./world";
 
@@ -32,11 +32,12 @@ const lotName = async (tx: Tx, lot: Lot) => {
   return `${lot.quantity} ${ITEMS[lot.item as ItemKey]?.name ?? lot.item}`;
 };
 
-/** What the pawnbroker gives for the lot without the Trading bonus. */
-const lotWorth = async (tx: Tx, lot: Lot) => {
-  if (!lot.gearId) return pawnPrice(lot.item as ItemKey, 0) * lot.quantity;
-  const g = await tx.gear.findUnique({ where: { id: lot.gearId } });
-  return g ? gearPawnPrice(g, 0) : 0;
+/** The price from which this lot may raise Trading: set when it was opened, worked out for older ones. */
+const lotTradeFrom = async (tx: Tx, lot: Lot) => {
+  if (lot.tradeFrom !== null) return lot.tradeFrom;
+  const seller = await tx.character.findUniqueOrThrow({ where: { id: lot.sellerId }, select: { trading: true } });
+  const gear = lot.gearId ? await tx.gear.findUnique({ where: { id: lot.gearId } }) : null;
+  return tradeFrom({ item: lot.item, gear }, seller.trading, lot.quantity);
 };
 
 /** Hands the goods to the winner (or back to the seller) and the gold to the seller. Returns the deal if it was sold. */
@@ -52,7 +53,7 @@ async function finish(tx: Tx, lot: Lot, winner: string | null, price: number | n
     await tx.message.create({ data: { fromId: winner, toId: lot.sellerId, text: `Auction won: ${name} sold for ${price} gold. The gold is in your bank account.` } });
     await tx.message.create({ data: { fromId: lot.sellerId, toId: winner, text: `You won the auction: ${name} for ${price} gold. It is in your bag.` } });
     countGold(["passed", "auction", price]);
-    return { sellerId: lot.sellerId, buyerId: winner, worth: await lotWorth(tx, lot), price };
+    return { sellerId: lot.sellerId, buyerId: winner, price, from: await lotTradeFrom(tx, lot) };
   } else {
     await tx.message.create({ data: { fromId: lot.sellerId, toId: lot.sellerId, text: `Your auction ended with no bids: ${name} is back in your bag.` } });
     return null;
@@ -157,7 +158,7 @@ export async function auction(request: Request) {
         await saveCharacter(tx, character, { gold: { decrement: fee } });
         const marked = await tx.gear.updateMany({ where: { id: piece.id, ownerId: character.id, equipped: false, listed: false }, data: { listed: true } });
         if (marked.count !== 1) throw new Conflict();
-        await tx.auctionLot.create({ data: { sellerId: character.id, gearId: piece.id, quantity: 1, startPrice: start, buyout, endsAt } });
+        await tx.auctionLot.create({ data: { sellerId: character.id, gearId: piece.id, quantity: 1, startPrice: start, buyout, endsAt, tradeFrom: tradeFrom({ gear: piece }, character.trading) } });
         countGold(["spent", "auction_fee", fee]);
         return `The auction for ${piece.name} is open for ${hours} h (fee ${fee} gold).`;
       });
@@ -168,7 +169,7 @@ export async function auction(request: Request) {
     return run(async (tx) => {
       await saveCharacter(tx, character, { gold: { decrement: fee } });
       await takeItems(tx, character.id, { [item]: quantity });
-      await tx.auctionLot.create({ data: { sellerId: character.id, item, quantity, startPrice: start, buyout, endsAt } });
+      await tx.auctionLot.create({ data: { sellerId: character.id, item, quantity, startPrice: start, buyout, endsAt, tradeFrom: tradeFrom({ item }, character.trading, quantity) } });
       countGold(["spent", "auction_fee", fee]);
       return `The auction for ${quantity} ${ITEMS[item].name} is open for ${hours} h (fee ${fee} gold).`;
     });

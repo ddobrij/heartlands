@@ -5,6 +5,7 @@
 import { HeroPage, RatingsPage } from "./hero-page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 import { FORUM_SECTIONS, PLAYER_SECTIONS, TALK_LIMITS, type ForumSection } from "@/content/forum";
 import { GATHERING, MINES, SKILLS } from "@/content/gathering";
 import { ITEMS } from "@/content/items";
@@ -33,7 +34,7 @@ import { ScrollDown } from "./scroll-down";
 import { HeroNameField } from "./hero-name-field";
 import { markForumSeen } from "./forum-seen";
 import { useChatFresh, useHouseFresh } from "./chat-seen";
-import { HouseChats, houseTitle, type HouseChatLink } from "./house-chat";
+import { HouseChats, houseTitle, rememberHouseChats, rememberedHouseChats, type HouseChatLink } from "./house-chat";
 
 type Page =
   | { kind: "menu" }
@@ -59,6 +60,13 @@ type Page =
 
 const NO_HOUSES: HouseChatLink[] = [];
 
+const MENU_ICONS = (["talk", "letter", "library", "scroll", "settings", "health", "ignore", "tavern", "house", "clan", "character", "top", "ratings"] as const).map((k) => `/icons/${UI_ICON[k]}.svg`);
+
+/** Fetches the pictures of this menu ahead, so it opens with all of them in place. */
+export function preloadInfoIcons() {
+  for (const url of MENU_ICONS) preload(url, { as: "image", type: "image/svg+xml", crossOrigin: "anonymous" });
+}
+
 export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; start?: "mail" | "clanchat" | { topic: string; section: string } }) {
   const unreadMail = props.c.unreadMail;
   /** Unread answers to this hero in the clan chat: the link glows blue, like the letter by stamina. */
@@ -74,9 +82,15 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
   const chat = useQuery({ queryKey: ["chat", "tavern"], queryFn: () => getJson<ChatData>("/api/chat?room=tavern"), enabled: page.kind === "menu" });
   const clanChat = useQuery({ queryKey: ["chat", "clan"], queryFn: () => getJson<ChatData>("/api/chat?room=clan"), enabled: page.kind === "menu" && props.c.inClan });
   /** The chats of the houses this hero lives in or has a key to. */
+  const [keptHouses] = useState(() => rememberedHouseChats(props.c.name));
   const houseChats = useQuery({
     queryKey: ["house", "chats", props.c.name],
-    queryFn: () => getJson<{ houses: HouseChatLink[] }>("/api/house/chat?list=1"),
+    queryFn: async () => {
+      const list = await getJson<{ houses: HouseChatLink[] }>("/api/house/chat?list=1");
+      rememberHouseChats(props.c.name, list.houses);
+      return list;
+    },
+    placeholderData: keptHouses,
     enabled: page.kind === "menu" || page.kind === "housechat",
   });
   const houses = houseChats.data?.houses ?? NO_HOUSES;
@@ -110,7 +124,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
             <Act onClick={() => setPage({ kind: "chat" })}>
               <Icon name={UI_ICON.tavern} />
               » <span className={answers > 0 ? "font-bold text-yellow-300" : undefined}>Tavern chat</span>{" "}
-              {answers > 0 ? <span className="font-bold text-yellow-300">(answered you: {answers})</span> : <span className="text-zinc-500">({chat.data?.recent ?? 0})</span>}
+              {answers > 0 ? <span className="font-bold text-yellow-300">(answered you: {answers})</span> : chat.data && <span className="text-zinc-500">({chat.data.recent})</span>}
             </Act>
             {houses.length > 0 && (
               <Act onClick={() => setPage({ kind: "housechat" })}>
@@ -119,7 +133,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
                 {houseAnswers > 0 ? (
                   <span className="font-bold text-yellow-300">(answered you: {houseAnswers})</span>
                 ) : (
-                  <span className="text-zinc-500">({houses.reduce((n, h) => n + h.recent, 0)})</span>
+                  !houseChats.isPlaceholderData && <span className="text-zinc-500">({houses.reduce((n, h) => n + h.recent, 0)})</span>
                 )}
                 {houses.map((h, i) => houseFresh[i] > 0 && (
                   <span key={h.id} className="block text-sm break-words text-yellow-300/80">
@@ -132,7 +146,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
               <Act onClick={() => setPage({ kind: "clanchat" })}>
                 <Icon name={UI_ICON.talk} />
                 » <span className={clanFresh > 0 ? "font-bold text-sky-400" : undefined}>Clan chat</span>{" "}
-                {clanFresh > 0 ? <span className="font-bold text-sky-400">{`(answered you: ${clanFresh})`}</span> : <span className="text-zinc-500">({clanChat.data?.recent ?? 0})</span>}
+                {clanFresh > 0 ? <span className="font-bold text-sky-400">{`(answered you: ${clanFresh})`}</span> : clanChat.data && <span className="text-zinc-500">({clanChat.data.recent})</span>}
               </Act>
             )}
             <Act onClick={() => setPage({ kind: "clan" })}>
@@ -171,7 +185,7 @@ export function Talk({ back, start, ...props }: CityProps & { back: ReactNode; s
       )}
       {page.kind === "bath" && <BathRoom busy={props.busy} act={props.act} />}
       {page.kind === "chat" && <TavernTalk {...props} />}
-      {page.kind === "housechat" && houseChats.data && (
+      {page.kind === "housechat" && houseChats.data && !houseChats.isPlaceholderData && (
         <>
           {props.messages}
           <HouseChats houses={houses} hero={props.c.name} busy={props.busy} act={props.act} />

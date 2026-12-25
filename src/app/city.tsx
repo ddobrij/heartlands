@@ -18,7 +18,7 @@ import {
   isCityKey,
   type CityKey,
 } from "@/content/world";
-import { getJson } from "./lib/api";
+import { NoAnswer, getJson } from "./lib/api";
 import { Alchemist } from "./alchemy";
 import { Cartographer } from "./cartographer";
 import { Jeweller } from "./jeweller";
@@ -108,7 +108,7 @@ export function useChat(room: "tavern" | "bath", act: Props["act"]) {
   const chat = useQuery({
     queryKey: ["chat", room],
     queryFn: () => getJson<ChatData>(`/api/chat?room=${room}`),
-    refetchInterval: (q) => (q.state.error ? false : 20_000),
+    refetchInterval: (q) => (q.state.error && !(q.state.error instanceof NoAnswer) ? false : 20_000),
   });
   const [text, setText] = useState("");
 

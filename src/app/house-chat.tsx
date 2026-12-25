@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HOUSE, type HouseChatAccess } from "@/content/houses";
 import type { ChatData } from "./city";
 import { houseSeenKey, markChatSeen, useHouseFresh } from "./chat-seen";
-import { getJson } from "./lib/api";
+import { NoAnswer, getJson } from "./lib/api";
 import { TalkWindow, Token } from "./talk-window";
 import { Btn } from "./ui";
 
@@ -112,6 +112,27 @@ function Knock({ data, busy, onAsk }: { data: HouseChatData; busy: boolean; onAs
 /** A house chat the hero is in, as Info lists it. */
 export type HouseChatLink = { id: string; name: string | null; owner: string; mine: boolean; place: string; recent: number; answers: number[] };
 
+const LIST = "hl_house_chats:";
+
+/** The house chats Info showed last time on this device, so its line stands there at once and the menu does not jump. */
+export function rememberedHouseChats(hero: string): { houses: HouseChatLink[] } | undefined {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(LIST + hero) ?? "null");
+    return Array.isArray(kept) ? { houses: kept as HouseChatLink[] } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function rememberHouseChats(hero: string, houses: HouseChatLink[]) {
+  try {
+    // What was said since is not kept: only which houses there are.
+    localStorage.setItem(LIST + hero, JSON.stringify(houses.map((h) => ({ ...h, recent: 0, answers: [] }))));
+  } catch {
+    // Private mode: the line comes a moment later.
+  }
+}
+
 /** The house's own name, or whose house it is. */
 export const houseTitle = (h: HouseChatLink) => (h.name ? <span data-notr>{h.name}</span> : <span>{`${h.owner}'s house`}</span>);
 
@@ -170,7 +191,7 @@ export function HouseChat({ hero, place, house, busy, act }: { hero: string; pla
   const { data, error } = useQuery({
     queryKey,
     queryFn: () => getJson<HouseChatData>(house ? `/api/house/chat?house=${encodeURIComponent(house)}` : "/api/house/chat"),
-    refetchInterval: (q) => (q.state.error ? false : 20_000),
+    refetchInterval: (q) => (q.state.error && !(q.state.error instanceof NoAnswer) ? false : 20_000),
   });
   const houseId = data?.house;
   const newest = data?.messages[0]?.at;

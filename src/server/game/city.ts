@@ -28,13 +28,8 @@ export function tradingUpChance(skill: number) {
   return skill >= CITY.tradingMax ? 0 : CITY.tradingUpFactor / Math.max(1, skill);
 }
 
-/** Chance (%) of +1 Trading after a deal between heroes. */
-export function dealUpChance(skill: number, side: "seller" | "buyer") {
-  return skill >= CITY.tradingMax ? 0 : Math.min(100, CITY.dealUpFactor[side] / Math.max(1, skill));
-}
-
-/** Does a deal count for Trading? `worth` is what the pawnbroker gives for the goods without the Trading bonus. */
-export const dealCounts = (worth: number, price: number) => worth >= CITY.dealMinWorth && price >= worth;
+/** The lowest price at which a sale to a hero may raise Trading; `pawn` is what the pawnbroker would pay the seller. */
+export const dealFrom = (pawn: number) => Math.ceil((pawn * (100 + CITY.dealOverPawn)) / 100);
 
 /** A whole positive number up to max, or null. */
 export function positiveInt(value: unknown, max = 1_000_000): number | null {

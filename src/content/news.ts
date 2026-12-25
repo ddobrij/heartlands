@@ -10,7 +10,7 @@ type News = {
 };
 
 export const NEWS: News = {
-  id: "news-2026-12-24-address",
-  title: "Heartlands has a new address: heartlands.quest",
-  text: "The game is moving to an address of its own. Your heroes, items and gold stay with you.\n\nYou can already play at heartlands.quest. On the evening of December 25 the old link will start opening the new address by itself. You will need to sign in there once more, the same way as before, for example with the same email or through Google. If the game offers to create a new hero, you signed in another way: sign out and try the one you used before.\n\nYou may have to choose the theme, the language and the order of spells again. If the game is on your phone's home screen, replace the old icon with a new one.",
+  id: "news-2026-12-25-trade",
+  title: "Realm news: trade between heroes",
+  text: "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.",
 };

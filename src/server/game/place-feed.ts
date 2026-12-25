@@ -11,6 +11,7 @@ import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { SPELLS, isSpellKey, knownSpells, paysStamina, type SpellDef } from "@/content/spells";
 import { pvpStrike } from "./duel";
 import { duelist } from "./arena-actions";
+import { arrowsLeft, shootArrow, shootsBow } from "./fight-actions";
 import { saveCharacter } from "./inventory";
 import { loadAction } from "./load";
 import { healTo, regenSettle } from "./regen";
@@ -107,7 +108,10 @@ export async function placeAction(request: Request) {
 
     const mine = hpSettle(c, now);
     const foeHp = hpSettle(foe, now).value;
-    const hit = pvpStrike(duelist(c), duelist(foe), spell, serverRng);
+    const shoots = shootsBow(c, spell);
+    const arrows = shoots ? await arrowsLeft(c.id) : 0;
+    let arrowNote: string[] = [];
+    const hit = pvpStrike(duelist(c, arrows), duelist(foe), spell, serverRng);
     const left = Math.max(0, foeHp - hit.damage);
     const myHp = healTo(mine.value, c.maxHp, hit.heal);
     const killed = left === 0;
@@ -134,6 +138,7 @@ export async function placeAction(request: Request) {
           data: { ...foeData, version: { increment: 1 } },
         });
         if (upd.count !== 1) throw new Conflict();
+        if (shoots) arrowNote = await shootArrow(c, arrows, tx);
         if (killed) {
           await tx.message.create({
             data: {
@@ -159,6 +164,7 @@ export async function placeAction(request: Request) {
     const log = [
       hit.line,
       killed ? `${foe.name} falls! You take all their gold: +${loot}.` : `${foe.name}: ${left}/${foe.maxHp} health.`,
+      ...arrowNote,
     ];
     return Response.json({ character: await loadView(c.id, now), log });
   }

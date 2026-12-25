@@ -6,10 +6,13 @@ import { makeTranslator } from "@/lib/i18n/translate";
 
 type Hero = { id: string; version: number; trading: number; xp: number; level: number; statPoints: number };
 let heroes: Record<string, Hero>;
-let days: { day: string; heroA: string; heroB: string }[];
+type Day = { day: string; heroA: string; heroB: string; deals: number };
+let days: Day[];
 let letters: { toId: string; text: string }[];
 let conflicts = 0;
 const chance = vi.fn();
+const noted = vi.fn();
+const same = (a: Omit<Day, "deals">, b: Omit<Day, "deals">) => a.day === b.day && a.heroA === b.heroA && a.heroB === b.heroB;
 
 const tx = {
   character: {
@@ -26,6 +29,7 @@ const tx = {
   },
 };
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ after: (work: () => unknown) => work() }));
 vi.mock("@/server/game/view", () => ({ Conflict: class Conflict extends Error {} }));
 vi.mock("@/server/game/rng", () => ({ serverRng: { chance } }));
 vi.mock("@/server/db/client", () => ({
@@ -36,22 +40,27 @@ vi.mock("@/server/db/client", () => ({
       findUnique: async ({ where }: { where: { id: string } }) => ({ ...heroes[where.id] }),
     },
     tradeDay: {
-      createMany: async ({ data: [d] }: { data: typeof days }) => {
-        if (days.some((x) => x.day === d.day && x.heroA === d.heroA && x.heroB === d.heroB)) return { count: 0 };
-        days.push(d);
-        return { count: 1 };
+      createMany: async ({ data: [d] }: { data: Day[] }) => {
+        if (!days.some((x) => same(x, d))) days.push({ ...d });
       },
-      count: async ({ where }: { where: { day: string; OR: [{ heroA: string }, unknown] } }) =>
-        days.filter((d) => d.day === where.day && [d.heroA, d.heroB].includes(where.OR[0].heroA)).length,
+      updateMany: async ({ where }: { where: Omit<Day, "deals"> }) => {
+        const row = days.find((x) => same(x, where));
+        if (row) row.deals++;
+        return { count: row ? 1 : 0 };
+      },
+      aggregate: async ({ where }: { where: { day: string; OR: [{ heroA: string }, unknown] } }) => ({
+        _sum: { deals: days.filter((d) => d.day === where.day && [d.heroA, d.heroB].includes(where.OR[0].heroA)).reduce((a, d) => a + d.deals, 0) },
+      }),
     },
+    tradeTry: { create: noted },
     message: { create: async ({ data }: { data: (typeof letters)[number] }) => letters.push(data) },
   },
 }));
-const { growFromDeal } = await import("@/server/game/trading");
-const { dealCounts, dealUpChance, tradingUpChance } = await import("@/server/game/city");
+const { growFromDeal, tradeFrom } = await import("@/server/game/trading");
+const { dealFrom, pawnPrice, tradingUpChance } = await import("@/server/game/city");
 
 const hero = (id: string, level = 50, trading = 30): Hero => ({ id, version: 1, trading, xp: 2_000_000, level, statPoints: 0 });
-const deal = (sellerId: string, buyerId: string, worth = 200, price = 300) => ({ sellerId, buyerId, worth, price });
+const deal = (sellerId: string, buyerId: string, price = 300, from = 300) => ({ sellerId, buyerId, price, from });
 
 beforeEach(() => {
   heroes = Object.fromEntries(["a", "b"].map((id) => [id, hero(id)]));
@@ -59,21 +68,27 @@ beforeEach(() => {
   days = [];
   letters = [];
   conflicts = 0;
+  noted.mockReset();
   chance.mockReset().mockReturnValue(true);
 });
 
 describe("Trading from deals between heroes", () => {
-  it("the seller's chance is twice the buyer's, both far above the pawnshop's", () => {
-    expect(dealUpChance(10, "seller")).toBe(50);
-    expect(dealUpChance(10, "buyer")).toBe(25);
-    expect(dealUpChance(100, "buyer")).toBeGreaterThan(10 * tradingUpChance(100));
-    expect(dealUpChance(1, "seller")).toBe(100);
-    expect(dealUpChance(CITY.tradingMax, "seller")).toBe(0);
+  it("the same chance as a sale at the pawnshop, for both sides", async () => {
+    await growFromDeal(deal("a", "b"), true);
+    expect(chance.mock.calls).toEqual([[tradingUpChance(30)], [tradingUpChance(30)]]);
   });
-  it("trifles and goods below the pawnbroker's price do not count", () => {
-    expect(dealCounts(99, 5000)).toBe(false);
-    expect(dealCounts(200, 199)).toBe(false);
-    expect(dealCounts(100, 100)).toBe(true);
+  it("counts from 10% above what the pawnbroker would pay this seller, rounded up", () => {
+    expect(dealFrom(100)).toBe(110);
+    expect(dealFrom(13)).toBe(15);
+    expect(tradeFrom({ item: "champions_horn" }, 30)).toBe(2860);
+    expect(tradeFrom({ item: "iron_ore" }, 30, 10)).toBe(143);
+    for (let t = 0; t <= CITY.tradingMax; t++) expect(tradeFrom({ item: "rune_a" }, t)).toBeGreaterThan(pawnPrice("rune_a", t));
+  });
+  it("a cheaper sale gives nothing and does not use up the day", async () => {
+    await growFromDeal(deal("a", "b", 299), true);
+    expect(heroes.a.trading).toBe(30);
+    await growFromDeal(deal("a", "b", 300), true);
+    expect(heroes.a.trading).toBe(31);
   });
   it("both sides grow; the seller is told by letter, the buyer at once", async () => {
     expect((await growFromDeal(deal("a", "b"), true))[0]).toBe("Trading grows to 31! +3100 experience.");
@@ -84,12 +99,11 @@ describe("Trading from deals between heroes", () => {
     expect(await growFromDeal(deal("a", "b"), false)).toEqual([]);
     expect(letters.map((l) => l.toId)).toEqual(["a", "b"]);
   });
-  it("one deal a day with the same hero, whoever sells", async () => {
-    await growFromDeal(deal("a", "b"), true);
-    await growFromDeal(deal("b", "a"), true);
-    expect([heroes.a.trading, heroes.b.trading]).toEqual([31, 31]);
+  it("sales with the same hero all count, up to twenty a day, whoever sells", async () => {
+    for (let i = 0; i < CITY.dealsPerDay + 5; i++) await growFromDeal(i % 2 ? deal("a", "b") : deal("b", "a"), true);
+    expect([heroes.a.trading, heroes.b.trading]).toEqual([50, 50]);
   });
-  it("at most twenty deals a day for one hero; the other side still grows", async () => {
+  it("at most twenty counted sales a day for one hero; the other side still grows", async () => {
     expect(CITY.dealsPerDay).toBe(20);
     const others = Array.from({ length: CITY.dealsPerDay + 1 }, (_, i) => `other${i}`);
     for (const id of others) heroes[id] = hero(id);
@@ -107,14 +121,26 @@ describe("Trading from deals between heroes", () => {
     expect(heroes.a.trading).toBe(31);
     expect(chance).toHaveBeenCalledTimes(2);
   });
+  it("notes every try, won or lost; a note that fails takes nothing away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    chance.mockReturnValueOnce(false);
+    noted.mockRejectedValueOnce(new Error("no table"));
+    await growFromDeal(deal("a", "b"), true);
+    expect(noted.mock.calls.map(([n]) => n.data)).toEqual([
+      { heroId: "a", withId: "b", side: "seller", skill: 30, won: false },
+      { heroId: "b", withId: "a", side: "buyer", skill: 30, won: true },
+    ]);
+    expect(heroes.b.trading).toBe(31);
+  });
   it("texts are translated", () => {
     for (const dict of [RU, ES]) {
       const tr = makeTranslator(dict);
       expect(tr("Your deal went well. Trading grows to 31! +3100 experience.")).not.toMatch(/deal|Trading|experience/);
       expect(tr("Show more (12)")).not.toContain("Show");
+      expect(tr("Trading may grow from")).not.toContain("Trading");
       expect(
         tr(
-          `Which deals between heroes count: both are level ${CITY.dealMinLevel} or higher, the goods are worth at least ${CITY.dealMinWorth} gold at the Pawnshop without the Trading bonus and are not sold for less. One deal a day with the same hero, at most ${CITY.dealsPerDay} a day in all (new at midnight UTC).`,
+          `A sale to a hero counts when the price is at least ${CITY.dealOverPawn}% above what the Pawnshop would pay the seller; the stall shows that price. Both heroes must be level ${CITY.dealMinLevel} or higher. In a day at most ${CITY.dealsPerDay} sales and purchases together count (new at midnight UTC).`,
         ),
       ).toMatch(/(не больше|como máximo) 20 /);
     }

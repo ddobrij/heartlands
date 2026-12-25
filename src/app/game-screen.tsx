@@ -33,7 +33,7 @@ import {
   formatCoords,
   type Direction,
 } from "@/server/game/world";
-import { postJson } from "./lib/api";
+import { NoAnswer, postJson } from "./lib/api";
 import { Building, Teleport, TreasureMapList } from "./city";
 import { Kit } from "./alchemy";
 import { Forge } from "./forge";
@@ -62,7 +62,7 @@ import { BAG } from "@/content/bag";
 import { PlaceFeed, PlayersHere, PvpScreen, type Foe } from "./place";
 import { LootLine, type Loot } from "./loot";
 import { Equipment } from "./equipment";
-import { Talk } from "./talk";
+import { Talk, preloadInfoIcons } from "./talk";
 import { WorldMap } from "./world-map";
 import { ScrollDown } from "./scroll-down";
 import { Act, Btn, Divider, GoHome, Icon, Menu } from "./ui";
@@ -136,6 +136,7 @@ export function GameScreen({
   // A new fight result closes any open loot details.
   const [lootId, setLootId] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  useEffect(preloadInfoIcons, []);
 
   async function act(
     url: string,
@@ -158,6 +159,8 @@ export function GameScreen({
       setLoot([]);
       setPicture(null);
       setError(err instanceof Error ? err.message : String(err));
+      // The action may have gone through all the same: show the hero as they are now.
+      if (err instanceof NoAnswer) void queryClient.invalidateQueries({ queryKey: ["character"] });
       return false;
     } finally {
       setBusy(false);

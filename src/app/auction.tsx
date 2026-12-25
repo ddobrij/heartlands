@@ -8,6 +8,7 @@ import { CITY } from "@/content/city";
 import type { Props } from "./city";
 import { KindChips, useKindFilter } from "./kind-filter";
 import { getJson } from "./lib/api";
+import { dealFrom } from "@/server/game/city";
 import { Tab } from "./ui";
 import { OwnInHand, OwnTray, cardOf, factsOf, iconOf, kindOf, nameOf, ownGoods, type Goods } from "./wares";
 import { Bench, Coins, Do, Empty, GoldBox, Heading, Part, Small, Stepper, Ware } from "./workshop";
@@ -279,6 +280,12 @@ function YourAuctions({ c, busy, lots, send, here, setAt }: Room & { lots: Aucti
               </div>
             )}
             <GoldBox label={count > 1 ? "Start price for all" : "Start price"} value={start} max={CITY.maxPrice} placeholder="0" onChange={setStart} />
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setStart(String(dealFrom(own.pawn * count)))} className="flex min-h-8 items-center gap-1.5 rounded-full border border-indigo-800 px-3 text-xs text-zinc-300 hover:border-amber-400">
+                <span>Trading may grow from</span>
+                <Coins gold={dealFrom(own.pawn * count)} />
+              </button>
+            </div>
             <GoldBox label="Buyout" value={buyout} max={CITY.maxPrice} placeholder="optional" onChange={setBuyout} />
             {lowBuyout && <p className="text-sm text-rose-300">The buyout price must be higher than the start price.</p>}
             <div className="flex items-center justify-between gap-2">

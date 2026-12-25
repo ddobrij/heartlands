@@ -12,12 +12,13 @@ import { Auction } from "./auction";
 import type { Props } from "./city";
 import { KindChips, useKindFilter } from "./kind-filter";
 import { getJson } from "./lib/api";
+import { dealFrom } from "@/server/game/city";
 import { useNameMatch } from "./translator";
 import { Icon } from "./ui";
 import { OwnInHand, OwnTray, cardOf, factsOf, iconOf, kindOf, nameOf, ownGoods, type Goods } from "./wares";
 import { Bench, Coins, Do, Empty, GoldBox, Heading, Part, Small, Stepper, Tabs, Ware, Workshop, useAnswer } from "./workshop";
 
-type Lot = Goods & { id: string; seller: string; mine: boolean; price: number; quantity: number };
+type Lot = Goods & { id: string; seller: string; mine: boolean; price: number; quantity: number; grows: boolean };
 
 type Tab = "buy" | "sell" | "auction";
 const TABS: [Tab, string, string][] = [
@@ -161,6 +162,7 @@ function Stalls({ c, busy, lots, send, here, setAt }: Room) {
                   <span>
                     <span>Seller</span> <span data-notr>{l.seller}</span>
                   </span>
+                  {l.grows && <span className="text-emerald-300/80">Trading may grow</span>}
                 </>
               }
               side={
@@ -229,7 +231,7 @@ function YourStall({ c, busy, lots, send, here, setAt }: Room) {
   const each = Number(price);
   // Gear is never the same twice, so only stacks are compared with the neighbours.
   const rivals = own && !own.gear ? lots.filter((l) => !l.mine && !l.gear && l.name === own.name).map((l) => l.price) : [];
-  const hints: [string, number][] = own ? [...(rivals.length ? [["Neighbours ask", Math.min(...rivals)] as [string, number]] : []), ["Pawnshop gives", own.pawn]] : [];
+  const hints: [string, number][] = own ? [...(rivals.length ? [["Neighbours ask", Math.min(...rivals)] as [string, number]] : []), ["Pawnshop gives", own.pawn], ["Trading may grow from", dealFrom(own.pawn)]] : [];
 
   return (
     <section className="flex min-w-0 flex-col gap-3">

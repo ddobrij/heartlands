@@ -314,6 +314,8 @@ export const RU: Dict = {
   "⚔ {0} — {1} trainer": "⚔ {0} — наставник: {1}",
   "Something went wrong on our side.": "У нас что-то пошло не так.",
   "Try again": "Попробовать снова",
+  "No connection to the server. Check the internet and try again.": "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.",
+  "The connection broke off. Check whether it worked before you try again.": "Связь прервалась. Прежде чем повторять, проверьте, не сработало ли действие.",
   "Your hero is safe: everything is kept on the server. Try again; if it keeps happening, tell us in the forum (Help).": "Ваш герой в безопасности: всё хранится на сервере. Попробуйте ещё раз; если повторяется, напишите нам на форуме (Помощь).",
   "%. At most": "%. Не больше",
   "%. If it fails, the materials are lost but the piece is safe.": "%. При неудаче материалы теряются, но вещь цела.",
@@ -5423,6 +5425,11 @@ export const RU: Dict = {
   "Show the previous kinds": "Показать предыдущие виды",
   "Show more ({0})": "Показать ещё ({0})",
   "Your deal went well. {0}": "Сделка удалась. {0}",
-  "Trading raises what the pawnbroker pays: +1% for each point. It may grow with every sale at the Pawnshop and, much more often, with a deal between heroes at Market Row or its auction, for the seller and, half as often, for the buyer.": "Торговля повышает цены ломбарда: +1% за каждую единицу. Она может вырасти при каждой продаже в ломбарде и намного чаще при сделке между героями на Торговом ряду или его аукционе: у продавца и вдвое реже у покупателя.",
-  "Which deals between heroes count: both are level {0} or higher, the goods are worth at least {1} gold at the Pawnshop without the Trading bonus and are not sold for less. One deal a day with the same hero, at most {2} a day in all (new at midnight UTC).": "Какие сделки между героями считаются: оба не ниже {0} уровня, товар стоит в ломбарде от {1} золота без надбавки за Торговлю и продан не дешевле. Одна сделка в день с одним и тем же героем, всего не больше {2} в день (новый день в полночь по UTC).",
+  "Trading raises what the pawnbroker pays: +1% for each point. Any sale of gear or things at the Pawnshop may raise it, and so may a sale to another hero at Market Row or its auction, with the same chance for the seller and the buyer.": "Торговля повышает цены ломбарда: +1% за каждую единицу. Её может поднять любая продажа снаряжения или вещей в ломбард, а также продажа другому герою на Торговом ряду или его аукционе: шанс такой же, и у продавца, и у покупателя.",
+  "A sale to a hero counts when the price is at least {0}% above what the Pawnshop would pay the seller; the stall shows that price. Both heroes must be level {1} or higher. In a day at most {2} sales and purchases together count (new at midnight UTC).": "Продажа герою считается, если цена хотя бы на {0}% выше той, что ломбард дал бы продавцу: прилавок подскажет эту цену. Оба героя должны быть не ниже {1} уровня. За день считается не больше {2} продаж и покупок вместе (новый день в полночь по UTC).",
+  // News of 2026-12-25: trade between heroes (src/content/news.ts).
+  "Realm news: trade between heroes": "Вести королевства: торговля между героями",
+  "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.": "Теперь, торгуя друг с другом на Торговом ряду, вы можете получить +1 к навыку «Торговля».\n\nЭти плюсы влияют только на цены в ломбарде.",
+  "Trading may grow from": "Торговля может вырасти от",
+  "Trading may grow": "Торговля может вырасти",
 };

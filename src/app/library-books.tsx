@@ -498,10 +498,10 @@ export function MoreBook({ book }: { book: MoreBookKey }) {
         first-aid kit; the receiver of a parcel gets them into the kit when taking it.
       </Small>
       <Small>
-        {"Trading raises what the pawnbroker pays: +1% for each point. It may grow with every sale at the Pawnshop and, much more often, with a deal between heroes at Market Row or its auction, for the seller and, half as often, for the buyer."}
+        {"Trading raises what the pawnbroker pays: +1% for each point. Any sale of gear or things at the Pawnshop may raise it, and so may a sale to another hero at Market Row or its auction, with the same chance for the seller and the buyer."}
       </Small>
       <Small>
-        {`Which deals between heroes count: both are level ${CITY.dealMinLevel} or higher, the goods are worth at least ${CITY.dealMinWorth} gold at the Pawnshop without the Trading bonus and are not sold for less. One deal a day with the same hero, at most ${CITY.dealsPerDay} a day in all (new at midnight UTC).`}
+        {`A sale to a hero counts when the price is at least ${CITY.dealOverPawn}% above what the Pawnshop would pay the seller; the stall shows that price. Both heroes must be level ${CITY.dealMinLevel} or higher. In a day at most ${CITY.dealsPerDay} sales and purchases together count (new at midnight UTC).`}
       </Small>
       {PATCHES.filter((p) => p.kind !== "nuts").map((p) => (
         <Small key={p.name}>

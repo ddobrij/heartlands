@@ -8,7 +8,7 @@ import type { ClanRank } from "@/content/clans";
 import { RANK_LABEL } from "@/content/clans";
 import type { ChatData } from "./city";
 import { markChatSeen } from "./chat-seen";
-import { getJson } from "./lib/api";
+import { NoAnswer, getJson } from "./lib/api";
 import { TalkWindow, Token } from "./talk-window";
 import { ClanTag } from "./ui";
 
@@ -94,7 +94,7 @@ export function ClanTalk({ hero, busy, act }: { hero: string; busy: boolean; act
   const { data, error } = useQuery({
     queryKey,
     queryFn: () => getJson<ClanChatData>("/api/chat?room=clan"),
-    refetchInterval: (q) => (q.state.error ? false : 20_000),
+    refetchInterval: (q) => (q.state.error && !(q.state.error instanceof NoAnswer) ? false : 20_000),
   });
   const newest = data?.messages[0]?.at;
   // Reading the talk puts out the blue letter.

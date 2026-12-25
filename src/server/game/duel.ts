@@ -8,7 +8,11 @@ import { SPECIAL } from "@/content/jewels";
 import { blocks, reflected, strike, type Fighter, type Rng } from "./combat";
 import { poisonDamage } from "./smithing";
 
-export type Duelist = Fighter & { name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number };
+export type Duelist = Fighter & { name: string; maxHp: number; maxMana: number; maxStamina: number; power: number; spells: SpellKey[]; poison?: number; /** Start with this much health instead of full (fights in the wilds). */ hp?: number;
+  /** With a worn bow: arrows left. Each blow shoots one; after the last the hero fights with `noArrows`. */
+  arrows?: number;
+  noArrows?: Partial<Fighter> & { poison?: number };
+};
 
 /** lastStand / mirror: the foe's actions they still cover. */
 type State = { hp: number; mana: number; stamina: number; lastStand: number; mirror: number };
@@ -59,7 +63,13 @@ function blow(att: Duelist, def: Duelist, bonus: number, rng: Rng) {
 }
 
 /** Fight it out. Both start with full health, mana and stamina. */
-export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: string[]; rounds: number; hpLeft: [number, number] } {
+export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: string[]; rounds: number; hpLeft: [number, number]; shots: [number, number] } {
+  // Bows shoot one arrow per blow; with none left the bow adds nothing.
+  const shots: [number, number] = [0, 0];
+  const now = (i: number) => {
+    const d = i === 0 ? a : b;
+    return d.arrows !== undefined && shots[i] >= d.arrows ? { ...d, ...d.noArrows } : d;
+  };
   const who = [a, b];
   const st: State[] = [
     { hp: a.hp ?? a.maxHp, mana: a.maxMana, stamina: a.maxStamina, lastStand: 0, mirror: 0 },
@@ -71,8 +81,8 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
   log.push(`${who[turn].name} is quicker and strikes first.`);
   let rounds = 0;
   for (; rounds < DUEL.maxRounds * 2; rounds++) {
-    const me = who[turn];
-    const foe = who[1 - turn];
+    const me = now(turn);
+    const foe = now(1 - turn);
     const mine = st[turn];
     const theirs = st[1 - turn];
     const spell = choose(me, mine, foe, theirs);
@@ -104,6 +114,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
     } else {
       if (spell) mine.stamina -= spell.cost;
       const { s, dmg } = blow(me, foe, spell?.power ?? 0, rng);
+      if (me.arrows !== undefined && shots[turn] < me.arrows) shots[turn]++;
       const name = spell ? `${spell.name}! ` : "";
       if (s.result === "miss") log.push(`${name}${me.name} misses.`);
       else if (s.result === "block") log.push(`${name}${foe.name} blocks the blow.`);
@@ -127,11 +138,11 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
     theirs.mirror = Math.max(0, theirs.mirror - 1);
     if (mine.hp <= 0) {
       log.push(`${me.name} falls to their own blow thrown back! ${foe.name} wins the duel.`);
-      return { winner: (1 - turn) as 0 | 1, log, rounds: Math.ceil((rounds + 1) / 2), hpLeft: left() };
+      return { winner: (1 - turn) as 0 | 1, log, rounds: Math.ceil((rounds + 1) / 2), hpLeft: left(), shots };
     }
     if (theirs.hp <= 0) {
       log.push(`${foe.name} yields! ${me.name} wins the duel.`);
-      return { winner: turn, log, rounds: Math.ceil((rounds + 1) / 2), hpLeft: left() };
+      return { winner: turn, log, rounds: Math.ceil((rounds + 1) / 2), hpLeft: left(), shots };
     }
     turn = (1 - turn) as 0 | 1;
   }
@@ -139,7 +150,7 @@ export function duel(a: Duelist, b: Duelist, rng: Rng): { winner: 0 | 1; log: st
   const pb = st[1].hp / b.maxHp;
   const winner: 0 | 1 = pb > pa ? 1 : 0;
   log.push(`Time! The judges give the duel to ${who[winner].name}.`);
-  return { winner, log, rounds: DUEL.maxRounds, hpLeft: left() };
+  return { winner, log, rounds: DUEL.maxRounds, hpLeft: left(), shots };
 }
 
 

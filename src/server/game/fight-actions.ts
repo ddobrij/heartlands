@@ -2,7 +2,7 @@
 import { auraNow, castPoison, summonOf, testCastMark } from "./auras";
 import "server-only";
 import { placeNews } from "./place-feed";
-import { bagRoom, fitLoot } from "./inventory";
+import { bagRoom, fitLoot, type Tx } from "./inventory";
 import { progressTutorial } from "./tutorial-progress";
 import { ITEMS } from "@/content/items";
 import { CAPITAL, CITY_DEFS, isCityKey } from "@/content/world";
@@ -204,16 +204,19 @@ export function armed(character: Character, hp: number, arrows = 0) {
   };
 }
 
-async function arrowsLeft(characterId: string) {
+export async function arrowsLeft(characterId: string) {
   const row = await db.inventoryItem.findUnique({ where: { characterId_item: { characterId, item: "arrow" } } });
   return row?.quantity ?? 0;
 }
 
-/** A worn bow shoots one arrow per round. Returns a note for the log. */
-async function shootArrow(character: Character, arrows: number): Promise<string[]> {
+/** Does this blow shoot an arrow: a worn bow and a plain blow or a battle strike, not a spell. */
+export const shootsBow = (character: Pick<Character, "gear">, spell: { kind: string } | null) => (!spell || spell.kind === "strike") && wearsBow(character.gear);
+
+/** A worn bow shoots one arrow per round. Returns a note for the log. Pass the transaction, if there is one. */
+export async function shootArrow(character: Pick<Character, "id" | "gear">, arrows: number, tx: Pick<Tx, "inventoryItem"> = db): Promise<string[]> {
   if (!wearsBow(character.gear)) return [];
   if (arrows <= 0) return ["You have no arrows — your bow is useless. Make arrows at the Bowyer's Workshop."];
-  await db.inventoryItem.updateMany({
+  await tx.inventoryItem.updateMany({
     where: { characterId: character.id, item: "arrow", quantity: { gt: 0 } },
     data: { quantity: { decrement: 1 } },
   });

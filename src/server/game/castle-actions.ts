@@ -11,7 +11,7 @@ import { jsonError } from "@/server/auth/request";
 import { getCurrentPlayer } from "@/server/auth/session";
 import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
-import { armed, deathData } from "./fight-actions";
+import { armed, arrowsLeft, deathData, shootArrow, shootsBow } from "./fight-actions";
 import { saveCharacter, type Tx } from "./inventory";
 import { loadAction } from "./load";
 import { clanLuck } from "./luck";
@@ -150,7 +150,9 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
     }
   }
 
-  const me = armed(c, hp.value);
+  const shoots = shootsBow(c, spell);
+  const arrows = shoots ? await arrowsLeft(c.id) : 0;
+  const me = armed(c, hp.value, arrows);
   const round = spell
     ? castRound(me, spell, heroSpellPower(c), monster, partHp, serverRng)
     : attackRound(me, monster, partHp, serverRng, activePet(c.pet, c.petUntil, now));
@@ -161,6 +163,7 @@ async function storm(c: Character, key: CastleKey, spellKey: unknown, now: Date)
   let taken: { tag: string; name: string } | null = null;
 
   await db.$transaction(async (tx) => {
+    if (shoots) log.push(...(await shootArrow(c, arrows, tx)));
     if (dealt > 0 && part === "guard") {
       const upd = await tx.castle.updateMany({
         where: { key, siegeAt: castle.siegeAt, guardsLeft: castle.guardsLeft, guardHp: castle.guardHp },

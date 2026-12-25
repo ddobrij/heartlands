@@ -314,6 +314,8 @@ export const ES: Dict = {
   "⚔ {0} — {1} trainer": "⚔ {0} — maestro de {1}",
   "Something went wrong on our side.": "Algo salió mal por nuestra parte.",
   "Try again": "Intentar de nuevo",
+  "No connection to the server. Check the internet and try again.": "No hay conexión con el servidor. Comprueba internet e inténtalo de nuevo.",
+  "The connection broke off. Check whether it worked before you try again.": "Se cortó la conexión. Antes de repetir, comprueba si la acción funcionó.",
   "Your hero is safe: everything is kept on the server. Try again; if it keeps happening, tell us in the forum (Help).": "Tu héroe está a salvo: todo se guarda en el servidor. Inténtalo de nuevo; si sigue pasando, cuéntanoslo en el foro (Ayuda).",
   "%. At most": "%. Como máximo",
   "%. If it fails, the materials are lost but the piece is safe.": "%. Si falla, se pierden los materiales pero la pieza queda intacta.",
@@ -5428,6 +5430,11 @@ export const ES: Dict = {
   "Show the previous kinds": "Ver los tipos anteriores",
   "Show more ({0})": "Mostrar más ({0})",
   "Your deal went well. {0}": "El trato salió bien. {0}",
-  "Trading raises what the pawnbroker pays: +1% for each point. It may grow with every sale at the Pawnshop and, much more often, with a deal between heroes at Market Row or its auction, for the seller and, half as often, for the buyer.": "El comercio sube lo que paga el prestamista: +1% por punto. Puede crecer con cada venta en la casa de empeños y, mucho más a menudo, con un trato entre héroes en el mercado o su subasta: para el vendedor y, la mitad de veces, para el comprador.",
-  "Which deals between heroes count: both are level {0} or higher, the goods are worth at least {1} gold at the Pawnshop without the Trading bonus and are not sold for less. One deal a day with the same hero, at most {2} a day in all (new at midnight UTC).": "Qué tratos entre héroes cuentan: ambos son de nivel {0} o más, la mercancía vale al menos {1} de oro en la casa de empeños sin el bono de comercio y no se vende por menos. Un trato al día con el mismo héroe, como máximo {2} al día en total (nuevo a medianoche UTC).",
+  "Trading raises what the pawnbroker pays: +1% for each point. Any sale of gear or things at the Pawnshop may raise it, and so may a sale to another hero at Market Row or its auction, with the same chance for the seller and the buyer.": "El comercio sube lo que paga el prestamista: +1% por punto. Puede subirlo cualquier venta de equipo u objetos en la casa de empeños y también una venta a otro héroe en el mercado o su subasta, con la misma probabilidad para el vendedor y el comprador.",
+  "A sale to a hero counts when the price is at least {0}% above what the Pawnshop would pay the seller; the stall shows that price. Both heroes must be level {1} or higher. In a day at most {2} sales and purchases together count (new at midnight UTC).": "Una venta a un héroe cuenta si el precio supera al menos en un {0}% lo que la casa de empeños pagaría al vendedor; tu puesto muestra ese precio. Ambos héroes deben ser de nivel {1} o más. Al día cuentan como máximo {2} ventas y compras en total (nuevo a medianoche UTC).",
+  // News of 2026-12-25: trade between heroes (src/content/news.ts).
+  "Realm news: trade between heroes": "Noticias del reino: comercio entre héroes",
+  "Now you can get +1 to your Trading skill by trading with each other at Market Row.\n\nThese points only affect the prices at the Pawnshop.": "Ahora podéis ganar +1 en la habilidad de comercio comerciando entre vosotros en el mercado.\n\nEstos puntos solo influyen en los precios de la casa de empeños.",
+  "Trading may grow from": "El comercio puede subir desde",
+  "Trading may grow": "El comercio puede subir",
 };

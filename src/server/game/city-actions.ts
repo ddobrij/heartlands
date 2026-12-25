@@ -13,12 +13,13 @@ import { hpNow, hpSettle, storedGearView } from "./character-view";
 import { healTo } from "./regen";
 import { checkCounts, gearPawnPrice, pawnPrice, positiveInt, tradingUpChance } from "./city";
 import { NotEnough, countsText, ensureRoom, giveItems, saveCharacter, takeItems, type Tx, BagFull, KIT, VAULT, moveElixir } from "./inventory";
-import { elixirName, elixirPrice } from "./alchemy";
+import { elixirName } from "./alchemy";
 import { moveLog, moveMany, readWanted } from "./move-many";
 import { takesPlace } from "@/content/bag";
 import { loadAction } from "./load";
 import { serverRng } from "./rng";
-import { growFromDeal } from "./trading";
+import { noteTry } from "./trade-try";
+import { growFromDeal, tradeFrom } from "./trading";
 import { cleanText, waitSeconds } from "./talk";
 import { clanRoom, rankOf } from "@/content/clans";
 import { ONLINE_MINUTES } from "./clan-actions";
@@ -328,6 +329,7 @@ export async function pawn(request: Request) {
     });
     await sell(tx);
     countGold(["earned", "pawnshop", gold]);
+    if (character.trading < CITY.tradingMax) noteTry({ heroId: character.id, side: "pawnshop", skill: character.trading, won: trading > character.trading });
     return log;
   });
 }
@@ -338,7 +340,7 @@ export async function pawn(request: Request) {
 export async function getMarket() {
   const me = await currentCharacter();
   if (!me) return jsonError("not logged in", 401);
-  const include = { seller: { select: { name: true } } };
+  const include = { seller: { select: { name: true, trading: true } } };
   const [own, others] = await Promise.all([
     db.marketLot.findMany({ where: { sellerId: me.id }, orderBy: { createdAt: "desc" }, include }),
     db.marketLot.findMany({ where: { sellerId: { not: me.id } }, orderBy: { createdAt: "desc" }, take: CITY.marketShown, include }),
@@ -359,6 +361,8 @@ export async function getMarket() {
         seller: l.seller.name,
         mine: l.sellerId === me.id,
         price: l.price,
+        /** Dear enough to raise Trading. */
+        grows: l.price >= (l.tradeFrom ?? tradeFrom({ item: l.item, gear: g, elixir: e }, l.seller.trading)),
         quantity: l.quantity,
         item: l.item,
         /** An elixir lot: "elixir" or "vial" (a poison vial). */
@@ -395,7 +399,7 @@ export async function market(request: Request) {
         await saveCharacter(tx, character, {});
         const marked = await tx.gear.updateMany({ where: { id: piece.id, ownerId: character.id, equipped: false, listed: false }, data: { listed: true } });
         if (marked.count !== 1) throw new Conflict();
-        await tx.marketLot.create({ data: { sellerId: character.id, gearId: piece.id, quantity: 1, price } });
+        await tx.marketLot.create({ data: { sellerId: character.id, gearId: piece.id, quantity: 1, price, tradeFrom: tradeFrom({ gear: piece }, character.trading) } });
         return [`${piece.name} is on sale for ${price} gold.`];
       });
     }
@@ -407,7 +411,7 @@ export async function market(request: Request) {
       if (!quantity || quantity > elixir.quantity) return jsonError(`You have only ${elixir.quantity}.`, 400);
       return run(character, async (tx) => {
         await saveCharacter(tx, character, {});
-        const lot = await tx.marketLot.create({ data: { sellerId: character.id, quantity, price } });
+        const lot = await tx.marketLot.create({ data: { sellerId: character.id, quantity, price, tradeFrom: tradeFrom({ elixir }, character.trading) } });
         const shelf = lotShelf(lot.id);
         await moveElixir(tx, { id: elixir.id, place: KIT, characterId: character.id }, { characterId: character.id, place: shelf }, quantity);
         const row = await tx.elixir.findFirst({ where: { characterId: character.id, place: shelf } });
@@ -421,7 +425,7 @@ export async function market(request: Request) {
     return run(character, async (tx) => {
       await saveCharacter(tx, character, {});
       await takeItems(tx, character.id, { [item]: quantity });
-      await tx.marketLot.create({ data: { sellerId: character.id, item, quantity, price } });
+      await tx.marketLot.create({ data: { sellerId: character.id, item, quantity, price, tradeFrom: tradeFrom({ item }, character.trading) } });
       return [`${quantity} ${ITEMS[item].name} on sale for ${price} gold each.`];
     });
   }
@@ -449,7 +453,7 @@ export async function market(request: Request) {
     if (!quantity || quantity > lot.quantity) return jsonError(`There are only ${lot.quantity}.`, 400);
     const cost = lot.price * quantity;
     if (character.gold < cost) return jsonError(`It costs ${cost} gold. You have ${character.gold}.`, 400);
-    let worth = 0;
+    let goods: Parameters<typeof tradeFrom>[0] = {};
     const deal = async (tx: Tx) => {
       await saveCharacter(tx, character, { gold: { decrement: cost } });
       const taken = await tx.marketLot.updateMany({
@@ -465,15 +469,15 @@ export async function market(request: Request) {
         await ensureRoom(tx, character.id, 1);
         const g = await tx.gear.update({ where: { id: lot.gearId }, data: { ownerId: character.id, listed: false, equipped: false } });
         name = g.name;
-        worth = gearPawnPrice(g, 0);
+        goods = { gear: g };
       } else if (lot.elixirId) {
         const e = await moveElixir(tx, { id: lot.elixirId, place: lotShelf(lot.id) }, { characterId: character.id, place: KIT }, quantity);
         name = `${quantity} ${elixirName(e)}`;
-        worth = elixirPrice(e) * quantity;
+        goods = { elixir: e };
       } else {
         await giveItems(tx, character.id, { [lot.item as ItemKey]: quantity });
         name = `${quantity} ${ITEMS[lot.item as ItemKey].name}`;
-        worth = pawnPrice(lot.item as ItemKey, 0) * quantity;
+        goods = { item: lot.item };
       }
       await tx.message.create({
         data: {
@@ -485,7 +489,10 @@ export async function market(request: Request) {
       countGold(["passed", "market", cost]);
       return [`You bought ${name} for ${cost} gold.`];
     };
-    return run(character, deal, () => growFromDeal({ sellerId: lot.sellerId, buyerId: character.id, worth, price: cost }, true));
+    return run(character, deal, async () => {
+      const from = lot.tradeFrom ?? tradeFrom(goods, (await db.character.findUniqueOrThrow({ where: { id: lot.sellerId }, select: { trading: true } })).trading);
+      return growFromDeal({ sellerId: lot.sellerId, buyerId: character.id, price: lot.price, from }, true);
+    });
   }
   return jsonError("Unknown action.", 400);
 }

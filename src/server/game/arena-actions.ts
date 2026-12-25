@@ -1,5 +1,5 @@
 
-import { heroSpellPower } from "./smithing";
+import { heroSpellPower, wearsBow } from "./smithing";
 import "server-only";
 import { ARENA, BOSS, RING, RING_WAYS, atGate, bossRespawnAt, bossStep, inRing, isRingWay } from "@/content/arena";
 import { ITEMS } from "@/content/items";
@@ -13,7 +13,7 @@ import { hpSettle, manaPeriod, manaRegen } from "./character-view";
 import { attackRound, castRound } from "./combat";
 import { activePet } from "./taming";
 import type { Duelist } from "./duel";
-import { armed, deathData } from "./fight-actions";
+import { armed, arrowsLeft, deathData, shootArrow, shootsBow } from "./fight-actions";
 import { giveItems, saveCharacter } from "./inventory";
 import { loadAction } from "./load";
 import { regenSettle } from "./regen";
@@ -33,10 +33,13 @@ const ringOf = (c: { inCity: boolean; insideMine: string | null; x: number; y: n
 
 const wayWord = (w: string | null) => (w && isRingWay(w) ? RING_WAYS[w].word : null);
 
-export function duelist(c: Character): Duelist {
-  const f = armed(c, c.maxHp);
+/** A hero as a duellist. A worn bow counts only with arrows; in a duel it shoots one per blow and falls silent after the last. */
+export function duelist(c: Character, arrows = 0): Duelist {
+  const f = armed(c, c.maxHp, arrows);
+  const { attack, strength, agility, defense, critBonus, accuracy, hit, poison } = armed(c, c.maxHp);
   return {
     ...f,
+    ...(arrows > 0 && wearsBow(c.gear) ? { arrows, noArrows: { attack, strength, agility, defense, critBonus, accuracy, hit, poison } } : {}),
     name: c.name,
     maxHp: c.maxHp,
     maxMana: c.maxMana,
@@ -161,7 +164,9 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
       spend = { mana: mana.value - spell.cost, manaUpdatedAt: mana.updatedAt };
     }
   }
-  const me = armed(c, hp.value);
+  const shoots = shootsBow(c, spell);
+  const arrows = shoots ? await arrowsLeft(c.id) : 0;
+  const me = armed(c, hp.value, arrows);
   const round = spell
     ? castRound(me, spell, heroSpellPower(c), BOSS.key, boss.hp, serverRng)
     : attackRound(me, BOSS.key, boss.hp, serverRng, activePet(c.pet, c.petUntil, now));
@@ -171,6 +176,7 @@ async function fightBoss(c: Character, spellKey: unknown, now: Date) {
   let paused = false;
 
   await db.$transaction(async (tx) => {
+    if (shoots) log.push(...(await shootArrow(c, arrows, tx)));
     if (dealt > 0) {
       const upd = await tx.boss.updateMany({ where: { key: BOSS.key, respawnAt: null, hp: { gt: 0 } }, data: { hp: { decrement: dealt } } });
       if (upd.count !== 1) throw new Gone("Someone else has just slain the Champion!");
