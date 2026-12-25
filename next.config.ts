@@ -8,8 +8,17 @@ const BUILD_VERSION = process.env.VERCEL_GIT_COMMIT_SHA || "dev";
 // Set to true to bring the reload back.
 const RELOAD_OPEN_PAGES = false;
 
+const OLD_HOST = "dragons-game-omega.vercel.app";
+const NEW_ADDRESS = "https://heartlands.quest";
+
 const nextConfig: NextConfig = {
   env: { BUILD_VERSION },
+  redirects() {
+    // The old address opens the new one, with the same path (promised to the players for the evening of 2026-12-25).
+    // Not for /api and /_next: a page left open at the old address keeps working until it is loaded again.
+    // Temporary (307), so browsers do not remember it forever and it can be switched off.
+    return [{ source: "/:path((?!api/|_next/).*)", has: [{ type: "host", value: OLD_HOST }], destination: `${NEW_ADDRESS}/:path`, permanent: false }];
+  },
   headers() {
     // The little pictures are kept by the browser for a day, then renewed behind the scenes. Without this it asks
     // for every one again each time, and a menu stands without its pictures for a moment.
